@@ -1,9 +1,19 @@
-# List, table, CRUD
-Use when the diff adds or changes a list, table, cards or create/edit/delete.
-- Empty list: a helpful empty state, not a blank page.
-- One item; many items (pagination or scroll works, counts are right).
-- Create, edit, delete: the list updates without reload; delete asks or can be undone.
-- Sorting and filters together; reset filters.
-- Very long names, missing optional fields.
-- Two tabs: a change in one shows in the other after reload.
-- Narrow screen: the table scrolls or turns into cards.
+# Список, таблица, CRUD
+**Когда брать:** списки, таблицы, карточки, создание/изменение/удаление записей.
+
+## Основной путь
+- Создать запись → она появилась в списке без перезагрузки, счётчик обновился.
+- Изменить → изменения видны в списке и в карточке.
+- Удалить → подтверждение или «Отменить», запись пропала, счётчик обновился.
+
+## Крайние случаи
+- Пустой список → подсказка и кнопка «Создать».
+- Одна запись; ровно на границе страницы (20, 21); очень много (пагинация, скролл, скорость).
+- Сортировка + фильтр + пагинация вместе; сброс фильтров.
+- Очень длинные названия; пустые необязательные поля (нет `null`, `undefined`).
+- Удалить последнюю запись на странице 3 → не пустая страница.
+- Две вкладки: изменение в одной видно во второй после перезагрузки.
+- Массовые действия: выбрать всё, снять выбор, удалить выбранные.
+
+## Внешний вид
+- 360 px: таблица скроллится по горизонтали или превращается в карточки.

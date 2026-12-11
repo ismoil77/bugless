@@ -1,0 +1,53 @@
+{
+  "title": "API заказов",
+  "summary": "Добавили POST /api/orders с проверкой полей и GET /api/orders/:id.",
+  "prepared": [
+    { "label": "API", "text": "`http://127.0.0.1:4790`", "url": "http://127.0.0.1:4790/api/health" },
+    { "label": "Токен", "text": "`Bearer test-token` (пользователь `buyer@test.local`)" },
+    { "label": "Данные", "text": "Заказ `1001` принадлежит `buyer@test.local`, заказ `2002` другому пользователю" }
+  ],
+  "scenarios": [
+    {
+      "id": "s1",
+      "title": "Создание заказа",
+      "steps": [
+        {
+          "id": "s1-1",
+          "do": "Создайте заказ с одним товаром",
+          "expect": "201, в ответе `id` и `status: \"new\"`",
+          "request": { "method": "POST", "url": "http://127.0.0.1:4790/api/orders", "headers": { "Authorization": "Bearer test-token" }, "body": { "items": [{ "sku": "IBU-200", "qty": 1 }], "email": "buyer@test.local" } }
+        },
+        {
+          "id": "s1-2",
+          "do": "Отправьте заказ без email",
+          "expect": "422, в ответе ошибка про `email`",
+          "request": { "method": "POST", "url": "http://127.0.0.1:4790/api/orders", "headers": { "Authorization": "Bearer test-token" }, "body": { "items": [{ "sku": "IBU-200", "qty": 1 }] } }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Доступ",
+      "steps": [
+        {
+          "id": "s2-1",
+          "do": "Запросите свой заказ `1001`",
+          "expect": "200, заказ с товарами",
+          "request": { "url": "http://127.0.0.1:4790/api/orders/1001", "headers": { "Authorization": "Bearer test-token" } }
+        },
+        {
+          "id": "s2-2",
+          "do": "Запросите чужой заказ `2002`",
+          "expect": "403 или 404, данных чужого заказа нет",
+          "request": { "url": "http://127.0.0.1:4790/api/orders/2002", "headers": { "Authorization": "Bearer test-token" } }
+        },
+        {
+          "id": "s2-3",
+          "do": "Запросите заказ без токена",
+          "expect": "401",
+          "request": { "url": "http://127.0.0.1:4790/api/orders/1001" }
+        }
+      ]
+    }
+  ]
+}

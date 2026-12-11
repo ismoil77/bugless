@@ -201,6 +201,62 @@ textarea:focus-visible { border-color: var(--muted-foreground); box-shadow: 0 1p
 .attach label:focus-within { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px color-mix(in srgb, var(--muted-foreground) 45%, transparent); }
 .media { display: flex; flex-wrap: wrap; gap: .75rem; }
 
+/* Screenshots prepared for a step (/bugless ui) */
+.gallery { display: flex; gap: .75rem; overflow-x: auto; margin-top: .75rem; padding-bottom: .25rem; }
+.gallery a { flex-shrink: 0; display: flex; flex-direction: column; gap: .25rem; color: var(--muted-foreground); font-size: .6875rem; text-decoration: none; }
+.gallery img { height: 9rem; width: auto; max-width: 14rem; object-fit: cover; object-position: top; border-radius: var(--radius); border: 1px solid var(--border-strong); }
+.gallery a:hover img { border-color: var(--accent); }
+
+/* Footer is sticky: keep the open step and the last rows clear of it. */
+main.container { padding-bottom: 4rem; }
+html { scroll-padding-bottom: 4.5rem; scroll-padding-top: 4.5rem; }
+
+/* API steps: the server makes the request, the page shows the answer. */
+.api { margin-top: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+.api-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .5rem .5rem .75rem; font: 500 .75rem/1rem ui-monospace, monospace; }
+.api-head .method { font-weight: 700; color: var(--accent); }
+.api-head .url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); }
+.api pre { margin: 0; max-height: 18rem; overflow: auto; padding: .625rem .75rem; border-top: 1px solid var(--border); background: var(--muted);
+  font: .75rem/1.125rem ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.api-status { font: 600 .75rem/1rem ui-monospace, monospace; padding: .125rem .375rem; border-radius: 4px; }
+.api-status.ok { background: var(--success-soft); color: var(--success-text); }
+.api-status.bad { background: var(--error-soft); color: var(--error-text); }
+.api-status.warn { background: var(--warning-soft); color: var(--warning-text); }
+
+/* Focus mode: one step on the screen, big. */
+body.focus .scenario:not(:has(.step.active)) { display: none; }
+body.focus .step:not(.active), body.focus .prepared, body.focus .page-head-wrap { display: none; }
+body.focus .step.active .do-line { font-size: 1.25rem; line-height: 1.75rem; }
+body.focus .step.active .expect-text { font-size: 1rem; }
+.focus-nav { display: none; gap: .5rem; justify-content: space-between; margin-top: 1rem; }
+body.focus .step.active .focus-nav { display: flex; }
+.top-btn { height: 2.25rem; }
+body.focus #focus { background: var(--ink); color: var(--ink-foreground); border-color: var(--ink); }
+
+/* Dialogs: review before finishing, screenshot marker. */
+dialog { border: 0; padding: 0; border-radius: 12px; background: var(--card); color: var(--foreground); max-width: min(40rem, 94vw);
+  box-shadow: 0 20px 50px -12px rgb(var(--shadow-color) / .35); }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+.dlg { padding: 1.25rem 1.5rem; }
+.dlg h2 { margin: 0 0 .75rem; font-size: 1.125rem; color: var(--heading); }
+.dlg .counts { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.dlg .pill { padding: .25rem .625rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.pill.pass { background: var(--success-soft); color: var(--success-text); } .pill.issue { background: var(--warning-soft); color: var(--warning-text); }
+.pill.fail { background: var(--error-soft); color: var(--error-text); } .pill.skip, .pill.none { background: var(--neutral-soft); color: var(--neutral-text); }
+.dlg ul { margin: 0 0 1rem; padding: 0; list-style: none; max-height: 16rem; overflow: auto; }
+.dlg li { display: flex; gap: .5rem; padding: .375rem 0; border-bottom: 1px solid var(--border); font-size: .8125rem; cursor: pointer; }
+.dlg li:hover { color: var(--heading); }
+.dlg li .n { color: var(--faint); min-width: 2.25rem; font-variant-numeric: tabular-nums; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: .5rem; }
+.marker { max-width: 96vw; }
+.marker .tools { display: flex; align-items: center; gap: .375rem; padding: .625rem .75rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.marker .tools .spacer { flex: 1; }
+.marker .tools .chip.on { background: var(--ink); color: var(--ink-foreground); }
+.swatch { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--input); padding: 0; }
+.swatch.on { box-shadow: 0 0 0 2px var(--heading); }
+.marker canvas { display: block; max-width: 94vw; max-height: 74vh; cursor: crosshair; touch-action: none; }
+.thumb .mark { right: auto; left: -.5rem; }
+
 /* Ask Claude: a question about this step goes to the session right away; answers appear under the step. */
 .ask { margin-top: 1rem; border-top: 1px dashed var(--border-strong); padding-top: .875rem; }
 .ask-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -327,6 +383,9 @@ body.finished .top-progress, body.finished #finish { display: none; }
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 17v4M17 19h4"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
@@ -337,6 +396,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
     <span class="run" id="run-name"></span>
     <span class="spacer"></span>
     <div class="top-progress"><span class="tabular" id="top-count"></span><div class="strip" id="top-strip" aria-hidden="true"></div></div>
+    <button class="btn btn-outline btn-sm top-btn" id="focus" type="button" title="f"><svg class="i"><use href="#i-target"/></svg><span id="focus-text"></span></button>
     <button class="btn btn-primary" id="finish" type="button"><svg class="i"><use href="#i-flag"/></svg><span id="finish-text"></span></button>
   </div>
 </header>
@@ -364,6 +424,9 @@ body.finished .top-progress, body.finished #finish { display: none; }
     <div class="strip" id="done-strip"></div>
   </div>
 </section>
+<dialog id="review"><div class="dlg"><h2 id="review-title"></h2><div class="counts" id="review-counts"></div><ul id="review-list"></ul>
+  <div class="dlg-actions"><button class="btn btn-outline" type="button" id="review-back"></button><button class="btn btn-primary" type="button" id="review-ok"></button></div></div></dialog>
+<dialog id="marker" class="marker"><div class="tools" id="marker-tools"></div><canvas id="marker-canvas"></canvas></dialog>
 <section class="toasts" id="toasts" aria-live="polite"></section>
 <script>
 'use strict';
@@ -374,6 +437,11 @@ const STRINGS = {
     count: { pass: 'работает', issue: 'с замечаниями', fail: 'не работает', skip: 'пропущено', none: 'не проверено' },
     expect: 'Ожидается', open: 'Открыть', download: 'Скачать', prepared: 'Подготовлено', comment: 'Что вы увидели? Ctrl+Enter, чтобы перейти к следующему шагу',
     attach: 'Прикрепить файл', attachHint: 'Или перетащите сюда, или вставьте из буфера', remove: 'Убрать файл',
+    focus: 'Один шаг', focusOff: 'Все шаги', prev: 'Назад', next: 'Дальше',
+    apiRun: 'Выполнить', apiRunning: 'Выполняется…', apiNoAnswer: 'нет ответа',
+    reviewTitle: 'Проверьте перед завершением', reviewOk: 'Завершить', reviewBack: 'Вернуться', reviewAllDone: 'Все шаги отмечены.',
+    reviewNeeds: 'Сломано, с замечаниями и без статуса:',
+    mark: 'Пометить', markArrow: 'Стрелка', markBox: 'Рамка', markPen: 'Карандаш', markUndo: 'Отменить', markSave: 'Сохранить копию', markCancel: 'Закрыть',
     ask: 'Спросить Claude', askKinds: { why: 'Почему так?', bug: 'Это баг?', fix: 'Почини', idea: 'Как лучше?' },
     askPrefill: { why: 'Почему здесь так происходит?', bug: 'Это баг или так задумано?', fix: 'Почини это, пожалуйста.', idea: 'Как сделать это удобнее?' },
     askPlaceholder: 'Вопрос про этот шаг. Claude сам видит шаг, ваш статус, комментарий и скриншоты', askSend: 'Отправить', askCopy: 'Копировать промпт',
@@ -385,7 +453,7 @@ const STRINGS = {
     reconnected: 'Связь с сервером восстановлена', savedAgain: 'Изменения снова сохраняются',
     saveFailed: 'Сервер не смог сохранить изменения, пока они только в браузере', finishFailed: 'Не удалось завершить: сервер не сохранил результаты', close: 'Закрыть', loadFailed: 'Не удалось загрузить прогон: ',
     waitUploads: 'Дождитесь загрузки файлов', done: 'Готово', doneText: 'Результаты отправлены в сессию. Вкладку можно закрыть.', copy: 'Скопировать',
-    keys: [['j k', 'шаг'], ['1 2 3', 'статус'], ['s', 'пропустить'], ['c', 'комментарий'], ['o', 'открыть ссылку'], ['Esc', 'выйти из поля'], ['Ctrl+Enter', 'следующий шаг']],
+    keys: [['j k', 'шаг'], ['f', 'один шаг'], ['1 2 3', 'статус'], ['s', 'пропустить'], ['c', 'комментарий'], ['o', 'открыть ссылку'], ['Esc', 'выйти из поля'], ['Ctrl+Enter', 'следующий шаг']],
   },
   en: {
     pass: 'Works', issue: 'With issues', fail: 'Broken', skip: 'Skip',
@@ -393,6 +461,11 @@ const STRINGS = {
     count: { pass: 'working', issue: 'with issues', fail: 'broken', skip: 'skipped', none: 'not checked' },
     expect: 'Expected', open: 'Open', download: 'Download', prepared: 'Prepared', comment: 'What did you see? Ctrl+Enter moves to the next step',
     attach: 'Attach a file', attachHint: 'Or drop it here, or paste from the clipboard', remove: 'Remove file',
+    focus: 'One step', focusOff: 'All steps', prev: 'Back', next: 'Next',
+    apiRun: 'Run', apiRunning: 'Running…', apiNoAnswer: 'no response',
+    reviewTitle: 'Check before finishing', reviewOk: 'Finish', reviewBack: 'Go back', reviewAllDone: 'Every step is marked.',
+    reviewNeeds: 'Broken, with issues and without status:',
+    mark: 'Mark up', markArrow: 'Arrow', markBox: 'Box', markPen: 'Pen', markUndo: 'Undo', markSave: 'Save a copy', markCancel: 'Close',
     ask: 'Ask Claude', askKinds: { why: 'Why?', bug: 'Is it a bug?', fix: 'Fix it', idea: 'Better way?' },
     askPrefill: { why: 'Why does this happen here?', bug: 'Is this a bug or intended?', fix: 'Please fix this.', idea: 'How could this be easier to use?' },
     askPlaceholder: 'A question about this step. Claude sees the step, your status, comment and screenshots', askSend: 'Send', askCopy: 'Copy prompt',
@@ -404,7 +477,7 @@ const STRINGS = {
     reconnected: 'Connection to the server restored', savedAgain: 'Saving works again',
     saveFailed: 'The server could not save your changes; for now they are only in the browser', finishFailed: 'Could not finish: the server did not save the results', close: 'Close', loadFailed: 'Could not load the run: ',
     waitUploads: 'Wait until the files finish uploading', done: 'Done', doneText: 'Results are back in the session. You can close this tab.', copy: 'Copy',
-    keys: [['j k', 'step'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
+    keys: [['j k', 'step'], ['f', 'one step'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
   },
 };
 const LANG = localStorage.getItem('bugless:lang') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
@@ -565,7 +638,10 @@ function render() {
         el('div', {}, el('span', { class: 'expect-label' }, T.expect), el('span', { class: 'expect-text' }, ...rich(st.expect))),
         safeUrl(st.url) ? el('a', { class: 'btn btn-outline btn-sm', href: st.url, target: '_blank', rel: 'noopener' }, icon('external'), T.open) : null);
       const stepRoot = el('div', { class: 'step', id: 'step-' + st.id }, row,
-        el('div', { class: 'body' }, expect, segmented, comment, media, attach, askBlock(st)));
+        el('div', { class: 'body' }, expect, st.images?.length ? el('div', { class: 'gallery' }, ...st.images.map((f) => el('a', { href: 'files/' + f, target: '_blank', rel: 'noopener', title: f }, el('img', { src: 'files/' + f, alt: f, loading: 'lazy' }), el('span', {}, f.replace(/^ui-|\.png$/g, ''))))) : null, st.request ? apiBlock(st) : null, segmented, comment, media, attach, askBlock(st),
+          el('div', { class: 'focus-nav' },
+            el('button', { class: 'btn btn-outline', type: 'button', onclick: () => move(-1) }, T.prev),
+            el('button', { class: 'btn btn-primary', type: 'button', onclick: () => move(1) }, T.next))));
       stepRoot.addEventListener('dragover', (e) => { e.preventDefault(); stepRoot.classList.add('drop'); });
       stepRoot.addEventListener('dragleave', () => stepRoot.classList.remove('drop'));
       stepRoot.addEventListener('drop', (e) => {
@@ -584,6 +660,135 @@ function render() {
   paintHeader();
   paintTheme();
   activate(order.find((id) => !statusOf(id)) || order[0], false);
+}
+
+// --- API steps
+function apiBlock(st) {
+  const r = st.request;
+  const out = el('pre', { hidden: true });
+  const status = el('span', { class: 'api-status', hidden: true });
+  const btn = el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: async () => {
+    btn.disabled = true;
+    btn.lastChild.textContent = T.apiRunning;
+    try {
+      const resp = await fetch('try/' + st.id, { method: 'PUT', headers: { 'X-Bugless-Run': runName } });
+      const res = await resp.json();
+      status.hidden = false;
+      status.className = 'api-status ' + (res.status >= 200 && res.status < 300 ? 'ok' : res.status >= 400 || !res.status ? 'bad' : 'warn');
+      status.textContent = res.status ? `${res.status} · ${res.ms} ms` : T.apiNoAnswer;
+      out.hidden = false;
+      out.textContent = res.body || '';
+    } catch (e) {
+      toast('error', T.apiNoAnswer, { description: String(e) });
+    }
+    btn.disabled = false;
+    btn.lastChild.textContent = T.apiRun;
+  } }, icon('play'), el('span', {}, T.apiRun));
+  const body = r.body === undefined ? '' : (typeof r.body === 'string' ? r.body : JSON.stringify(r.body, null, 2));
+  return el('div', { class: 'api' },
+    el('div', { class: 'api-head' }, el('span', { class: 'method' }, String(r.method || 'GET').toUpperCase()), el('span', { class: 'url', title: r.url }, r.url), status, btn),
+    body ? el('pre', {}, body) : null, out);
+}
+
+// --- Focus mode: one step on the screen
+function setFocus(on) {
+  document.body.classList.toggle('focus', on);
+  localStorage.setItem('bugless:focus', on ? '1' : '');
+  $('focus-text').textContent = on ? T.focusOff : T.focus;
+  if (activeId) els[activeId].root.scrollIntoView({ block: 'center' });
+}
+
+// --- Review before finishing
+function openReview() {
+  const n = { pass: 0, issue: 0, fail: 0, skip: 0, none: 0 };
+  order.forEach((id) => n[statusOf(id) || 'none']++);
+  $('review-title').textContent = T.reviewTitle;
+  $('review-counts').replaceChildren(...Object.entries(n).filter(([, v]) => v).map(([k, v]) => el('span', { class: 'pill ' + k }, `${v} ${T.count[k]}`)));
+  const need = order.filter((id) => ['fail', 'issue', undefined].includes(statusOf(id) || undefined));
+  $('review-list').replaceChildren(...(need.length ? [el('li', { style: 'cursor:default;color:var(--muted-foreground)' }, T.reviewNeeds)] : [el('li', {}, T.reviewAllDone)]),
+    ...need.map((id) => el('li', { onclick: () => { $('review').close(); activate(id); } },
+      el('span', { class: 'n' }, els[id].index), el('span', { class: 'pill ' + (statusOf(id) || 'none') }, statusOf(id) ? T.tag[statusOf(id)] : T.count.none),
+      el('span', {}, findStep(id).do.replace(/`/g, '')))));
+  $('review-ok').textContent = T.reviewOk;
+  $('review-back').textContent = T.reviewBack;
+  $('review').showModal();
+}
+
+// --- Screenshot marker: arrows, boxes and pen on a copy of the image; the copy is attached to the step.
+const marker = { shapes: [], tool: 'arrow', color: '#e03131', img: null, step: null, drawing: null };
+function openMarker(stepId, src) {
+  const img = new Image();
+  img.onload = () => {
+    Object.assign(marker, { img, step: stepId, shapes: [], drawing: null });
+    const c = $('marker-canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const tool = (k, label) => el('button', { class: 'chip' + (marker.tool === k ? ' on' : ''), type: 'button', onclick: (e) => {
+      marker.tool = k;
+      [...e.target.parentNode.querySelectorAll('.chip[data-tool]')].forEach((b) => b.classList.toggle('on', b.dataset.tool === k));
+    }, 'data-tool': k }, label);
+    const swatch = (col) => el('button', { class: 'swatch' + (marker.color === col ? ' on' : ''), type: 'button', style: 'background:' + col, 'aria-label': col, onclick: (e) => {
+      marker.color = col;
+      [...e.target.parentNode.querySelectorAll('.swatch')].forEach((b) => b.classList.toggle('on', b === e.target));
+    } });
+    $('marker-tools').replaceChildren(tool('arrow', T.markArrow), tool('box', T.markBox), tool('pen', T.markPen),
+      swatch('#e03131'), swatch('#f59f00'), swatch('#2f9e44'), swatch('#1c7ed6'),
+      el('button', { class: 'chip', type: 'button', onclick: () => { marker.shapes.pop(); drawMarker(); } }, T.markUndo),
+      el('span', { class: 'spacer' }),
+      el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => $('marker').close() }, T.markCancel),
+      el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: saveMarker }, T.markSave));
+    drawMarker();
+    $('marker').showModal();
+  };
+  img.src = src;
+}
+function drawMarker() {
+  const c = $('marker-canvas'), g = c.getContext('2d');
+  g.drawImage(marker.img, 0, 0);
+  const w = Math.max(3, Math.round(c.width / 300));
+  for (const sh of [...marker.shapes, marker.drawing].filter(Boolean)) {
+    g.strokeStyle = g.fillStyle = sh.color;
+    g.lineWidth = w;
+    g.lineCap = g.lineJoin = 'round';
+    const [a, b] = [sh.points[0], sh.points[sh.points.length - 1]];
+    g.beginPath();
+    if (sh.tool === 'box') g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    else if (sh.tool === 'pen') { sh.points.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.stroke(); }
+    else {
+      g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+      const ang = Math.atan2(b.y - a.y, b.x - a.x), h = w * 5;
+      g.beginPath(); g.moveTo(b.x, b.y);
+      g.lineTo(b.x - h * Math.cos(ang - .45), b.y - h * Math.sin(ang - .45));
+      g.lineTo(b.x - h * Math.cos(ang + .45), b.y - h * Math.sin(ang + .45));
+      g.closePath(); g.fill();
+    }
+  }
+}
+function markerPoint(e) {
+  const c = $('marker-canvas'), r = c.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
+}
+$('marker-canvas').addEventListener('pointerdown', (e) => {
+  e.target.setPointerCapture(e.pointerId);
+  marker.drawing = { tool: marker.tool, color: marker.color, points: [markerPoint(e)] };
+});
+$('marker-canvas').addEventListener('pointermove', (e) => {
+  if (!marker.drawing) return;
+  const p = markerPoint(e);
+  if (marker.drawing.tool === 'pen') marker.drawing.points.push(p); else marker.drawing.points[1] = p;
+  drawMarker();
+});
+$('marker-canvas').addEventListener('pointerup', () => {
+  if (marker.drawing && marker.drawing.points.length > 1) marker.shapes.push(marker.drawing);
+  marker.drawing = null;
+  drawMarker();
+});
+function saveMarker() {
+  $('marker-canvas').toBlob((blob) => {
+    if (!blob) return;
+    upload(marker.step, new File([blob], 'marked.png', { type: 'image/png' }));
+    $('marker').close();
+  }, 'image/png');
 }
 
 // --- Ask Claude: questions go to asks/ on the server; the session waits on them (server.js --wait) and writes answers back.
@@ -684,7 +889,9 @@ function paintStep(id) {
   e.media.replaceChildren(...(results.steps[id]?.media || []).map((p) => {
     const video = /\.(webm|mp4|mov|mkv|ogv)$/i.test(p);
     const preview = video ? el('video', { src: p, controls: true, preload: 'metadata' }) : el('img', { src: p, alt: p });
-    return el('div', { class: 'thumb' }, preview, el('button', { type: 'button', title: T.remove, 'aria-label': T.remove,
+    return el('div', { class: 'thumb' }, preview,
+      video ? null : el('button', { class: 'mark', type: 'button', title: T.mark, 'aria-label': T.mark, onclick: () => openMarker(id, p) }, icon('pen')),
+      el('button', { type: 'button', title: T.remove, 'aria-label': T.remove,
       onclick: () => { entry(id).media = entry(id).media.filter((m) => m !== p); paintStep(id); changed(); } }, icon('x')));
   }));
 }
@@ -825,14 +1032,8 @@ function putWithProgress(path, body, onProgress) {
 async function finish() {
   // Finishing stops the server, which would cut an upload in progress and lose the file.
   if (uploading) return toast('warning', T.waitUploads);
-  const left = order.filter((id) => !statusOf(id)).length;
-  if (left && !finishArmed) {
-    finishArmed = true;
-    $('finish-text').textContent = T.confirm(left);
-    $('finish').classList.add('armed');
-    setTimeout(() => { finishArmed = false; $('finish').classList.remove('armed'); paintHeader(); }, 4000);
-    return;
-  }
+  if (!finishArmed) return openReview();
+  finishArmed = false;
   clearTimeout(saveTimer);
   results.finished = true;
   results.updatedAt = new Date().toISOString();
@@ -851,7 +1052,7 @@ function toggleTheme() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (!activeId || document.body.classList.contains('finished')) return;
+  if (!activeId || document.body.classList.contains('finished') || document.querySelector('dialog[open]')) return;
   const inField = e.target.matches('textarea, input');
   if (inField) {
     if (e.key === 'Escape') e.target.blur();
@@ -860,6 +1061,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if (k === 'f') { e.preventDefault(); return setFocus(!document.body.classList.contains('focus')); }
   if (k === 'j' || e.key === 'ArrowDown') { e.preventDefault(); move(1); }
   else if (k === 'k' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
   else if (KEY_STATUS[k]) { e.preventDefault(); setStatus(activeId, KEY_STATUS[k]); } // setStatus may focus the comment, and the key would be typed into it
@@ -898,6 +1100,10 @@ const findStep = (id) => steps.scenarios.flatMap((s) => s.steps).find((s) => s.i
   fitKeys();
   addEventListener('resize', fitKeys);
   $('finish').addEventListener('click', finish);
+  $('focus').addEventListener('click', () => setFocus(!document.body.classList.contains('focus')));
+  setFocus(localStorage.getItem('bugless:focus') === '1');
+  $('review-back').addEventListener('click', () => $('review').close());
+  $('review-ok').addEventListener('click', () => { $('review').close(); finishArmed = true; finish(); });
   $('theme').addEventListener('click', toggleTheme);
   if (localNewer) flush(); // edits made while the server was down
   refreshAsks();

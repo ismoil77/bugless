@@ -1,8 +1,16 @@
-# Payment, cart, money
-Use when the diff touches prices, carts, orders or payments.
-- Totals: discounts, taxes, delivery, rounding, currency format.
-- Quantity 0, 1, maximum; item out of stock.
-- Payment success, decline, cancel and Back from the payment page.
-- Double click on Pay: one order, one charge.
-- The order and its status are right after reload and in the admin.
-- Use test cards only, never a real payment.
+# Цены, корзина, оплата
+**Когда брать:** цены, скидки, корзина, заказ, оплата, валюта.
+
+## Основной путь
+- Добавить товар → корзина → оплата тестовой картой → заказ со статусом «Оплачен» у покупателя и в админке.
+
+## Деньги
+- Итог: скидка, налог, доставка, округление до копеек, формат валюты (`1 234,50 ₽`).
+- Количество 0, 1, максимум; товар закончился во время оформления.
+- Промокод: верный, неверный, просроченный, дважды.
+
+## Ошибки и крайние случаи
+- Отказ карты; отмена на странице оплаты; «Назад» со страницы оплаты.
+- Двойной клик по «Оплатить» → один заказ, одно списание.
+- Обновить страницу после оплаты → заказ не дублируется.
+- Только тестовые карты, никогда реальная оплата.

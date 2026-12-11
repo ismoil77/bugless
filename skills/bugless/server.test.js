@@ -309,3 +309,58 @@ test('--wait ends when the run is finished', async () => {
   assert.equal(await exitedWithin(w), 0);
   assert.match(w.output(), /bugless: run over/);
 });
+
+test('runs a step request and saves the answer', async (t) => {
+  const http = require('node:http');
+  const api = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => (body += d));
+    req.on('end', () => {
+      res.writeHead(201, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ method: req.method, auth: req.headers.authorization, type: req.headers['content-type'], body: JSON.parse(body) }));
+    });
+  });
+  await new Promise((r) => api.listen(0, '127.0.0.1', r));
+  t.after(() => api.close());
+  const url = `http://127.0.0.1:${api.address().port}/orders`;
+  const steps = { title: 'API', scenarios: [{ id: 's1', title: 'A', steps: [
+    { id: 's1-1', do: 'Create', expect: '201', request: { method: 'post', url, headers: { Authorization: 'Bearer t' }, body: { a: 1 } } },
+    { id: 's1-2', do: 'Plain', expect: 'x' },
+  ] }] };
+  const dir = makeRun(steps);
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  const r = await (await put(s, 'try/s1-1', '')).json();
+  assert.equal(r.status, 201);
+  assert.deepEqual(JSON.parse(r.body), { method: 'POST', auth: 'Bearer t', type: 'application/json', body: { a: 1 } });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'api', 's1-1.json'), 'utf8')).status, 201);
+  assert.equal((await put(s, 'try/s1-2', '')).status, 404);
+  assert.equal((await put(s, 'try/nope', '')).status, 404);
+  assert.equal((await put(s, 'try/s1-1', '', { 'X-Bugless-Run': 'other' })).status, 409);
+});
+
+test('an unreachable request answers with status 0', async (t) => {
+  const steps = { title: 'API', scenarios: [{ id: 's1', title: 'A', steps: [
+    { id: 's1-1', do: 'Call', expect: 'x', request: { url: 'http://127.0.0.1:1/nothing' } }] }] };
+  const s = await startServer(makeRun(steps));
+  t.after(() => s.child.kill());
+  const r = await (await put(s, 'try/s1-1', '')).json();
+  assert.equal(r.status, 0);
+});
+
+test('--check validates request and images', async () => {
+  const one = (st) => ({ title: 'T', scenarios: [{ id: 's1', title: 'A', steps: [{ id: 's1-1', do: 'd', expect: 'e', ...st }] }] });
+  await rejected(run(makeRun(one({ request: { url: 'file:///etc/passwd' } })), '--check'), 'request needs an http');
+  await rejected(run(makeRun(one({ request: { url: 'http://x', method: 'TRACE' } })), '--check'), 'method must be');
+  await rejected(run(makeRun(one({ request: { url: 'http://x', headers: { a: 1 } } })), '--check'), 'headers must be strings');
+  await rejected(run(makeRun(one({ images: ['../x.png'] })), '--check'), 'images must be plain names');
+  await rejected(run(makeRun(one({ images: ['missing.png'] })), '--check'), 'missing.png is missing');
+});
+
+test('every shipped example passes --check', async () => {
+  const root = path.join(__dirname, '..', '..', 'examples');
+  for (const name of fs.readdirSync(root)) {
+    const r = run(path.join(root, name), '--check');
+    assert.equal(await exitedWithin(r), 0, name + ': ' + r.output());
+  }
+});

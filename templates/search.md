@@ -1,7 +1,14 @@
-# Search and filters
-Use when the diff adds search, autocomplete or filters.
-- Exact match; partial word; different case; Cyrillic and Latin layouts.
-- Nothing found: a clear message, filters can be reset.
-- Special characters: `%`, `'`, `"`, `\`.
-- Fast typing: no flicker, the last query wins.
-- The query survives reload and Back (if it is in the URL).
+# Поиск и фильтры
+**Когда брать:** поиск, автодополнение, фильтры, сортировка.
+
+## Основной путь
+- Точное совпадение; часть слова; другой регистр.
+- Фильтр + поиск вместе; сброс.
+
+## Крайние случаи
+- Ничего не найдено → понятный текст и сброс.
+- Спецсимволы: `%`, `_`, `'`, `"`, `\` — не ломают поиск.
+- Раскладка: «ghbdtn» вместо «привет» (если задумано), ё/е.
+- Быстрый ввод: побеждает последний запрос, нет мигания старых результатов.
+- Запрос сохраняется в адресе, переживает перезагрузку и «Назад».
+- Очень длинный запрос.

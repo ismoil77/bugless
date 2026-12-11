@@ -1,6 +1,10 @@
-# Layout and mobile
-Use when the diff changes how a page looks.
-- 360, 768 and 1280 px: nothing overlaps or leaves the screen, text is readable.
-- Light and dark theme; long words; empty and full states.
-- Touch: buttons are big enough, menus open and close.
-- Compare with `.bugless/references/` when there is a mockup for the page.
+# Вёрстка и мобильные экраны
+**Когда брать:** изменилась вёрстка, новые компоненты, CSS.
+
+С `/bugless ui` Claude сам снимает скрины на 360, 768 и 1280 px и в тёмной теме и прикладывает их к прогону.
+
+- 360, 768, 1280 px: ничего не перекрывается и не уходит за край, текст читается.
+- Светлая и тёмная тема: контраст, нет «белых пятен».
+- Длинные слова и названия; пустое и заполненное состояние.
+- Касание: кнопки не меньше 40 px, меню открывается и закрывается.
+- Сравнить с макетом из `.bugless/references/`, если он есть (шаг называет файл).

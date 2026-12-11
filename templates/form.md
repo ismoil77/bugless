@@ -1,11 +1,24 @@
-# Form (create, edit, settings)
-Use when the diff adds or changes a form, inputs or validation.
-- Happy path: fill every field with prepared data, save, the result is visible after reload.
-- Required fields empty; one field at a time empty.
-- Wrong formats: email, phone, date, number with letters, negative and zero.
-- Limits: maximum length, very long text without spaces, emoji, `<b>html</b>`.
-- Double click on Save: one record, the button is disabled while saving.
-- Server error or network off while saving: a clear message, the input is not lost.
-- Leaving with unsaved changes; Back button.
-- Keyboard only: Tab order, Enter submits.
-- Narrow screen (360 px): nothing overlaps, the button is reachable.
+# Форма (создание, редактирование, настройки)
+**Когда брать:** в diff новая или изменённая форма, поля, валидация, сохранение.
+
+## Основной путь
+- Заполнить все поля подготовленными данными → «Сохранить» → видно подтверждение, после перезагрузки данные на месте.
+- Редактирование: поля заполнены текущими значениями, изменить одно → сохранилось только оно.
+
+## Ошибки ввода
+- Все обязательные пустые → подсказки под каждым, запрос не уходит.
+- Одно обязательное пустое → подсказка только под ним, остальное введённое не пропало.
+- Неверный формат: email `not-an-email`, телефон с буквами, дата 31.02, число `-1`, `0`, `1e10`.
+- Пробелы в начале и конце обрезаются (`  test@x.ru  `).
+
+## Крайние случаи
+- Максимальная длина и на 1 символ больше; текст без пробелов на 300 символов; эмодзи; `<b>html</b>`.
+- Двойной клик по «Сохранить» → одна запись.
+- Ошибка сервера при сохранении → понятное сообщение, введённое не потеряно.
+- Уйти со страницы с несохранёнными изменениями → предупреждение (если задумано).
+- Только клавиатура: Tab идёт по порядку, Enter отправляет, Esc закрывает модалку.
+- Автозаполнение браузера не ломает валидацию.
+
+## Внешний вид
+- 360 px: поля во всю ширину, кнопка видна без горизонтального скролла.
+- Ошибки не сдвигают кнопку под палец.

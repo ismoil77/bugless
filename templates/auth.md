@@ -1,9 +1,20 @@
-# Sign-in, sign-up, password
-Use when the diff touches login, registration, sessions, roles or passwords.
-- Correct login; wrong password; unknown user; locked user.
-- Empty fields; spaces around the email; email in capitals.
-- Remember me / session after browser restart; logout clears the session.
-- Page that needs sign-in opened directly: redirect and back after login.
-- A role without permission: the button is hidden and the direct URL is refused.
-- Password reset: link works once, expired link.
-- Many wrong attempts: limit or captcha, a clear message.
+# Вход, регистрация, пароль, сессия
+**Когда брать:** login, signup, сессии, токены, сброс пароля, OAuth.
+
+## Основной путь
+- Верный логин и пароль → кабинет, имя в шапке.
+- Регистрация нового пользователя → письмо/подтверждение (если есть) → вход.
+- Выход → снова страница входа, кабинет по прямой ссылке не открывается.
+
+## Ошибки
+- Неверный пароль; несуществующий email; заблокированный пользователь — сообщение не раскрывает, существует ли аккаунт (если так задумано).
+- Пустые поля; email заглавными и с пробелами.
+- Много неверных попыток → ограничение или капча, понятный текст.
+
+## Крайние случаи
+- «Запомнить меня» → после перезапуска браузера всё ещё в аккаунте; без галочки — нет.
+- Закрытая страница по прямой ссылке → вход → возврат на ту же страницу.
+- Сброс пароля: ссылка работает один раз; просроченная ссылка — понятное сообщение.
+- Вход в двух вкладках; выход в одной → вторая тоже разлогинена при действии.
+- Смена пароля разлогинивает другие сессии (если задумано).
+- OAuth: отмена на стороне провайдера → возврат без ошибки.

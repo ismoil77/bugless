@@ -8,6 +8,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { pipeline } = require('node:stream/promises');
 
 const SAFE_NAME = /^[\w-][\w.-]*$/; // no slashes, no leading dot: blocks traversal and hidden files
+const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 const fail = (msg) => {
   console.error('bugless: ' + msg);
   process.exit(1);
@@ -65,6 +66,17 @@ function invalid(data) {
       seen.add(st.id);
       if (typeof st.do !== 'string' || typeof st.expect !== 'string') return `step ${st.id} needs "do" and "expect" text`;
       if (!isHttp(st.url)) return `step ${st.id} url must start with http:// or https://`;
+      if (st.images !== undefined) {
+        if (!Array.isArray(st.images) || st.images.some((f) => typeof f !== 'string' || !SAFE_NAME.test(f))) return `step ${st.id} images must be plain names inside files/`;
+        const missing = st.images.find((f) => !fs.existsSync(path.join(runDir, 'files', f)));
+        if (missing) return `step ${st.id} image ${missing} is missing from files/`;
+      }
+      if (st.request !== undefined) {
+        const r = st.request;
+        if (!r || typeof r !== 'object' || typeof r.url !== 'string' || !/^https?:\/\//i.test(r.url)) return `step ${st.id} request needs an http(s) url`;
+        if (r.method !== undefined && !METHODS.includes(String(r.method).toUpperCase())) return `step ${st.id} request method must be one of ${METHODS.join(', ')}`;
+        if (r.headers !== undefined && (typeof r.headers !== 'object' || Object.values(r.headers).some((v) => typeof v !== 'string'))) return `step ${st.id} request headers must be strings`;
+      }
     }
   }
   if (data.prepared === undefined) return;
@@ -133,6 +145,7 @@ async function handle(req, res) {
   const media = p.startsWith('/media/') ? p.slice(7) : null;
   const prepared = p.startsWith('/files/') ? p.slice(7) : null; // files prepared for the steps, read-only
   const ask = p.startsWith('/asks/') ? p.slice(6) : null; // a question from the page: asks/<id>.json
+  const tryStep = p.startsWith('/try/') ? p.slice(5) : null; // run the step's own request (only what steps.json declares)
   if ((media ?? prepared ?? ask) !== null && !SAFE_NAME.test(media ?? prepared ?? ask)) return send(res, 400, 'bad name');
 
   if (req.method === 'GET') {
@@ -176,6 +189,15 @@ async function handle(req, res) {
     return send(res, 204);
   }
 
+  if (tryStep !== null) {
+    const st = steps.scenarios.flatMap((sc) => sc.steps).find((x) => x.id === tryStep);
+    if (!st || !st.request) return send(res, 404, 'no request for this step');
+    const result = await runRequest(st.request);
+    fs.mkdirSync(path.join(runDir, 'api'), { recursive: true });
+    fs.writeFileSync(path.join(runDir, 'api', st.id + '.json'), JSON.stringify({ request: st.request, ...result, at: new Date().toISOString() }, null, 2));
+    return send(res, 200, JSON.stringify(result), TYPES['.json']);
+  }
+
   if (ask) {
     if (finished) return send(res, 409, 'run finished');
     if (!/^[\w-]+\.json$/.test(ask)) return send(res, 400, 'bad name');
@@ -206,6 +228,28 @@ async function handle(req, res) {
     return send(res, 204);
   }
   return send(res, 404, 'not found');
+}
+
+// The step's request, made by the server so the page has no CORS trouble. Body: objects go as JSON.
+async function runRequest(r) {
+  const method = String(r.method || 'GET').toUpperCase();
+  const headers = { ...(r.headers || {}) };
+  let body;
+  if (r.body !== undefined && method !== 'GET' && method !== 'HEAD') {
+    body = typeof r.body === 'string' ? r.body : JSON.stringify(r.body);
+    if (typeof r.body !== 'string' && !Object.keys(headers).some((h) => h.toLowerCase() === 'content-type')) headers['Content-Type'] = 'application/json';
+  }
+  const started = Date.now();
+  try {
+    const resp = await fetch(r.url, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(15000) });
+    let text = await resp.text();
+    try { text = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+    const LIMIT = 20000;
+    return { status: resp.status, statusText: resp.statusText, ms: Date.now() - started,
+      contentType: resp.headers.get('content-type') || '', body: text.length > LIMIT ? text.slice(0, LIMIT) + '\n…' : text };
+  } catch (e) {
+    return { status: 0, statusText: 'no response', ms: Date.now() - started, body: String((e && e.cause && e.cause.code) || (e && e.message) || e) };
+  }
 }
 
 // Questions with Claude's answers (asks/<id>.answer.md, written by the session) for the page to show.

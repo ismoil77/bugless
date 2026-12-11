@@ -54,6 +54,8 @@ Path: `<run folder>/steps.json`.
 
 - `prepared` is shown above the steps: every address, login, record and file you prepared, one line each. `url` adds an Open button, `file` (a name inside `files/`) a Download button; if both are set, only Open is shown. Text in `backticks` is shown as code and copied on click.
 - `restore` is not shown on the page; whoever started the run puts these back after Finish.
+- `request` (optional): an API call the page can run with a button: `{ "method": "POST", "url": "http://localhost:3000/api/orders", "headers": { "Authorization": "Bearer test" }, "body": { "items": [1] } }`. Only `http`/`https`, local stand only. See `templates/api.md` and `examples/orders-api/`.
+- `images` (optional): screenshots in `files/` shown in the step, made with `shots.js` (see `examples/ui-check/`).
 - Every step needs `do` and `expect` text, every `prepared` item a `label`. Ids: unique, letters, digits and `-` only. `url` only for `http` and `https` addresses.
 
 Rules for steps:

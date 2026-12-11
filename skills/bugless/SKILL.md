@@ -1,7 +1,7 @@
 ---
 name: bugless
 description: Manual end-to-end check of the feature built in this session. Prepares the stand and test data, writes test steps grouped by scenario (edge cases included), opens a local page where the user marks each step as working, working with issues or broken, comments and attaches screenshots and videos, then brings the results back into this session. Use when the user wants to test, try out or verify a feature by hand, and offer it yourself when a feature built in this session looks finished.
-argument-hint: "[focus] | quick [focus] | again | resume [run] | collect [run]"
+argument-hint: "[focus] | quick | ui | api | again | resume [run] | collect [run]"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node --version)
 ---
 
@@ -9,18 +9,19 @@ allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node --version
 
 Arguments: `$ARGUMENTS`
 
-The first word picks the mode: `resume` → [Resume](#resume), `collect` → [Collect](#collect), `again` → [Again](#again), `quick` → [New run](#new-run) with at most 7 steps (main paths only, the worst edge case), anything else → [New run](#new-run), where the whole text (if any) narrows what to test.
+The first word picks the mode: `resume` → [Resume](#resume), `collect` → [Collect](#collect), `again` → [Again](#again), `quick` → [New run](#new-run) with at most 7 steps (main paths only, the worst edge case), `ui` → [New run](#new-run) about appearance with [screenshots](#screenshots-ui), `api` → [New run](#new-run) where every step it can is an [API step](#api-steps), anything else → [New run](#new-run), where the whole text (if any) narrows what to test.
 
 ## Where things live
 
 Plugin (shared by every project), next to this file:
-- `${CLAUDE_SKILL_DIR}/../../templates/*.md`: scenario templates by kind of feature (form, sign-in, list, upload, search, payment, mobile layout). Each lists the edge cases worth a step.
-- `${CLAUDE_SKILL_DIR}/../../rules/*.md`: how steps are written and what is always checked.
+- `${CLAUDE_SKILL_DIR}/../../templates/*.md`: scenario templates by kind of feature (form, auth, list, upload, search, payment, api, mobile, notifications, i18n, permissions, realtime, dates). Pick them with `rules/choose-templates.md`.
+- `${CLAUDE_SKILL_DIR}/../../rules/*.md`: how steps are written (`steps.md`), what is always checked (`always.md`), choosing templates (`choose-templates.md`), test data (`data.md`), answering questions from the page (`answers.md`), the summary (`summary.md`), security (`security.md`). Read them before the first run in a session.
 - `${CLAUDE_SKILL_DIR}/../../examples/*/steps.json`: good finished runs to copy the style from.
 
 The project under test, in `.bugless/` at its root:
 - `context/*.md`: how the project runs (stand address, logins, how to reach the data, what matters). Read it first; ask the user only for what is missing, then save the answer there.
 - `rules.md`: the project's own rules (wins over the plugin's).
+- `templates/*.md`: the project's own scenario templates (win over the plugin's).
 - `references/`: mockups and screenshots of how things should look. A step about appearance names the reference to compare with.
 - `threads/`: one folder per run (kept out of git).
 
@@ -69,7 +70,7 @@ The person only checks. Everything a machine can do before the check — startin
    - the bugless server, exit code 0 and `bugless: finished <path>`: put back what `restore` in `steps.json` lists, then create an empty `restored` file in the run folder, then write the [Summary](#summary). Leave the stand running so fixes can be checked on it, and say how to stop it;
    - a stand or app process you started: the run is not over. Tell the user it stopped and show the last lines of its output. Start it again once and keep waiting; if it stops a second time, say the run goes on without it and do not restart it again;
    - the bugless server before it printed its URL: it did not start. Show its output, fix the cause (a bad `steps.json`, no free port) and start it again;
-   - the question listener, `bugless: ask <file>`: read the question file (`step`, `kind`, `text`), the step in `steps.json`, its status, comment and images in `results.json` (open the images with Read). Answer in the language of the steps, in at most 8 lines, into `<same name>.answer.md` next to the question; the page shows it under the step within seconds. For `kind: fix` (or when the text asks for a fix), fix the code, say in the answer what you changed (`file:line`) and that the step can be checked again. Then start the listener again, as in step 5, and end your turn without a chat reply unless something failed;
+   - the question listener, `bugless: ask <file>`: read the question file (`step`, `kind`, `text`), the step in `steps.json`, its status, comment and images in `results.json` (open the images with Read). Follow `rules/answers.md`. Answer in the language of the steps, in at most 8 lines, into `<same name>.answer.md` next to the question; the page shows it under the step within seconds. For `kind: fix` (or when the text asks for a fix), fix the code, say in the answer what you changed (`file:line`) and that the step can be checked again. Then start the listener again, as in step 5, and end your turn without a chat reply unless something failed;
    - the question listener, `bugless: run over`: nothing to do, the server's own end brings the results;
    - the bugless server with any other exit: show its output and suggest `/bugless resume`. Nothing from `restore` has been put back yet.
 
@@ -104,6 +105,16 @@ Read `steps.json` and `results.json` of the run. Open every image attached to `f
 If `results.json` is missing, nothing has been marked yet: say so. If `finished` is not `true`, say the run was not finished and the summary covers what has been marked so far.
 
 If `steps.json` has `restore` items and the run folder has no `restored` file, end with those items and ask whether to put them back now (then create `restored`).
+
+## Screenshots (ui)
+
+For `ui`, and in any run where the change touches appearance: after the stand answers, take screenshots yourself:
+`node "${CLAUDE_SKILL_DIR}/shots.js" "<absolute run dir>" <name>=<url> [<name>=<url> ...]` (default widths 360, 768, 1280, light and dark; `--widths 360,1280`, `--no-dark` to narrow).
+It needs Playwright in the project or on the machine; if it says Playwright is missing, tell the user in one line and write the appearance steps without screenshots. It writes `files/ui-<name>-<width>[-dark].png` and `shots.json` (horizontal scroll and console errors per shot). Look at the shots yourself first (Read): fix nothing, but put what you notice into the steps. Steps show screenshots with `images` (names inside `files/`); a horizontal scroll or console errors from `shots.json` become their own steps.
+
+## API steps
+
+For `api`, and for any step about an endpoint: give the step a `request` (`method`, `url`, optional `headers` and `body`; a body object is sent as JSON). The page shows the request and a Run button; the server makes the call (no CORS) and saves the answer to `api/<step id>.json` in the run, so you can read it in the summary and when answering questions. Use the local stand only, test tokens only.
 
 ## Again
 
