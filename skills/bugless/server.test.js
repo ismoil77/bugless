@@ -403,3 +403,25 @@ test('--check rejects null headers and metadata hosts', async () => {
   await rejected(run(makeRun(one({ request: { url: 'http://x', headers: null } })), '--check'), 'headers must be strings');
   await rejected(run(makeRun(one({ request: { url: 'http://169.254.169.254/latest' } })), '--check'), 'metadata');
 });
+
+test('--check validates previous and warns above 25 steps', async () => {
+  const one = (st) => ({ title: 'T', scenarios: [{ id: 's1', title: 'A', steps: [{ id: 's1-1', do: 'd', expect: 'e', ...st }] }] });
+  await rejected(run(makeRun(one({ previous: { status: 'bad' } })), '--check'), 'previous: bad status');
+  await rejected(run(makeRun(one({ previous: { status: 'fail', media: ['gone.png'] } })), '--check'), 'gone.png is missing');
+  await rejected(run(makeRun(one({ previous: { status: 'fail', fix: 1 } })), '--check'), 'fix must be text');
+  const many = { title: 'T', scenarios: [{ id: 's1', title: 'A', steps: Array.from({ length: 26 }, (_, i) => ({ id: 's1-' + i, do: 'd', expect: 'e' })) }] };
+  const r = run(makeRun(many), '--check');
+  assert.equal(await exitedWithin(r), 0);
+  assert.match(r.output(), /warning: 26 steps/);
+});
+
+test('finish removes media no step points to', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  await put(s, 'media/keep.png', 'a');
+  await put(s, 'media/drop.png', 'b');
+  await put(s, 'results.json', JSON.stringify({ finished: true, note: 'n', steps: { 's1-1': { status: 'pass', media: ['media/keep.png'] } } }));
+  await s.exited;
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'media')), ['keep.png']);
+});

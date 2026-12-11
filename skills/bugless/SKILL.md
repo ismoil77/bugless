@@ -1,7 +1,7 @@
 ---
 name: bugless
 description: Manual end-to-end check of the feature built in this session. Prepares the stand and test data, writes test steps grouped by scenario (edge cases included), opens a local page where the user marks each step as working, working with issues or broken, comments and attaches screenshots and videos, then brings the results back into this session. Use when the user wants to test, try out or verify a feature by hand, and offer it yourself when a feature built in this session looks finished.
-argument-hint: "[focus] | quick | ui | api | again | resume [run] | collect [run]"
+argument-hint: "[focus] | quick | ui | api | recheck [run] | resume [run] | collect [run]"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node "${CLAUDE_SKILL_DIR}/shots.js":*), Bash(node --version)
 ---
 
@@ -9,7 +9,7 @@ allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node "${CLAUDE
 
 Arguments: `$ARGUMENTS`
 
-The first word picks the mode: `resume` → [Resume](#resume), `collect` → [Collect](#collect), `again` → [Again](#again), `quick` → [New run](#new-run) with at most 7 steps (main paths only, the worst edge case), `ui` → [New run](#new-run) about appearance with [screenshots](#screenshots-ui), `api` → [New run](#new-run) where every step it can is an [API step](#api-steps), anything else → [New run](#new-run), where the whole text (if any) narrows what to test.
+The first word picks the mode: `resume` → [Resume](#resume), `collect` → [Collect](#collect), `recheck` (or `again`) → [Recheck](#recheck), `quick` → [New run](#new-run) with at most 7 steps (main paths only, the worst edge case), `ui` → [New run](#new-run) about appearance with [screenshots](#screenshots-ui), `api` → [New run](#new-run) where every step it can is an [API step](#api-steps), anything else → [New run](#new-run), where the whole text (if any) narrows what to test.
 
 ## Where things live
 
@@ -55,7 +55,11 @@ The person only checks. Everything a machine can do before the check — startin
 
    The helper prepares the data and files, writes `steps.json`, checks it and returns a short report. Without an Agent tool, follow `${CLAUDE_SKILL_DIR}/steps-guide.md` yourself.
 
-   When it returns, check the result yourself: `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --check`. If that fails or the report starts with `bugless: failed`, give the helper the error once more; if it still fails, show the error and stop.
+   When it returns, check the result yourself: `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --check`. If that fails or the report starts with `bugless: failed`, give the helper the error once more; if it still fails, show the error and stop. A `warning` line about the step count: ask the helper once to trim (not in a recheck, whose steps are all needed); if it still warns, go on.
+
+   Then make sure what `prepared` promises still works, since preparing data can restart or reconfigure things: every address answers, and every login signs in the way the browser does it, with the same request its sign-in form sends and an `Origin: <app address>` header, for each app address that uses it (a plain `curl` without `Origin` passes even when the browser would be refused).
+   - Broken in the stand's setup (a config, a restarted service): fix it once, add the fix to `restore` if it changed a file or setting, tell the user what you changed, and check again.
+   - Broken in what was built, or still broken after one fix: do not work around it. Tell the user which login fails from which address and stop: steps behind a failing login would all be wasted.
 
 4. **Start the bugless server** with the Bash tool, `run_in_background: true` and `timeout: 7200000` (a run can take a while; the default background limit may stop it sooner):
    `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>"` (keep both quotes: either path may contain spaces)
@@ -93,6 +97,8 @@ The helper writes `steps.json` as described in `steps-guide.md`. The page writes
 }
 ```
 
+`note` (top level) is the general notes text, the same field as in testdrive; `steps._general` holds the same text as `comment` plus the general notes' screenshots in `media`. Missing or blank means there are none.
+
 Statuses: `pass` works, `issue` works with issues, `fail` broken, `skip` skipped. `steps._general` is not a step: it holds the general notes about the whole feature (`comment`, `media`), never a status. A step missing from `steps` or without `status` was not checked. Media paths are relative to the run folder.
 
 ## Summary
@@ -103,12 +109,13 @@ Follow `rules/summary.md`. Read `steps.json` and `results.json` of the run, the 
    Then the general notes (`steps._general`), quoted short, with what their screenshots show; each point in them is handled like a step with issues.
 2. Each broken step, then each step with issues: its number (scenario.step, as on the page) and action, the user's comment, what the screenshots show, and the likely cause in the code (`file:line`) when you can find it.
 3. Skipped and unchecked steps in one short list, with the user's reasons.
+   In a recheck run, first every step that has `previous`, each with a verdict from its old and new status: fixed (now `pass`), better (`fail` → `issue`), not fixed (same status), worse (`issue` → `fail`), not rechecked (`skip` or no status). The items below then cover the steps that are not fixed.
 4. Questions asked from the page, in one line each, and what was done about them (answered, fixed at `file:line`).
 5. A proposed order of fixes, then ask which ones to fix. Do not change code until the user agrees.
 
 If `results.json` is missing, nothing has been marked yet: say so. If `finished` is not `true`, say the run was not finished and the summary covers what has been marked so far.
 
-If `steps.json` has `restore` items and the run folder has no `restored` file, end with those items and ask whether to put them back now (then create `restored`).
+If `steps.json` has `restore` items and the run folder has no `restored` file, end with those items and ask whether to put them back now (then create `restored`). If it has `cleanup` items (test records made only for the check) and the run folder has no `cleaned` file, list them and ask whether to remove them now or keep them for a recheck; once removed, create `cleaned`.
 
 ## Screenshots (ui)
 
@@ -120,9 +127,20 @@ It needs Playwright in the project or on the machine; if it says Playwright is m
 
 For `api`, and for any step about an endpoint: give the step a `request` (`method`, `url`, optional `headers` and `body`; a body object is sent as JSON). The page shows the request and a Run button; the server makes the call (no CORS) and saves the answer to `api/<step id>.json` in the run, so you can read it in the summary and when answering questions. Use the local stand only, test tokens only.
 
-## Again
+## Recheck
 
-Take the latest run in `.bugless/threads/` and make a new run folder with only its `fail` and `issue` steps (same ids, same scenarios minus empty ones, same `prepared`, the user's comment added to `expect` as "Before: …"). Copy its `files/` folder too (prepared files and screenshots live there). Bring up the stand as in New run step 2, run `--check` as in step 3, then continue from step 4. None to recheck: say so.
+Repeats the broken steps and the steps with issues of a finished run, after fixes, with what was seen last time and what was fixed next to each step.
+
+Source run: the one named in the arguments, otherwise the latest folder in `.bugless/threads/` by name whose `results.json` has `finished: true`. Say which run you took, and if a newer run is unfinished, mention it and that `/bugless resume` continues it. Then:
+
+- no such run, or its `results.json` is missing or cannot be read: say so and suggest a new run; never report that as nothing to recheck;
+- a named run that is not finished: say so and suggest `/bugless resume`;
+- no steps with status `fail` or `issue`: say there is nothing to recheck and stop.
+
+Otherwise take those steps, and follow [New run](#new-run) from step 2, with these differences:
+
+- step 2: bring up what the source's `prepared` addresses need;
+- step 3: the run folder is `.bugless/threads/<YYYY-MM-DD-HHMM>-recheck-<slug>/` (slug: the source folder name without its date and without a leading `recheck-`). Instead of a feature description, the helper prompt gives the absolute source folder, the ids of the steps to recheck, and what was fixed for each of them since the source run (from this conversation, answers in the source `asks/`, and `git log`/`git diff` since then, with `file:line`), plus the language and what is running. It ends with "Read `${CLAUDE_SKILL_DIR}/steps-guide.md` first and follow it, including Recheck."
 
 ## Resume
 

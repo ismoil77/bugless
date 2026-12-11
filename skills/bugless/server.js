@@ -66,6 +66,16 @@ function invalid(data) {
       seen.add(st.id);
       if (typeof st.do !== 'string' || typeof st.expect !== 'string') return `step ${st.id} needs "do" and "expect" text`;
       if (!isHttp(st.url)) return `step ${st.id} url must start with http:// or https://`;
+      // previous: what a recheck run carries over from the run it repeats (same shape as testdrive), plus what was fixed.
+      if (st.previous !== undefined) {
+        const b = st.previous;
+        if (!b || typeof b !== 'object' || Array.isArray(b)) return `step ${st.id} previous: must be an object`;
+        if (!['pass', 'issue', 'fail', 'skip'].includes(b.status)) return `step ${st.id} previous: bad status ${JSON.stringify(b.status)}`;
+        for (const k of ['comment', 'fix']) if (b[k] !== undefined && typeof b[k] !== 'string') return `step ${st.id} previous: ${k} must be text`;
+        if (b.media !== undefined && (!Array.isArray(b.media) || b.media.some((f) => typeof f !== 'string' || !SAFE_NAME.test(f)))) return `step ${st.id} previous: media must be plain names inside files/`;
+        const gone = (b.media || []).find((f) => !fs.existsSync(path.join(runDir, 'files', f)));
+        if (gone) return `step ${st.id} previous: file ${gone} is missing from files/`;
+      }
       if (st.images !== undefined) {
         if (!Array.isArray(st.images) || st.images.some((f) => typeof f !== 'string' || !SAFE_NAME.test(f))) return `step ${st.id} images must be plain names inside files/`;
         const missing = st.images.find((f) => !fs.existsSync(path.join(runDir, 'files', f)));
@@ -98,6 +108,7 @@ if (process.argv.includes('--check')) {
   // Lets whoever wrote steps.json verify it before a server starts.
   const count = steps.scenarios.reduce((n, sc) => n + sc.steps.length, 0);
   console.log(`bugless: ok, ${steps.scenarios.length} scenarios, ${count} steps`);
+  if (count > 25) console.log(`bugless: warning: ${count} steps; a person tires after about 25, so merge or cut the least useful`);
   process.exit(0);
 }
 
@@ -131,6 +142,17 @@ function serveFile(res, file, { page = false, userFile = false } = {}) {
     res.writeHead(200, headers);
     pipeline(fs.createReadStream(file), res).catch(() => res.destroy()); // an unreadable file must not take the server down
   });
+}
+
+// Attachments removed on the page keep their files until the end; then media/ keeps only what the results point to.
+function dropRemovedMedia(data) {
+  const kept = new Set(Object.values(data.steps || {}).flatMap((s) => (Array.isArray(s?.media) ? s.media : [])));
+  const dir = path.join(runDir, 'media');
+  try {
+    for (const name of fs.readdirSync(dir)) if (!kept.has('media/' + name)) fs.rmSync(path.join(dir, name), { force: true });
+  } catch (e) {
+    if (e.code !== 'ENOENT') console.error('bugless: could not tidy media/: ' + e.message); // the results are saved; leftovers are harmless
+  }
 }
 
 async function readBody(req) {
@@ -191,6 +213,7 @@ async function handle(req, res) {
     if (data.finished === true) {
       finished = true;
       res.on('finish', () => {
+        dropRemovedMedia(data);
         console.log('bugless: finished ' + file);
         process.exit(0);
       });

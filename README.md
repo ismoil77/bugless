@@ -16,13 +16,13 @@
 | `/bugless:quick` | Быстро: до 7 шагов, основной путь и самый опасный крайний случай |
 | `/bugless:ui` | Вёрстка: Claude сам снимает скрины на 360/768/1280 и в тёмной теме и кладёт их в шаги |
 | `/bugless:api` | API: у шагов кнопка «Выполнить», запрос идёт с сервера, ответ виден на странице |
-| `/bugless:again` | Перепроверить только сломанные шаги и шаги с замечаниями прошлого прогона |
+| `/bugless:recheck` | После починки: только сломанные шаги и шаги с замечаниями прошлого прогона. У каждого шага «Было» (статус, комментарий, скрин) и «Что исправлено» (файл:строка), в итоге вердикт: исправлено, лучше, не исправлено, хуже |
 | `/bugless:pick` | Без прогона: какие шаблоны и правила подходят к текущему изменению и что проверить в первую очередь |
 | `/bugless:setup` | Один раз на проект: Claude сам заполняет `.bugless/` (стенд, логины, данные, правила, свои шаблоны) из репозитория |
 | `/bugless resume` | Продолжить незаконченный прогон |
 | `/bugless collect` | Итог последнего прогона с диска |
 
-Режимы работают и словом: `/bugless quick`, `/bugless ui`, `/bugless api`, `/bugless again`.
+Режимы работают и словом: `/bugless quick`, `/bugless ui`, `/bugless api`, `/bugless recheck` (или `again`).
 
 ## Страница
 
@@ -46,9 +46,10 @@ rules/               правила: как писать шаги, что про
 templates/           17 шаблонов сценариев: form, auth, list, upload, search, payment, api,
                      mobile, navigation, loading, a11y, notifications, i18n, permissions,
                      realtime, dates, background-jobs
-examples/            готовые прогоны: email-sign-in (форма входа), orders-api (API), ui-check (скрины)
+examples/            готовые прогоны: email-sign-in (форма входа), email-sign-in-again (перепроверка),
+                     orders-api (API), ui-check (скрины)
 skills/bugless/      главный скил: SKILL.md, steps-guide.md, page.html, server.js, shots.js, тесты
-skills/quick|ui|api|again|pick|setup/   отдельные скилы
+skills/quick|ui|api|recheck|pick|setup/   отдельные скилы
 project-template/    заготовка папки .bugless для проекта
 ```
 
@@ -89,5 +90,7 @@ node --test skills/bugless/server.test.js
 mkdir -p /tmp/p/.bugless/threads/demo && cp -r examples/email-sign-in/. /tmp/p/.bugless/threads/demo/
 node skills/bugless/server.js /tmp/p/.bugless/threads/demo
 ```
+
+Перед прогоном Claude проверяет, что каждый логин из «Подготовлено» реально входит так, как это делает браузер. Тестовые записи после прогона попадают в `cleanup`: Claude спросит, удалить их или оставить для перепроверки.
 
 Основано на [testdrive](https://github.com/GulomovCreative/testdrive) (MIT, Gulomov Bakhtovar).

@@ -221,6 +221,18 @@ body.focus .general { display: none; }
   .top-progress .tabular { white-space: nowrap; }
 }
 
+/* Recheck: what it was, what was fixed, what to check now */
+.before { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: .75rem; }
+.before > div { border-radius: var(--radius); padding: .625rem .75rem; font-size: .8125rem; }
+.before .was { background: var(--error-soft); }
+.before .was.issue { background: var(--warning-soft); }
+.before .fixed { background: var(--success-soft); }
+.before .lbl { display: flex; align-items: center; gap: .375rem; font-size: .6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-foreground); margin-bottom: .25rem; }
+.before .imgs { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
+.before .imgs img { height: 4.5rem; border-radius: 4px; border: 1px solid var(--border-strong); }
+.step .row .tag.recheck { color: var(--accent); }
+@media (max-width: 640px) { .before { grid-template-columns: 1fr; } }
+
 /* Footer is sticky: keep the open step and the last rows clear of it. */
 main.container { padding-bottom: 4rem; }
 html { scroll-padding-bottom: 4.5rem; scroll-padding-top: 4.5rem; }
@@ -254,7 +266,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .dlg { padding: 1.25rem 1.5rem; }
 .dlg h2 { margin: 0 0 .75rem; font-size: 1.125rem; color: var(--heading); }
 .dlg .counts { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-.dlg .pill { white-space: nowrap; padding: .25rem .625rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.pill { white-space: nowrap; display: inline-block; text-transform: none; letter-spacing: 0; padding: .25rem .625rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
 .pill.pass { background: var(--success-soft); color: var(--success-text); } .pill.issue { background: var(--warning-soft); color: var(--warning-text); }
 .pill.fail { background: var(--error-soft); color: var(--error-text); } .pill.skip, .pill.none { background: var(--neutral-soft); color: var(--neutral-text); }
 .dlg ul { margin: 0 0 1rem; padding: 0; list-style: none; max-height: 16rem; overflow: auto; }
@@ -454,6 +466,7 @@ const STRINGS = {
     count: { pass: 'работает', issue: 'с замечаниями', fail: 'не работает', skip: 'пропущено', none: 'не проверено' },
     expect: 'Ожидается', open: 'Открыть', download: 'Скачать', prepared: 'Подготовлено', comment: 'Что вы увидели? Ctrl+Enter, чтобы перейти к следующему шагу',
     attach: 'Прикрепить файл', attachHint: 'Или перетащите сюда, или вставьте из буфера', remove: 'Убрать файл',
+    was: 'Было', fixed: 'Что исправлено', fixUnknown: 'Claude не записал, что исправлено', recheck: 'перепроверка',
     general: 'Общие замечания', generalHint: 'Всё, что не относится к одному шагу: впечатление от фичи, идеи, то, что бросилось в глаза. Claude получит это вместе с итогом, а через «Спросить Claude» сразу.', generalPlaceholder: 'Например: в целом работает, но всё медленно; кнопки разного размера; не хватает подсказок', generalBtn: 'Замечание',
     focus: 'Один шаг', focusOff: 'Все шаги', prev: 'Назад', next: 'Дальше',
     apiRun: 'Выполнить', apiRunning: 'Выполняется…', apiNoAnswer: 'нет ответа',
@@ -479,6 +492,7 @@ const STRINGS = {
     count: { pass: 'working', issue: 'with issues', fail: 'broken', skip: 'skipped', none: 'not checked' },
     expect: 'Expected', open: 'Open', download: 'Download', prepared: 'Prepared', comment: 'What did you see? Ctrl+Enter moves to the next step',
     attach: 'Attach a file', attachHint: 'Or drop it here, or paste from the clipboard', remove: 'Remove file',
+    was: 'Before', fixed: 'What was fixed', fixUnknown: 'Claude did not record the fix', recheck: 'recheck',
     general: 'General notes', generalHint: 'Anything not tied to one step: how the feature feels, ideas, what caught your eye. Claude gets it with the results, or right away with Ask Claude.', generalPlaceholder: 'For example: works overall but feels slow; buttons differ in size; hints are missing', generalBtn: 'Note',
     focus: 'One step', focusOff: 'All steps', prev: 'Back', next: 'Next',
     apiRun: 'Run', apiRunning: 'Running…', apiNoAnswer: 'no response',
@@ -657,7 +671,7 @@ function render() {
         el('div', {}, el('span', { class: 'expect-label' }, T.expect), el('span', { class: 'expect-text' }, ...rich(st.expect))),
         safeUrl(st.url) ? el('a', { class: 'btn btn-outline btn-sm', href: st.url, target: '_blank', rel: 'noopener' }, icon('external'), T.open) : null);
       const stepRoot = el('div', { class: 'step', id: 'step-' + st.id }, row,
-        el('div', { class: 'body' }, expect, st.images?.length ? el('div', { class: 'gallery' }, ...st.images.map((f) => el('a', { href: 'files/' + f, target: '_blank', rel: 'noopener', title: f }, el('img', { src: 'files/' + f, alt: f, loading: 'lazy' }), el('span', {}, f.replace(/^ui-|\.png$/g, ''))))) : null, st.request ? apiBlock(st) : null, segmented, comment, media, attach, askBlock(st),
+        el('div', { class: 'body' }, expect, st.previous ? previousBlock(st.previous) : null, st.images?.length ? el('div', { class: 'gallery' }, ...st.images.map((f) => el('a', { href: 'files/' + f, target: '_blank', rel: 'noopener', title: f }, el('img', { src: 'files/' + f, alt: f, loading: 'lazy' }), el('span', {}, f.replace(/^ui-|\.png$/g, ''))))) : null, st.request ? apiBlock(st) : null, segmented, comment, media, attach, askBlock(st),
           el('div', { class: 'focus-nav' },
             el('button', { class: 'btn btn-outline', type: 'button', onclick: () => move(-1) }, T.prev),
             el('button', { class: 'btn btn-primary', type: 'button', onclick: () => move(1) }, T.next))));
@@ -682,14 +696,24 @@ function render() {
   activate(order.find((id) => !statusOf(id)) || order[0], false);
 }
 
+// --- Recheck: the previous result of the step and the fix made since
+function previousBlock(b) {
+  return el('div', { class: 'before' },
+    el('div', { class: 'was ' + (b.status || '') },
+      el('div', { class: 'lbl' }, T.was, b.status ? el('span', { class: 'pill ' + b.status }, T.tag[b.status]) : null),
+      b.comment ? el('div', {}, ...rich(b.comment)) : null,
+      b.media?.length ? el('div', { class: 'imgs' }, ...b.media.map((f) => el('a', { href: 'files/' + f, target: '_blank', rel: 'noopener' }, el('img', { src: 'files/' + f, alt: f, loading: 'lazy' })))) : null),
+    el('div', { class: 'fixed' }, el('div', { class: 'lbl' }, T.fixed), el('div', {}, ...(b.fix ? md(b.fix) : [T.fixUnknown]))));
+}
+
 // --- General notes: one card after the scenarios, kept as results.steps._general (no status, never counted)
 const GENERAL = '_general';
 const generalEls = {};
 function renderGeneral() {
   const st = { id: GENERAL, do: T.general, expect: '' };
   const comment = el('textarea', { placeholder: T.generalPlaceholder, 'aria-label': T.general,
-    oninput: () => { entry(GENERAL).comment = comment.value; changed(); } });
-  comment.value = results.steps[GENERAL]?.comment || '';
+    oninput: () => { entry(GENERAL).comment = comment.value; results.note = comment.value; changed(); } }); // note: the same field testdrive uses
+  comment.value = results.steps[GENERAL]?.comment ?? results.note ?? '';
   const media = el('div', { class: 'media' });
   const fileInput = el('input', { type: 'file', multiple: true, accept: 'image/*,video/*',
     onchange: () => { [...fileInput.files].forEach((f) => upload(GENERAL, f)); fileInput.value = ''; } });
@@ -960,8 +984,9 @@ function paintStep(id) {
   e.root.dataset.status = s || '';
   e.node.replaceChildren(s ? icon(STATUS_ICON[s]) : document.createTextNode(e.index.split('.')[1]));
   e.node.title = s ? `${e.index} · ${T.tag[s]}` : e.index;
-  e.tag.className = 'tag ' + (s || '');
-  e.tag.textContent = s === 'issue' || s === 'fail' ? T.tag[s] : '';
+  const recheck = !s && findStep(id).previous;
+  e.tag.className = 'tag ' + (s || (recheck ? 'recheck' : ''));
+  e.tag.textContent = s === 'issue' || s === 'fail' ? T.tag[s] : recheck ? T.recheck : '';
   for (const k of STATUSES) e.buttons[k].setAttribute('aria-pressed', String(k === s));
   paintMedia(id, e.media);
 }

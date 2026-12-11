@@ -22,7 +22,8 @@ Step limits by mode (your prompt names the mode): normal about 25, `quick` at mo
 - Create the records the steps rely on (a product with a given name, a user who is locked, a setting turned on) through the project's own means: seeders, factories, its API, its console. Use only the local stand or dev environment from your prompt, never a remote or production one.
 - Give records names a person will recognise in the steps, and reuse existing ones when they already fit. Running your preparation twice must not create duplicates.
 - Files a step uploads (an Excel with a wrong row, an image that is too big) go into `<run folder>/files/`, made by you. The step says which file to take; the page offers it for download.
-- Note every change the steps make that should be undone afterwards (a setting switched off, a store type changed): it goes into `restore` in `steps.json`, each item saying what to put back and how.
+- Every change your preparation or the steps make that must be undone afterwards (a setting switched on or off, a store type changed, a config edited) goes into `restore` in `steps.json`, each item saying what to put back and how. Records made only for the check, by you or by the steps (a test product, a test company, an order the person places), go into `cleanup` instead: they may stay, and the user decides.
+- Check every login you list in `prepared` the way a browser uses it: the same request its sign-in form sends, from each app address that uses it, with `Origin: <app address>`. A login that fails there fails for the person too. If the stand's setup is at fault, fix it once and put the fix into `restore`; if what was built is at fault, or it still fails, do not work around it: start your reply with `bugless: failed: <which login fails from which address>`.
 
 ## 3. Write `steps.json`
 
@@ -57,7 +58,7 @@ Path: `<run folder>/steps.json`.
 ```
 
 - `prepared` is shown above the steps: every address, login, record and file you prepared, one line each. `url` adds an Open button, `file` (a name inside `files/`) a Download button; if both are set, only Open is shown. Text in `backticks` is shown as code and copied on click.
-- `restore` is not shown on the page; whoever started the run puts these back after Finish.
+- `restore` and `cleanup` are not shown on the page. After Finish, `restore` is put back; `cleanup` is offered to the user.
 - `request` (optional): an API call the page can run with a button: `{ "method": "POST", "url": "http://localhost:3000/api/orders", "headers": { "Authorization": "Bearer test" }, "body": { "items": [1] } }`. Only `http`/`https`, local stand only. See `templates/api.md` and `examples/orders-api/`.
 - `images` (optional): screenshots in `files/` shown in the step, made with `shots.js` (see `examples/ui-check/`).
 - Every step needs `do` and `expect` text, every `prepared` item a `label`. Ids: unique, letters, digits and `-` only. `url` only for `http` and `https` addresses.
@@ -71,6 +72,22 @@ Rules for steps:
 - Steps about appearance ("nothing overlaps on a narrow screen") are welcome when the feature changes the interface.
 - Add `url` when a step starts on a specific page.
 - Stay within the step limit of the mode (section 0): fewer, but meaningful.
+
+## Recheck
+
+If your prompt names a source run, you are repeating some of its steps after fixes. Sections 2–4 still apply, with these differences:
+
+- Instead of section 1, read the source `steps.json` and `results.json`, and the commits or changes made since then for the fixes.
+- Keep only the steps your prompt lists, with their scenario, `id`, `do`, `expect`, `url`, `request` and `images`. Rewrite a step only where the fix changed the flow it describes. Drop scenarios left with no steps. `title` is the source title marked as a recheck, in the steps' language; `summary` says what was fixed since the source run.
+- Prepare the data again: the source's `restore`, and its `cleanup` if the user agreed, were applied after it finished, so settings may be back and records gone. Reuse what is still there; copy the source `files/` your steps still need.
+- For each kept step, copy its media from `<source>/media/` into `<run folder>/files/` and add what was seen before and what was fixed:
+
+  ```json
+  "previous": { "status": "fail", "comment": "500 in the console", "media": ["s2-1-1765464800000-c3d4.webm"],
+                "fix": "Empty fields are checked before sending (`src/LoginForm.tsx:31`)" }
+  ```
+
+  `status` and `comment` come from the source `results.json`; `media` lists the same files by bare name inside `files/` (drop the `media/` prefix); `fix` is one or two lines from your prompt about what changed for this step, with `file:line`. A source file that is missing: leave it out and say so in your report. The page shows "Before" and "What was fixed" side by side above the status buttons. See `examples/email-sign-in-again/`.
 
 ## 4. Check and report
 
