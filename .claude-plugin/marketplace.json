@@ -1,0 +1,8 @@
+{
+  "name": "bugless",
+  "description": "The bugless plugin for Claude Code.",
+  "owner": { "name": "ismoil77" },
+  "plugins": [
+    { "name": "bugless", "source": "./", "description": "Manual e2e checks with templates, project context and live questions to Claude." }
+  ]
+}

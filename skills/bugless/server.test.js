@@ -1,0 +1,311 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const SERVER = path.join(__dirname, 'server.js');
+const RUN = '2026-12-11-1200-demo';
+const STEPS = { title: 'Demo', summary: 's', scenarios: [{ id: 's1', title: 'A', steps: [{ id: 's1-1', do: 'x', expect: 'y' }] }] };
+
+function makeRun(steps = STEPS) {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'td-')), '.bugless', 'threads', RUN);
+  fs.mkdirSync(dir, { recursive: true });
+  if (steps !== null) fs.writeFileSync(path.join(dir, 'steps.json'), typeof steps === 'string' ? steps : JSON.stringify(steps));
+  return dir;
+}
+
+const children = new Set();
+process.on('exit', () => children.forEach((c) => c.kill())); // a test that fails early must not leave a server running
+
+function run(dir, ...flags) {
+  const child = spawn(process.execPath, [SERVER, dir, '--no-open', ...flags]);
+  children.add(child);
+  let out = '';
+  const exited = new Promise((resolve) => child.on('exit', (code) => resolve(code)));
+  child.stdout.on('data', (d) => (out += d));
+  child.stderr.on('data', (d) => (out += d));
+  return { child, exited, output: () => out };
+}
+
+// Rejected cleanly: exit 1 with one `bugless:` line about `what`, and no stack trace.
+async function rejected(r, what) {
+  assert.equal(await exitedWithin(r), 1, r.output());
+  assert.match(r.output(), new RegExp('^bugless: .*' + what, 'm'));
+  assert.doesNotMatch(r.output(), /\n\s+at /, 'stack trace instead of a message');
+}
+
+const exitedWithin = (r, ms = 3000) => Promise.race([r.exited, new Promise((res) => setTimeout(() => (r.child.kill(), res('still running')), ms))]);
+
+async function startServer(dir) {
+  const r = run(dir);
+  const url = await new Promise((resolve, reject) => {
+    r.child.stdout.on('data', () => {
+      const m = r.output().match(/bugless: (http:\/\/127\.0\.0\.1:\d+\/)/);
+      if (m) resolve(m[1]);
+    });
+    r.exited.then((code) => reject(new Error(`exited ${code}: ${r.output()}`)));
+  });
+  return { ...r, url, origin: url.slice(0, -1) };
+}
+
+const put = (s, p, body, headers = {}) =>
+  fetch(s.url + p, { method: 'PUT', body, headers: { Origin: s.origin, 'X-Bugless-Run': RUN, ...headers } });
+
+test('serves page, steps and run name', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  const page = await fetch(s.url);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.deepEqual(await (await fetch(s.url + 'steps.json')).json(), STEPS);
+  assert.deepEqual(await (await fetch(s.url + 'run')).json(), { name: RUN });
+  assert.deepEqual(await (await fetch(s.url + 'results.json')).json(), {});
+});
+
+test('creates .bugless/threads/.gitignore', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  assert.equal(fs.readFileSync(path.join(dir, '..', '.gitignore'), 'utf8'), '*\n');
+});
+
+test('saves draft atomically', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  const body = { finished: false, steps: { 's1-1': { status: 'pass' } } };
+  assert.equal((await put(s, 'results.json', JSON.stringify(body))).status, 204);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'results.json'), 'utf8')), body);
+});
+
+test('rejects foreign origin', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  const r = await put(s, 'results.json', '{"finished":false}', { Origin: 'http://evil.test' });
+  assert.equal(r.status, 403);
+  assert.equal(fs.existsSync(path.join(dir, 'results.json')), false);
+});
+
+test('rejects other run', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  assert.equal((await put(s, 'results.json', '{}', { 'X-Bugless-Run': 'other' })).status, 409);
+});
+
+test('rejects bad json', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  assert.equal((await put(s, 'results.json', '{')).status, 400);
+});
+
+test('uploads media streamed', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  const buf = Buffer.alloc(8 * 1024 * 1024, 7);
+  assert.equal((await put(s, 'media/s1-1-1.webm', buf)).status, 204);
+  assert.equal(fs.statSync(path.join(dir, 'media', 's1-1-1.webm')).size, buf.length);
+  const back = Buffer.from(await (await fetch(s.url + 'media/s1-1-1.webm')).arrayBuffer());
+  assert.ok(back.equals(buf));
+});
+
+test('blocks traversal', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  assert.equal((await put(s, 'media/..%2Fx.png', 'x')).status, 400);
+  for (const p of ['media/..%2Fsteps.json', 'media/%2e%2e%2fsteps.json']) {
+    assert.notEqual((await fetch(s.url + p)).status, 200, p);
+  }
+});
+
+test('finish exits', async () => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  assert.equal((await put(s, 'results.json', JSON.stringify({ finished: true, steps: {} }))).status, 204);
+  assert.equal(await s.exited, 0);
+  assert.ok(s.output().includes('bugless: finished ' + path.join(dir, 'results.json')));
+});
+
+test('fails on missing steps.json', async () => {
+  const r = run(makeRun(null));
+  assert.equal(await r.exited, 1);
+  assert.match(r.output(), /bugless:/);
+});
+
+test('fails on invalid steps.json', async () => {
+  await rejected(run(makeRun('{"scenarios": []}')), 'no scenarios');
+  await rejected(run(makeRun('{"scenarios": [null]}')), 'scenario 1');
+  await rejected(run(makeRun('{"scenarios": [{"title": "a", "steps": [null]}]}')), 'step');
+  await rejected(run(makeRun('null')), 'object');
+});
+
+test('same port for same run', async () => {
+  const dir = makeRun();
+  const a = await startServer(dir);
+  a.child.kill();
+  await a.exited;
+  const b = await startServer(dir);
+  b.child.kill();
+  assert.equal(a.url, b.url);
+});
+
+function rawGet(port, p, host) {
+  return new Promise((resolve, reject) => {
+    require('node:http').get({ host: '127.0.0.1', port, path: p, headers: { Host: host } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on('error', reject);
+  });
+}
+
+test('rejects scenario without steps', async () => {
+  const r = run(makeRun({ title: 't', scenarios: [{ id: 's1', title: 'A' }] }));
+  assert.equal(await exitedWithin(r), 1);
+  assert.match(r.output(), /bugless:.*steps/);
+});
+
+test('rejects duplicate step ids', async () => {
+  const step = { id: 's1-1', do: 'x', expect: 'y' };
+  const r = run(makeRun({ title: 't', scenarios: [{ id: 's1', title: 'A', steps: [step, step] }] }));
+  assert.equal(await exitedWithin(r), 1);
+  assert.match(r.output(), /s1-1/);
+});
+
+test('rejects bad step id', async () => {
+  await rejected(run(makeRun({ title: 't', scenarios: [{ id: 's1', title: 'A', steps: [{ id: 's 1', do: 'x', expect: 'y' }] }] })), 'bad step id');
+});
+
+test('rejects a step url that is not http(s)', async () => {
+  const step = { id: 's1-1', do: 'x', expect: 'y', url: 'javascript:alert(1)' };
+  await rejected(run(makeRun({ title: 't', scenarios: [{ id: 's1', title: 'A', steps: [step] }] })), 'url');
+});
+
+test('rejects foreign Host (DNS rebinding)', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  const port = new URL(s.url).port;
+  assert.equal(await rawGet(port, '/steps.json', 'evil.test:' + port), 403);
+  assert.equal(await rawGet(port, '/steps.json', '127.0.0.1:' + port), 200);
+});
+
+test('works when opened as localhost', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  const port = new URL(s.url).port;
+  assert.equal(await rawGet(port, '/steps.json', 'localhost:' + port), 200);
+  assert.equal((await put(s, 'results.json', '{}', { Origin: 'http://localhost:' + port })).status, 204);
+});
+
+test('writes .gitignore only inside .bugless/threads', async (t) => {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'td-')), 'run');
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'steps.json'), JSON.stringify(STEPS));
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  assert.equal(fs.existsSync(path.join(dir, '..', '.gitignore')), false);
+});
+
+test('serves prepared files from files/', async (t) => {
+  const dir = makeRun({ ...STEPS, prepared: [{ label: 'Excel', file: 'bad-rows.xlsx' }] });
+  fs.mkdirSync(path.join(dir, 'files'));
+  fs.writeFileSync(path.join(dir, 'files', 'bad-rows.xlsx'), 'xlsx-bytes');
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  const r = await fetch(s.url + 'files/bad-rows.xlsx');
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), 'xlsx-bytes');
+  for (const p of ['files/..%2Fsteps.json', 'files/%2e%2e%2fsteps.json', 'files/.env', 'files/a%2Fb']) {
+    assert.equal((await fetch(s.url + p)).status, 400, p);
+  }
+  assert.equal((await fetch(s.url + 'files/nope.csv')).status, 404);
+  // read-only: the page must not overwrite what was prepared
+  assert.equal((await put(s, 'files/bad-rows.xlsx', 'evil')).status, 404);
+  assert.equal(fs.readFileSync(path.join(dir, 'files', 'bad-rows.xlsx'), 'utf8'), 'xlsx-bytes');
+});
+
+test('survives a file it cannot read', async (t) => {
+  const dir = makeRun({ ...STEPS, prepared: [{ label: 'Locked', file: 'locked.csv' }] });
+  fs.mkdirSync(path.join(dir, 'files'));
+  fs.writeFileSync(path.join(dir, 'files', 'locked.csv'), 'x');
+  fs.chmodSync(path.join(dir, 'files', 'locked.csv'), 0o000);
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  await fetch(s.url + 'files/locked.csv').then((r) => r.text()).catch(() => {});
+  assert.equal((await fetch(s.url + 'steps.json')).status, 200);
+});
+
+test('rejects bad prepared entries with a message', async () => {
+  const cases = [
+    [[{ text: 'no label' }], 'label'],
+    [[null], 'label'],
+    [{ label: 'not an array' }, 'array'],
+    [[{ label: 'x', file: '../steps.json' }], 'plain name'],
+    [[{ label: 'x', file: 123 }], 'plain name'],
+    [[{ label: 'x', file: 'missing.csv' }], 'missing'],
+    [[{ label: 'x', url: 'file:///etc/passwd' }], 'url'],
+  ];
+  for (const [prepared, what] of cases) await rejected(run(makeRun({ ...STEPS, prepared })), what);
+});
+
+test('--check validates steps.json and exits without serving or writing', async () => {
+  const dir = makeRun();
+  const ok = run(dir, '--check');
+  assert.equal(await exitedWithin(ok), 0);
+  assert.match(ok.output(), /bugless: ok, 1 scenarios, 1 steps/);
+  assert.equal(fs.existsSync(path.join(dir, '..', '.gitignore')), false, '--check must not write');
+  await rejected(run(makeRun({ scenarios: [] }), '--check'), 'no scenarios');
+});
+
+test('the shipped fixture passes --check', async () => {
+  const r = run(path.join(__dirname, '..', '..', 'examples', 'email-sign-in'), '--check');
+  assert.equal(await exitedWithin(r), 0, r.output());
+  assert.match(r.output(), /bugless: ok, 3 scenarios, 7 steps/);
+});
+
+test('ignores saves that arrive after finish', async () => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  const late = JSON.stringify({ finished: false, steps: { 's1-1': { status: 'fail' } } });
+  await Promise.all([put(s, 'results.json', JSON.stringify({ finished: true, steps: {} })), put(s, 'results.json', late).catch(() => {})]);
+  await s.exited;
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'results.json'), 'utf8')).finished, true);
+});
+
+test('a question from the page wakes --wait and its answer is served', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  const w = run(dir, '--wait');
+  assert.equal((await put(s, 'asks/1-s1-1.json', JSON.stringify({ step: 's1-1', kind: 'bug', text: 'Is it a bug?' }))).status, 204);
+  assert.equal(await exitedWithin(w), 0, w.output());
+  assert.match(w.output(), /^bugless: ask .*1-s1-1\.json$/m);
+  assert.ok(fs.existsSync(path.join(dir, 'asks', '1-s1-1.seen')));
+  fs.writeFileSync(path.join(dir, 'asks', '1-s1-1.answer.md'), 'Yes, fixed.');
+  const list = await (await fetch(s.url + 'asks')).json();
+  assert.deepEqual(list.map((a) => [a.id, a.step, a.text, a.seen, a.answer]), [['1-s1-1', 's1-1', 'Is it a bug?', true, 'Yes, fixed.']]);
+  // A seen question does not wake the next wait.
+  const w2 = run(dir, '--wait');
+  assert.equal(await exitedWithin(w2, 1500), 'still running');
+});
+
+test('rejects empty, duplicate and badly named questions', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  const q = JSON.stringify({ step: 's1-1', text: 'Why?' });
+  assert.equal((await put(s, 'asks/2-s1-1.json', JSON.stringify({ step: 's1-1', text: ' ' }))).status, 400);
+  assert.equal((await put(s, 'asks/2-s1-1.json', q)).status, 204);
+  assert.equal((await put(s, 'asks/2-s1-1.json', q)).status, 409);
+  assert.equal((await put(s, 'asks/x.answer.md', q)).status, 400);
+  assert.equal((await put(s, 'asks/3.json', q, { 'X-Bugless-Run': 'other' })).status, 409);
+});
+
+test('--wait ends when the run is finished', async () => {
+  const dir = makeRun();
+  fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify({ finished: true, steps: {} }));
+  const w = run(dir, '--wait');
+  assert.equal(await exitedWithin(w), 0);
+  assert.match(w.output(), /bugless: run over/);
+});
