@@ -4,9 +4,13 @@ You prepare a manual end-to-end check of a feature: test data, files, and the st
 
 Your prompt gives you the run folder, what was built and why, the focus, the language for the steps, and what is already running (addresses, logins, how to reach the data).
 
-## 0. Read what the project already knows
+## 0. Read the rules and what the project already knows
 
-Read `.bugless/context/` and `.bugless/rules.md` in the project (if they exist), the templates your prompt names in `templates/` next to the plugin, and one example in `examples/`. Project rules win over the plugin's. Take edge cases from the templates instead of inventing them, and skip the ones the change does not touch.
+Plugin rules, next to this guide in `../../rules/`: `steps.md` (how steps look), `always.md` (what is always checked), `data.md` (test data), `security.md`. Then the templates your prompt names in `../../templates/`, and one example in `../../examples/` close to your mode (`email-sign-in` for a UI feature, `orders-api` for `api`, `ui-check` for `ui`).
+
+In the project: `.bugless/context/`, `.bugless/rules.md` and `.bugless/templates/` if they exist. Project rules and templates win over the plugin's. Take edge cases from the templates instead of inventing them, and skip the ones the change does not touch.
+
+Step limits by mode (your prompt names the mode): normal about 25, `quick` at most 7, `ui` and `api` about 15.
 
 ## 1. Read the change
 
@@ -66,7 +70,7 @@ Rules for steps:
 - Name the prepared data in the step ("add `Ibuprofen 200 mg` to the cart"), so the person never has to invent or look for it.
 - Steps about appearance ("nothing overlaps on a narrow screen") are welcome when the feature changes the interface.
 - Add `url` when a step starts on a specific page.
-- About 25 steps or fewer: fewer, but meaningful.
+- Stay within the step limit of the mode (section 0): fewer, but meaningful.
 
 ## 4. Check and report
 

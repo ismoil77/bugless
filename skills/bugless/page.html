@@ -88,8 +88,6 @@ svg.i { width: 1rem; height: 1rem; flex-shrink: 0; fill: none; stroke: currentCo
 .btn-primary svg.i { width: .9375rem; height: .9375rem; stroke-width: 1.75; }
 .btn-primary:hover { background: color-mix(in srgb, var(--ink) 86%, var(--card)); }
 .btn-primary:active { background: color-mix(in srgb, var(--ink) 76%, var(--card)); }
-.btn-primary.armed { background: var(--error); color: #fff; }
-.btn-primary.armed:hover { background: color-mix(in srgb, var(--error) 88%, black); }
 .btn-outline { background: var(--card); color: var(--foreground); border-color: var(--input); box-shadow: 0 1px 2px 0 rgb(0 0 0 / .05); }
 .btn-outline:hover { background: var(--muted); border-color: var(--border-strong); }
 .btn-sm { height: 2rem; padding: 0 .75rem; gap: .375rem; font-size: .75rem; }
@@ -207,15 +205,31 @@ textarea:focus-visible { border-color: var(--muted-foreground); box-shadow: 0 1p
 .gallery img { height: 9rem; width: auto; max-width: 14rem; object-fit: cover; object-position: top; border-radius: var(--radius); border: 1px solid var(--border-strong); }
 .gallery a:hover img { border-color: var(--accent); }
 
+/* General notes: about the whole feature, not one step */
+.general { margin-top: 2rem; }
+.general .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; }
+.general .card.drop { border-color: var(--accent); }
+.general .hint { color: var(--muted-foreground); font-size: .8125rem; margin: 0 0 .75rem; }
+.general textarea { min-height: 6rem; }
+body.focus .general { display: none; }
+
+@media (max-width: 640px) {
+  .top-btn { width: 2.25rem; padding: 0 !important; justify-content: center; }
+  .top-btn span, .topbar .run, .brand-name { display: none; }
+  .top-progress { margin-right: 0; }
+  .top-progress .strip { width: 4rem; }
+  .top-progress .tabular { white-space: nowrap; }
+}
+
 /* Footer is sticky: keep the open step and the last rows clear of it. */
 main.container { padding-bottom: 4rem; }
 html { scroll-padding-bottom: 4.5rem; scroll-padding-top: 4.5rem; }
 
 /* API steps: the server makes the request, the page shows the answer. */
 .api { margin-top: .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--card); }
-.api-head { display: flex; align-items: center; gap: .5rem; padding: .5rem .5rem .5rem .75rem; font: 500 .75rem/1rem ui-monospace, monospace; }
+.api-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem .5rem .5rem .75rem; font: 500 .75rem/1rem ui-monospace, monospace; }
 .api-head .method { font-weight: 700; color: var(--accent); }
-.api-head .url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); }
+.api-head .url { flex: 1 1 12rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--heading); }
 .api pre { margin: 0; max-height: 18rem; overflow: auto; padding: .625rem .75rem; border-top: 1px solid var(--border); background: var(--muted);
   font: .75rem/1.125rem ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .api-status { font: 600 .75rem/1rem ui-monospace, monospace; padding: .125rem .375rem; border-radius: 4px; }
@@ -240,7 +254,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .dlg { padding: 1.25rem 1.5rem; }
 .dlg h2 { margin: 0 0 .75rem; font-size: 1.125rem; color: var(--heading); }
 .dlg .counts { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-.dlg .pill { padding: .25rem .625rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.dlg .pill { white-space: nowrap; padding: .25rem .625rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
 .pill.pass { background: var(--success-soft); color: var(--success-text); } .pill.issue { background: var(--warning-soft); color: var(--warning-text); }
 .pill.fail { background: var(--error-soft); color: var(--error-text); } .pill.skip, .pill.none { background: var(--neutral-soft); color: var(--neutral-text); }
 .dlg ul { margin: 0 0 1rem; padding: 0; list-style: none; max-height: 16rem; overflow: auto; }
@@ -274,6 +288,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .bubble { padding: .5rem .75rem; border-radius: 10px; font-size: .8125rem; line-height: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
 .bubble.q { align-self: flex-end; background: var(--muted); color: var(--heading); border-bottom-right-radius: 3px; }
 .bubble.a { align-self: flex-start; background: color-mix(in srgb, var(--accent) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-bottom-left-radius: 3px; }
+.answer-code { margin: .375rem 0; padding: .5rem .625rem; border-radius: 6px; background: var(--muted); font: .75rem/1.125rem ui-monospace, monospace; white-space: pre-wrap; }
 .bubble.wait { align-self: flex-start; color: var(--muted-foreground); font-style: italic; background: none; padding-left: 0; }
 .bubble.wait::before { content: ''; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); margin-right: .5rem; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
@@ -386,6 +401,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
@@ -396,6 +412,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
     <span class="run" id="run-name"></span>
     <span class="spacer"></span>
     <div class="top-progress"><span class="tabular" id="top-count"></span><div class="strip" id="top-strip" aria-hidden="true"></div></div>
+    <button class="btn btn-outline btn-sm top-btn" id="general-btn" type="button" title="g"><svg class="i"><use href="#i-note"/></svg><span id="general-btn-text"></span></button>
     <button class="btn btn-outline btn-sm top-btn" id="focus" type="button" title="f"><svg class="i"><use href="#i-target"/></svg><span id="focus-text"></span></button>
     <button class="btn btn-primary" id="finish" type="button"><svg class="i"><use href="#i-flag"/></svg><span id="finish-text"></span></button>
   </div>
@@ -437,23 +454,24 @@ const STRINGS = {
     count: { pass: 'работает', issue: 'с замечаниями', fail: 'не работает', skip: 'пропущено', none: 'не проверено' },
     expect: 'Ожидается', open: 'Открыть', download: 'Скачать', prepared: 'Подготовлено', comment: 'Что вы увидели? Ctrl+Enter, чтобы перейти к следующему шагу',
     attach: 'Прикрепить файл', attachHint: 'Или перетащите сюда, или вставьте из буфера', remove: 'Убрать файл',
+    general: 'Общие замечания', generalHint: 'Всё, что не относится к одному шагу: впечатление от фичи, идеи, то, что бросилось в глаза. Claude получит это вместе с итогом, а через «Спросить Claude» сразу.', generalPlaceholder: 'Например: в целом работает, но всё медленно; кнопки разного размера; не хватает подсказок', generalBtn: 'Замечание',
     focus: 'Один шаг', focusOff: 'Все шаги', prev: 'Назад', next: 'Дальше',
     apiRun: 'Выполнить', apiRunning: 'Выполняется…', apiNoAnswer: 'нет ответа',
     reviewTitle: 'Проверьте перед завершением', reviewOk: 'Завершить', reviewBack: 'Вернуться', reviewAllDone: 'Все шаги отмечены.',
-    reviewNeeds: 'Сломано, с замечаниями и без статуса:',
+    reviewNeeds: 'Сломано, с замечаниями и без статуса:', reviewNoGeneral: 'Общих замечаний нет. Добавить?',
     mark: 'Пометить', markArrow: 'Стрелка', markBox: 'Рамка', markPen: 'Карандаш', markUndo: 'Отменить', markSave: 'Сохранить копию', markCancel: 'Закрыть',
     ask: 'Спросить Claude', askKinds: { why: 'Почему так?', bug: 'Это баг?', fix: 'Почини', idea: 'Как лучше?' },
     askPrefill: { why: 'Почему здесь так происходит?', bug: 'Это баг или так задумано?', fix: 'Почини это, пожалуйста.', idea: 'Как сделать это удобнее?' },
-    askPlaceholder: 'Вопрос про этот шаг. Claude сам видит шаг, ваш статус, комментарий и скриншоты', askSend: 'Отправить', askCopy: 'Копировать промпт',
+    askPlaceholder: 'Вопрос про этот шаг. Claude сам видит шаг, ваш статус, комментарий и скриншоты', askPlaceholderGeneral: 'Вопрос про фичу целиком. Claude видит общие замечания, все шаги и статусы', askSend: 'Отправить', askCopy: 'Копировать промпт',
     askHint: 'Ctrl+Enter, чтобы отправить', askSent: 'Отправлено Claude', askWait: 'Claude смотрит…', askFailed: 'Не удалось отправить вопрос', promptCopied: 'Промпт скопирован',
-    finish: 'Завершить', confirm: (n) => `Без статуса: ${n}. Нажмите ещё раз`, toDark: 'Тёмная тема', toLight: 'Светлая тема',
+    finish: 'Завершить', toDark: 'Тёмная тема', toLight: 'Светлая тема',
     offline: 'Сервер недоступен. Изменения сохраняются в браузере, файлы не загружаются. Запустите /bugless resume в сессии.',
     foreign: 'Эта вкладка от другого прогона, изменения здесь не сохраняются.',
     uploadFailed: 'Файл не загрузился', uploading: 'Загружаю файл', attached: 'Файл прикреплён', copied: 'Скопировано',
     reconnected: 'Связь с сервером восстановлена', savedAgain: 'Изменения снова сохраняются',
     saveFailed: 'Сервер не смог сохранить изменения, пока они только в браузере', finishFailed: 'Не удалось завершить: сервер не сохранил результаты', close: 'Закрыть', loadFailed: 'Не удалось загрузить прогон: ',
     waitUploads: 'Дождитесь загрузки файлов', done: 'Готово', doneText: 'Результаты отправлены в сессию. Вкладку можно закрыть.', copy: 'Скопировать',
-    keys: [['j k', 'шаг'], ['f', 'один шаг'], ['1 2 3', 'статус'], ['s', 'пропустить'], ['c', 'комментарий'], ['o', 'открыть ссылку'], ['Esc', 'выйти из поля'], ['Ctrl+Enter', 'следующий шаг']],
+    keys: [['j k', 'шаг'], ['f', 'один шаг'], ['g', 'общие замечания'], ['1 2 3', 'статус'], ['s', 'пропустить'], ['c', 'комментарий'], ['o', 'открыть ссылку'], ['Esc', 'выйти из поля'], ['Ctrl+Enter', 'следующий шаг']],
   },
   en: {
     pass: 'Works', issue: 'With issues', fail: 'Broken', skip: 'Skip',
@@ -461,23 +479,24 @@ const STRINGS = {
     count: { pass: 'working', issue: 'with issues', fail: 'broken', skip: 'skipped', none: 'not checked' },
     expect: 'Expected', open: 'Open', download: 'Download', prepared: 'Prepared', comment: 'What did you see? Ctrl+Enter moves to the next step',
     attach: 'Attach a file', attachHint: 'Or drop it here, or paste from the clipboard', remove: 'Remove file',
+    general: 'General notes', generalHint: 'Anything not tied to one step: how the feature feels, ideas, what caught your eye. Claude gets it with the results, or right away with Ask Claude.', generalPlaceholder: 'For example: works overall but feels slow; buttons differ in size; hints are missing', generalBtn: 'Note',
     focus: 'One step', focusOff: 'All steps', prev: 'Back', next: 'Next',
     apiRun: 'Run', apiRunning: 'Running…', apiNoAnswer: 'no response',
     reviewTitle: 'Check before finishing', reviewOk: 'Finish', reviewBack: 'Go back', reviewAllDone: 'Every step is marked.',
-    reviewNeeds: 'Broken, with issues and without status:',
+    reviewNeeds: 'Broken, with issues and without status:', reviewNoGeneral: 'No general notes. Add some?',
     mark: 'Mark up', markArrow: 'Arrow', markBox: 'Box', markPen: 'Pen', markUndo: 'Undo', markSave: 'Save a copy', markCancel: 'Close',
     ask: 'Ask Claude', askKinds: { why: 'Why?', bug: 'Is it a bug?', fix: 'Fix it', idea: 'Better way?' },
     askPrefill: { why: 'Why does this happen here?', bug: 'Is this a bug or intended?', fix: 'Please fix this.', idea: 'How could this be easier to use?' },
-    askPlaceholder: 'A question about this step. Claude sees the step, your status, comment and screenshots', askSend: 'Send', askCopy: 'Copy prompt',
+    askPlaceholder: 'A question about this step. Claude sees the step, your status, comment and screenshots', askPlaceholderGeneral: 'A question about the whole feature. Claude sees the general notes, all steps and statuses', askSend: 'Send', askCopy: 'Copy prompt',
     askHint: 'Ctrl+Enter sends', askSent: 'Sent to Claude', askWait: 'Claude is looking…', askFailed: 'Could not send the question', promptCopied: 'Prompt copied',
-    finish: 'Finish', confirm: (n) => `${n} without status. Press again`, toDark: 'Dark theme', toLight: 'Light theme',
+    finish: 'Finish', toDark: 'Dark theme', toLight: 'Light theme',
     offline: 'Server is unreachable. Changes are kept in the browser, files are not uploaded. Run /bugless resume in the session.',
     foreign: 'This tab belongs to another run, changes here are not saved.',
     uploadFailed: 'Upload failed', uploading: 'Uploading file', attached: 'File attached', copied: 'Copied',
     reconnected: 'Connection to the server restored', savedAgain: 'Saving works again',
     saveFailed: 'The server could not save your changes; for now they are only in the browser', finishFailed: 'Could not finish: the server did not save the results', close: 'Close', loadFailed: 'Could not load the run: ',
     waitUploads: 'Wait until the files finish uploading', done: 'Done', doneText: 'Results are back in the session. You can close this tab.', copy: 'Copy',
-    keys: [['j k', 'step'], ['f', 'one step'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
+    keys: [['j k', 'step'], ['f', 'one step'], ['g', 'general notes'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
   },
 };
 const LANG = localStorage.getItem('bugless:lang') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
@@ -655,6 +674,7 @@ function render() {
       comment.value = results.steps[st.id]?.comment || '';
     });
   });
+  renderGeneral();
   $('top-strip').append(...order.map(() => el('span', { class: 'cell' })));
   order.forEach(paintStep);
   paintHeader();
@@ -662,28 +682,67 @@ function render() {
   activate(order.find((id) => !statusOf(id)) || order[0], false);
 }
 
+// --- General notes: one card after the scenarios, kept as results.steps._general (no status, never counted)
+const GENERAL = '_general';
+const generalEls = {};
+function renderGeneral() {
+  const st = { id: GENERAL, do: T.general, expect: '' };
+  const comment = el('textarea', { placeholder: T.generalPlaceholder, 'aria-label': T.general,
+    oninput: () => { entry(GENERAL).comment = comment.value; changed(); } });
+  comment.value = results.steps[GENERAL]?.comment || '';
+  const media = el('div', { class: 'media' });
+  const fileInput = el('input', { type: 'file', multiple: true, accept: 'image/*,video/*',
+    onchange: () => { [...fileInput.files].forEach((f) => upload(GENERAL, f)); fileInput.value = ''; } });
+  const card = el('div', { class: 'card', id: 'general' },
+    el('p', { class: 'hint' }, T.generalHint), comment, media,
+    el('div', { class: 'attach' }, el('label', { class: 'btn btn-outline btn-sm' }, icon('clip'), T.attach, fileInput), T.attachHint),
+    askBlock(st));
+  card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drop'); });
+  card.addEventListener('dragleave', () => card.classList.remove('drop'));
+  card.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); card.classList.remove('drop'); [...e.dataTransfer.files].forEach((f) => upload(GENERAL, f)); });
+  comment.addEventListener('paste', (e) => {
+    const files = [...(e.clipboardData?.files || [])];
+    if (!files.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+    files.forEach((f) => upload(GENERAL, f));
+  });
+  Object.assign(generalEls, { comment, media });
+  $('main').append(el('section', { class: 'general' },
+    el('div', { class: 'scenario-head' }, el('span', { class: 'scenario-num' }, '✎'), el('h2', { class: 'scenario-title' }, T.general)), card));
+  paintMedia(GENERAL, media);
+}
+function goGeneral() {
+  if (document.body.classList.contains('focus')) setFocus(false, false);
+  $('general').scrollIntoView({ block: 'center' });
+  generalEls.comment.focus({ preventScroll: true });
+}
+
 // --- API steps
 function apiBlock(st) {
   const r = st.request;
   const out = el('pre', { hidden: true });
+  const show = (res) => {
+    status.hidden = false;
+    status.className = 'api-status ' + (res.status >= 200 && res.status < 300 ? 'ok' : res.status >= 400 || !res.status ? 'bad' : 'warn');
+    status.textContent = res.status ? `${res.status} · ${res.ms} ms` : T.apiNoAnswer;
+    out.hidden = false;
+    out.textContent = res.body || '';
+  };
   const status = el('span', { class: 'api-status', hidden: true });
   const btn = el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: async () => {
     btn.disabled = true;
     btn.lastChild.textContent = T.apiRunning;
     try {
       const resp = await fetch('try/' + st.id, { method: 'PUT', headers: { 'X-Bugless-Run': runName } });
-      const res = await resp.json();
-      status.hidden = false;
-      status.className = 'api-status ' + (res.status >= 200 && res.status < 300 ? 'ok' : res.status >= 400 || !res.status ? 'bad' : 'warn');
-      status.textContent = res.status ? `${res.status} · ${res.ms} ms` : T.apiNoAnswer;
-      out.hidden = false;
-      out.textContent = res.body || '';
+      show(await resp.json());
     } catch (e) {
       toast('error', T.apiNoAnswer, { description: String(e) });
     }
     btn.disabled = false;
     btn.lastChild.textContent = T.apiRun;
   } }, icon('play'), el('span', {}, T.apiRun));
+  fetch('api/' + st.id, { cache: 'no-store' }).then((resp) => (resp.ok ? resp.json() : null)).then((res) => res && show(res), () => {});
   const body = r.body === undefined ? '' : (typeof r.body === 'string' ? r.body : JSON.stringify(r.body, null, 2));
   return el('div', { class: 'api' },
     el('div', { class: 'api-head' }, el('span', { class: 'method' }, String(r.method || 'GET').toUpperCase()), el('span', { class: 'url', title: r.url }, r.url), status, btn),
@@ -691,11 +750,11 @@ function apiBlock(st) {
 }
 
 // --- Focus mode: one step on the screen
-function setFocus(on) {
+function setFocus(on, scroll = true) {
   document.body.classList.toggle('focus', on);
   localStorage.setItem('bugless:focus', on ? '1' : '');
   $('focus-text').textContent = on ? T.focusOff : T.focus;
-  if (activeId) els[activeId].root.scrollIntoView({ block: 'center' });
+  if (scroll && activeId) els[activeId].root.scrollIntoView({ block: 'start' });
 }
 
 // --- Review before finishing
@@ -708,7 +767,9 @@ function openReview() {
   $('review-list').replaceChildren(...(need.length ? [el('li', { style: 'cursor:default;color:var(--muted-foreground)' }, T.reviewNeeds)] : [el('li', {}, T.reviewAllDone)]),
     ...need.map((id) => el('li', { onclick: () => { $('review').close(); activate(id); } },
       el('span', { class: 'n' }, els[id].index), el('span', { class: 'pill ' + (statusOf(id) || 'none') }, statusOf(id) ? T.tag[statusOf(id)] : T.count.none),
-      el('span', {}, findStep(id).do.replace(/`/g, '')))));
+      el('span', {}, findStep(id).do.replace(/`/g, '')))),
+    el('li', { onclick: () => { $('review').close(); goGeneral(); } }, el('span', { class: 'n' }, '✎'),
+      el('span', {}, results.steps[GENERAL]?.comment?.trim() ? `${T.general}: ${results.steps[GENERAL].comment.trim().slice(0, 80)}` : T.reviewNoGeneral)));
   $('review-ok').textContent = T.reviewOk;
   $('review-back').textContent = T.reviewBack;
   $('review').showModal();
@@ -797,7 +858,7 @@ let askPoll;
 
 function askBlock(st) {
   let kind = 'free';
-  const text = el('textarea', { placeholder: T.askPlaceholder, 'aria-label': T.ask });
+  const text = el('textarea', { placeholder: st.id === GENERAL ? T.askPlaceholderGeneral : T.askPlaceholder, 'aria-label': T.ask });
   const thread = el('div', { class: 'thread', 'aria-live': 'polite' });
   const chips = Object.entries(T.askKinds).map(([k, label]) => el('button', { class: 'chip', type: 'button', onclick: () => {
     kind = k;
@@ -811,6 +872,7 @@ function askBlock(st) {
     const q = text.value.trim();
     if (!q) return text.focus();
     const id = Date.now() + '-' + st.id;
+    await flush(); // Claude should read the latest status and comment before the question wakes it
     try {
       const r = await fetch('asks/' + id + '.json', { method: 'PUT', headers: { 'X-Bugless-Run': runName },
         body: JSON.stringify({ step: st.id, kind, text: q }) });
@@ -818,7 +880,6 @@ function askBlock(st) {
     } catch {
       return toast('error', T.askFailed);
     }
-    flush(); // Claude should read the latest status and comment
     text.value = '';
     kind = 'free';
     chips.forEach((c) => c.classList.remove('on'));
@@ -842,15 +903,29 @@ function askBlock(st) {
   return root;
 }
 
+// Answers are short Markdown: code fences, **bold**, `code` and "- " lists; everything still goes through textContent.
+function md(text) {
+  const out = [];
+  String(text).split(/```[\w-]*\n?/).forEach((part, i) => {
+    if (i % 2 === 1) return out.push(el('pre', { class: 'answer-code' }, part.replace(/\n$/, '')));
+    part.split('**').forEach((bit, j) => {
+      const nodes = rich(bit.replace(/^- /gm, '• '));
+      out.push(...(j % 2 ? [el('strong', {}, ...nodes)] : nodes));
+    });
+  });
+  return out;
+}
+
 // A ready prompt with everything about the step, for pasting into any chat with Claude.
 function promptFor(st, question) {
   const r = results.steps[st.id] || {};
+  const general = st.id === GENERAL;
   return [
     `Feature: ${steps.title}` + (steps.summary ? ` (${steps.summary})` : ''),
-    `Step ${els[st.id].index}: ${st.do}`,
-    `Expected: ${st.expect}`,
+    general ? `General notes about the whole feature: ${r.comment || '-'}` : `Step ${els[st.id].index}: ${st.do}`,
+    general ? null : `Expected: ${st.expect}`,
     st.url ? `Page: ${st.url}` : null,
-    `My result: ${r.status ? T.tag[r.status] : '-'}` + (r.comment ? `. Comment: ${r.comment}` : ''),
+    general ? null : `My result: ${r.status ? T.tag[r.status] : '-'}` + (r.comment ? `. Comment: ${r.comment}` : ''),
     r.media?.length ? `Screenshots: ${r.media.join(', ')} (in the run folder ${runName})` : null,
     '',
     question || T.askPrefill.why,
@@ -859,9 +934,11 @@ function promptFor(st, question) {
 
 async function refreshAsks() {
   let list;
+  clearTimeout(askPoll);
   try {
     list = await (await fetch('asks', { cache: 'no-store' })).json();
   } catch {
+    askPoll = setTimeout(refreshAsks, 5000); // the server may be restarting (resume): keep trying
     return;
   }
   const byStep = new Map();
@@ -870,14 +947,14 @@ async function refreshAsks() {
     const items = byStep.get(stepId) || [];
     thread.replaceChildren(...items.flatMap((a) => [
       el('div', { class: 'bubble q' }, a.text),
-      a.answer ? el('div', { class: 'bubble a' }, ...rich(a.answer.trim())) : el('div', { class: 'bubble wait' }, T.askWait),
+      a.answer ? el('div', { class: 'bubble a' }, ...md(a.answer.trim())) : el('div', { class: 'bubble wait' }, T.askWait),
     ]));
   }
-  clearTimeout(askPoll);
   if (list.some((a) => !a.answer)) askPoll = setTimeout(refreshAsks, 2500);
 }
 
 function paintStep(id) {
+  if (id === '_general') return paintMedia(id, generalEls.media);
   const s = statusOf(id), e = els[id];
   e.root.classList.toggle('done', !!s);
   e.root.dataset.status = s || '';
@@ -886,7 +963,11 @@ function paintStep(id) {
   e.tag.className = 'tag ' + (s || '');
   e.tag.textContent = s === 'issue' || s === 'fail' ? T.tag[s] : '';
   for (const k of STATUSES) e.buttons[k].setAttribute('aria-pressed', String(k === s));
-  e.media.replaceChildren(...(results.steps[id]?.media || []).map((p) => {
+  paintMedia(id, e.media);
+}
+
+function paintMedia(id, box) {
+  box.replaceChildren(...(results.steps[id]?.media || []).map((p) => {
     const video = /\.(webm|mp4|mov|mkv|ogv)$/i.test(p);
     const preview = video ? el('video', { src: p, controls: true, preload: 'metadata' }) : el('img', { src: p, alt: p });
     return el('div', { class: 'thumb' }, preview,
@@ -1060,8 +1141,10 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
+  // Physical keys, so the shortcuts work with any layout (Russian included); digits stay as typed.
+  const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
   if (k === 'f') { e.preventDefault(); return setFocus(!document.body.classList.contains('focus')); }
+  if (k === 'g') { e.preventDefault(); return goGeneral(); }
   if (k === 'j' || e.key === 'ArrowDown') { e.preventDefault(); move(1); }
   else if (k === 'k' || e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
   else if (KEY_STATUS[k]) { e.preventDefault(); setStatus(activeId, KEY_STATUS[k]); } // setStatus may focus the comment, and the key would be typed into it
@@ -1101,7 +1184,9 @@ const findStep = (id) => steps.scenarios.flatMap((s) => s.steps).find((s) => s.i
   addEventListener('resize', fitKeys);
   $('finish').addEventListener('click', finish);
   $('focus').addEventListener('click', () => setFocus(!document.body.classList.contains('focus')));
-  setFocus(localStorage.getItem('bugless:focus') === '1');
+  $('general-btn').addEventListener('click', goGeneral);
+  $('general-btn-text').textContent = T.generalBtn;
+  setFocus(localStorage.getItem('bugless:focus') === '1', false);
   $('review-back').addEventListener('click', () => $('review').close());
   $('review-ok').addEventListener('click', () => { $('review').close(); finishArmed = true; finish(); });
   $('theme').addEventListener('click', toggleTheme);

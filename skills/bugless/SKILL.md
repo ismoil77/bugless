@@ -2,7 +2,7 @@
 name: bugless
 description: Manual end-to-end check of the feature built in this session. Prepares the stand and test data, writes test steps grouped by scenario (edge cases included), opens a local page where the user marks each step as working, working with issues or broken, comments and attaches screenshots and videos, then brings the results back into this session. Use when the user wants to test, try out or verify a feature by hand, and offer it yourself when a feature built in this session looks finished.
 argument-hint: "[focus] | quick | ui | api | again | resume [run] | collect [run]"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node --version)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node "${CLAUDE_SKILL_DIR}/shots.js":*), Bash(node --version)
 ---
 
 # bugless
@@ -14,18 +14,18 @@ The first word picks the mode: `resume` → [Resume](#resume), `collect` → [Co
 ## Where things live
 
 Plugin (shared by every project), next to this file:
-- `${CLAUDE_SKILL_DIR}/../../templates/*.md`: scenario templates by kind of feature (form, auth, list, upload, search, payment, api, mobile, notifications, i18n, permissions, realtime, dates). Pick them with `rules/choose-templates.md`.
-- `${CLAUDE_SKILL_DIR}/../../rules/*.md`: how steps are written (`steps.md`), what is always checked (`always.md`), choosing templates (`choose-templates.md`), test data (`data.md`), answering questions from the page (`answers.md`), the summary (`summary.md`), security (`security.md`). Read them before the first run in a session.
+- `${CLAUDE_SKILL_DIR}/../../templates/*.md`: scenario templates by kind of feature (form, auth, list, upload, search, payment, api, mobile, navigation, loading, a11y, notifications, i18n, permissions, realtime, dates, background-jobs). Pick them with `rules/choose-templates.md`.
+- `${CLAUDE_SKILL_DIR}/../../rules/*.md`: how steps are written (`steps.md`), what is always checked (`always.md`), choosing templates (`choose-templates.md`), test data (`data.md`), answering questions from the page (`answers.md`), the summary (`summary.md`), security (`security.md`). You read `choose-templates.md`, `answers.md` and `summary.md`; the helper reads the rest (`steps-guide.md` tells it to).
 - `${CLAUDE_SKILL_DIR}/../../examples/*/steps.json`: good finished runs to copy the style from.
 
 The project under test, in `.bugless/` at its root:
 - `context/*.md`: how the project runs (stand address, logins, how to reach the data, what matters). Read it first; ask the user only for what is missing, then save the answer there.
 - `rules.md`: the project's own rules (wins over the plugin's).
 - `templates/*.md`: the project's own scenario templates (win over the plugin's).
-- `references/`: mockups and screenshots of how things should look. A step about appearance names the reference to compare with.
+- `references/`: mockups and screenshots of how things should look. To show one on the page, copy it into the run's `files/` and list it in the step's `images` next to the screenshot it is compared with.
 - `threads/`: one folder per run (kept out of git).
 
-No `.bugless/` yet: copy `${CLAUDE_SKILL_DIR}/../../project-template/.bugless/` into the project, fill `context/project.md` from what you learn while bringing up the stand, and tell the user in one line that it is there to edit.
+No `.bugless/` yet: do what the `setup` skill (`${CLAUDE_SKILL_DIR}/../setup/SKILL.md`) does, briefly: copy `${CLAUDE_SKILL_DIR}/../../project-template/.bugless/` into the project, fill `context/project.md` from what you learn while bringing up the stand, and tell the user in one line that it is there to edit.
 
 Runs live in `.bugless/threads/` at the project root (the git root, or the session's working directory outside git). The server writes `.bugless/threads/.gitignore` when it starts (not with `--check`), so runs never reach git.
 
@@ -50,17 +50,18 @@ The person only checks. Everything a machine can do before the check — startin
    - 3–8 lines on what was built and why, the user's focus, and the language of this conversation (steps are written in it);
    - what is running: addresses, logins, how the data is reached (database, API, console command);
    - "Read `${CLAUDE_SKILL_DIR}/steps-guide.md` first and follow it.";
-   - the templates that fit the diff (by name), and the paths of `.bugless/context/`, `.bugless/rules.md` and `.bugless/references/` if they exist.
+   - the mode and its step limit: normal (about 25), `quick` (at most 7), `ui` (appearance; the screenshot file names you made, see [Screenshots](#screenshots-ui)), `api` (steps with `request`);
+   - the templates that fit the diff (by name, chosen with `rules/choose-templates.md`), and the paths of `.bugless/context/`, `.bugless/rules.md`, `.bugless/templates/` and `.bugless/references/` if they exist.
 
    The helper prepares the data and files, writes `steps.json`, checks it and returns a short report. Without an Agent tool, follow `${CLAUDE_SKILL_DIR}/steps-guide.md` yourself.
 
    When it returns, check the result yourself: `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --check`. If that fails or the report starts with `bugless: failed`, give the helper the error once more; if it still fails, show the error and stop.
 
-4. **Start the bugless server** with the Bash tool and `run_in_background: true`:
+4. **Start the bugless server** with the Bash tool, `run_in_background: true` and `timeout: 7200000` (a run can take a while; the default background limit may stop it sooner):
    `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>"` (keep both quotes: either path may contain spaces)
    It prints `bugless: http://127.0.0.1:<port>/` and opens the page in the browser in the background. Read the task output until that line appears, then stop reading it.
 
-5. **Start the question listener** with the Bash tool and `run_in_background: true`:
+5. **Start the question listener** with the Bash tool, `run_in_background: true` and `timeout: 7200000`:
    `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --wait`
    It ends as soon as the page sends a question from a step (Ask Claude), so this session wakes on it.
 
@@ -70,8 +71,9 @@ The person only checks. Everything a machine can do before the check — startin
    - the bugless server, exit code 0 and `bugless: finished <path>`: put back what `restore` in `steps.json` lists, then create an empty `restored` file in the run folder, then write the [Summary](#summary). Leave the stand running so fixes can be checked on it, and say how to stop it;
    - a stand or app process you started: the run is not over. Tell the user it stopped and show the last lines of its output. Start it again once and keep waiting; if it stops a second time, say the run goes on without it and do not restart it again;
    - the bugless server before it printed its URL: it did not start. Show its output, fix the cause (a bad `steps.json`, no free port) and start it again;
-   - the question listener, `bugless: ask <file>`: read the question file (`step`, `kind`, `text`), the step in `steps.json`, its status, comment and images in `results.json` (open the images with Read). Follow `rules/answers.md`. Answer in the language of the steps, in at most 8 lines, into `<same name>.answer.md` next to the question; the page shows it under the step within seconds. For `kind: fix` (or when the text asks for a fix), fix the code, say in the answer what you changed (`file:line`) and that the step can be checked again. Then start the listener again, as in step 5, and end your turn without a chat reply unless something failed;
+   - the question listener, `bugless: ask <file>`: read the question file (`step`, `kind`, `text`; `step: "_general"` is about the whole feature: read the general notes and all statuses), the step in `steps.json`, its status, comment and images in `results.json` (open the images with Read). Follow `rules/answers.md`. Answer in the language of the steps, in at most 8 lines, into `<same name>.answer.md` next to the question; the page shows it under the step within seconds. For `kind: fix` (or when the text asks for a fix), fix the code, say in the answer what you changed (`file:line`) and that the step can be checked again. Then start the listener again, as in step 5, and end your turn without a chat reply unless something failed;
    - the question listener, `bugless: run over`: nothing to do, the server's own end brings the results;
+   - the question listener with no `bugless:` line (stopped by a time limit or killed): if the server is still running, start the listener again as in step 5, silently;
    - the bugless server with any other exit: show its output and suggest `/bugless resume`. Nothing from `restore` has been put back yet.
 
 ## Formats
@@ -91,16 +93,18 @@ The helper writes `steps.json` as described in `steps-guide.md`. The page writes
 }
 ```
 
-Statuses: `pass` works, `issue` works with issues, `fail` broken, `skip` skipped. A step missing from `steps` or without `status` was not checked. Media paths are relative to the run folder.
+Statuses: `pass` works, `issue` works with issues, `fail` broken, `skip` skipped. `steps._general` is not a step: it holds the general notes about the whole feature (`comment`, `media`), never a status. A step missing from `steps` or without `status` was not checked. Media paths are relative to the run folder.
 
 ## Summary
 
-Read `steps.json` and `results.json` of the run. Open every image attached to `fail` and `issue` steps with the Read tool; for videos, give the path and do not open them. Then reply with:
+Follow `rules/summary.md`. Read `steps.json` and `results.json` of the run, the questions and answers in `asks/`, and API answers in `api/`. Open every image attached to `fail` and `issue` steps with the Read tool; for videos, give the path and do not open them. Then reply with:
 
 1. One line of totals: works, with issues, broken, skipped, not checked.
+   Then the general notes (`steps._general`), quoted short, with what their screenshots show; each point in them is handled like a step with issues.
 2. Each broken step, then each step with issues: its number (scenario.step, as on the page) and action, the user's comment, what the screenshots show, and the likely cause in the code (`file:line`) when you can find it.
 3. Skipped and unchecked steps in one short list, with the user's reasons.
-4. A proposed order of fixes, then ask which ones to fix. Do not change code until the user agrees.
+4. Questions asked from the page, in one line each, and what was done about them (answered, fixed at `file:line`).
+5. A proposed order of fixes, then ask which ones to fix. Do not change code until the user agrees.
 
 If `results.json` is missing, nothing has been marked yet: say so. If `finished` is not `true`, say the run was not finished and the summary covers what has been marked so far.
 
@@ -118,7 +122,7 @@ For `api`, and for any step about an endpoint: give the step a `request` (`metho
 
 ## Again
 
-Take the latest run in `.bugless/threads/` and make a new run with only its `fail` and `issue` steps (same ids, same `prepared`, the user's comment added to `expect` as "Before: …"). Bring up the stand as in New run step 2, then continue from step 4.
+Take the latest run in `.bugless/threads/` and make a new run folder with only its `fail` and `issue` steps (same ids, same scenarios minus empty ones, same `prepared`, the user's comment added to `expect` as "Before: …"). Copy its `files/` folder too (prepared files and screenshots live there). Bring up the stand as in New run step 2, run `--check` as in step 3, then continue from step 4. None to recheck: say so.
 
 ## Resume
 

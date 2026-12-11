@@ -364,3 +364,42 @@ test('every shipped example passes --check', async () => {
     assert.equal(await exitedWithin(r), 0, name + ': ' + r.output());
   }
 });
+
+test('prints only the port it got when the preferred one is taken', async (t) => {
+  const dir = makeRun();
+  const first = await startServer(dir);
+  t.after(() => first.child.kill());
+  const second = await startServer(dir); // same run name, same preferred port
+  t.after(() => second.child.kill());
+  await new Promise((r) => setTimeout(r, 300));
+  const urls = second.output().match(/bugless: http:\/\/127\.0\.0\.1:\d+\//g);
+  assert.equal(urls.length, 1, second.output());
+  assert.notEqual(second.url, first.url);
+});
+
+test('uploaded html is served as a download, the page has a CSP', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  assert.equal((await put(s, 'media/x.html', '<script>alert(1)</script>')).status, 204);
+  const r = await fetch(s.url + 'media/x.html');
+  assert.equal(r.headers.get('content-disposition'), 'attachment');
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+  assert.match((await fetch(s.url)).headers.get('content-security-policy'), /frame-ancestors 'none'/);
+});
+
+test('serves the last answer of a step request', async (t) => {
+  const dir = makeRun();
+  fs.mkdirSync(path.join(dir, 'api'));
+  fs.writeFileSync(path.join(dir, 'api', 's1-1.json'), JSON.stringify({ status: 200 }));
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  assert.deepEqual(await (await fetch(s.url + 'api/s1-1')).json(), { status: 200 });
+  assert.equal((await fetch(s.url + 'api/..%2Fsteps')).status, 404);
+});
+
+test('--check rejects null headers and metadata hosts', async () => {
+  const one = (st) => ({ title: 'T', scenarios: [{ id: 's1', title: 'A', steps: [{ id: 's1-1', do: 'd', expect: 'e', ...st }] }] });
+  await rejected(run(makeRun(one({ request: { url: 'http://x', headers: null } })), '--check'), 'headers must be strings');
+  await rejected(run(makeRun(one({ request: { url: 'http://169.254.169.254/latest' } })), '--check'), 'metadata');
+});

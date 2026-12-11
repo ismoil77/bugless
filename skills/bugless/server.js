@@ -74,8 +74,11 @@ function invalid(data) {
       if (st.request !== undefined) {
         const r = st.request;
         if (!r || typeof r !== 'object' || typeof r.url !== 'string' || !/^https?:\/\//i.test(r.url)) return `step ${st.id} request needs an http(s) url`;
+        let host;
+        try { host = new URL(r.url).hostname; } catch { return `step ${st.id} request url is not a valid address`; }
+        if (/^169\.254\.|^\[?fe80:|^metadata(\.google\.internal)?$|^100\.100\.100\.200$/i.test(host)) return `step ${st.id} request must not go to a cloud metadata address`;
         if (r.method !== undefined && !METHODS.includes(String(r.method).toUpperCase())) return `step ${st.id} request method must be one of ${METHODS.join(', ')}`;
-        if (r.headers !== undefined && (typeof r.headers !== 'object' || Object.values(r.headers).some((v) => typeof v !== 'string'))) return `step ${st.id} request headers must be strings`;
+        if (r.headers !== undefined && (!r.headers || typeof r.headers !== 'object' || Array.isArray(r.headers) || Object.values(r.headers).some((v) => typeof v !== 'string'))) return `step ${st.id} request headers must be strings`;
       }
     }
   }
@@ -114,14 +117,18 @@ function send(res, code, body = '', type = 'text/plain; charset=utf-8') {
   res.end(body);
 }
 
-function serveFile(res, file) {
+// The page itself gets a CSP; uploaded or prepared files are never rendered as a page on this origin.
+const PAGE_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|video\/|application\/json)/;
+function serveFile(res, file, { page = false, userFile = false } = {}) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found');
-    res.writeHead(200, {
-      'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': st.size,
-      'Cache-Control': 'no-store',
-    });
+    const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const headers = { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+    if (page) headers['Content-Security-Policy'] = PAGE_CSP;
+    if (userFile && !INLINE.test(type)) headers['Content-Disposition'] = 'attachment';
+    if (userFile) headers['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox";
+    res.writeHead(200, headers);
     pipeline(fs.createReadStream(file), res).catch(() => res.destroy()); // an unreadable file must not take the server down
   });
 }
@@ -145,11 +152,12 @@ async function handle(req, res) {
   const media = p.startsWith('/media/') ? p.slice(7) : null;
   const prepared = p.startsWith('/files/') ? p.slice(7) : null; // files prepared for the steps, read-only
   const ask = p.startsWith('/asks/') ? p.slice(6) : null; // a question from the page: asks/<id>.json
+  const apiResult = p.startsWith('/api/') && /^[A-Za-z0-9-]+$/.test(p.slice(5)) ? p.slice(5) : null; // the last answer of a step's request
   const tryStep = p.startsWith('/try/') ? p.slice(5) : null; // run the step's own request (only what steps.json declares)
   if ((media ?? prepared ?? ask) !== null && !SAFE_NAME.test(media ?? prepared ?? ask)) return send(res, 400, 'bad name');
 
   if (req.method === 'GET') {
-    if (p === '/') return serveFile(res, path.join(__dirname, 'page.html'));
+    if (p === '/') return serveFile(res, path.join(__dirname, 'page.html'), { page: true });
     if (p === '/run') return send(res, 200, JSON.stringify({ name: runName }), TYPES['.json']);
     if (p === '/steps.json') return serveFile(res, path.join(runDir, 'steps.json'));
     if (p === '/results.json') {
@@ -157,8 +165,9 @@ async function handle(req, res) {
       return fs.existsSync(file) ? serveFile(res, file) : send(res, 200, '{}', TYPES['.json']);
     }
     if (p === '/asks') return send(res, 200, JSON.stringify(listAsks()), TYPES['.json']);
-    if (media) return serveFile(res, path.join(runDir, 'media', media));
-    if (prepared) return serveFile(res, path.join(runDir, 'files', prepared));
+    if (media) return serveFile(res, path.join(runDir, 'media', media), { userFile: true });
+    if (prepared) return serveFile(res, path.join(runDir, 'files', prepared), { userFile: true });
+    if (apiResult) return serveFile(res, path.join(runDir, 'api', apiResult + '.json'));
     return send(res, 404, 'not found');
   }
 
@@ -319,17 +328,21 @@ const server = http.createServer((req, res) =>
   }),
 );
 
+// One 'listening' handler for all attempts: a retry must not print (and open) every port it tried.
+server.once('listening', () => {
+  port = server.address().port;
+  const url = `http://127.0.0.1:${port}/`;
+  console.log('bugless: ' + url);
+  if (!noOpen) openBrowser(url);
+});
+
 function listen(p, triesLeft) {
+  server.removeAllListeners('error');
   server.once('error', (e) => {
     if (e.code === 'EADDRINUSE' && triesLeft > 1) return listen(p + 1, triesLeft - 1);
     fail('cannot listen: ' + e.message);
   });
-  server.listen(p, '127.0.0.1', () => {
-    port = p;
-    const url = `http://127.0.0.1:${p}/`;
-    console.log('bugless: ' + url);
-    if (!noOpen) openBrowser(url);
-  });
+  server.listen(p, '127.0.0.1');
 }
 
 listen(preferredPort(runName), 20);
