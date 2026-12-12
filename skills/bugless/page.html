@@ -782,6 +782,7 @@ function setFocus(on, scroll = true) {
 }
 
 // --- Review before finishing
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
 function openReview() {
   const n = { pass: 0, issue: 0, fail: 0, skip: 0, none: 0 };
   order.forEach((id) => n[statusOf(id) || 'none']++);
@@ -793,7 +794,7 @@ function openReview() {
       el('span', { class: 'n' }, els[id].index), el('span', { class: 'pill ' + (statusOf(id) || 'none') }, statusOf(id) ? T.tag[statusOf(id)] : T.count.none),
       el('span', {}, findStep(id).do.replace(/`/g, '')))),
     el('li', { onclick: () => { $('review').close(); goGeneral(); } }, el('span', { class: 'n' }, '✎'),
-      el('span', {}, results.steps[GENERAL]?.comment?.trim() ? `${T.general}: ${results.steps[GENERAL].comment.trim().slice(0, 80)}` : T.reviewNoGeneral)));
+      el('span', {}, results.steps[GENERAL]?.comment?.trim() ? `${T.general}: ${clip(results.steps[GENERAL].comment.trim(), 120)}` : T.reviewNoGeneral)));
   $('review-ok').textContent = T.reviewOk;
   $('review-back').textContent = T.reviewBack;
   $('review').showModal();
