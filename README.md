@@ -84,11 +84,11 @@ claude plugin install bugless@bugless          # насовсем
 node --test skills/bugless/server.test.js
 ```
 
-Попробовать страницу на примере:
+Попробовать руками на демо-приложении с двумя спрятанными багами ([demo/README.md](demo/README.md)):
 
 ```sh
-mkdir -p /tmp/p/.bugless/threads/demo && cp -r examples/email-sign-in/. /tmp/p/.bugless/threads/demo/
-node skills/bugless/server.js /tmp/p/.bugless/threads/demo
+node demo/run.js          # прогон: найдите баги, спросите Claude, оставьте общие замечания
+node demo/run.js again    # перепроверка на исправленной версии: «Было» и «Что исправлено»
 ```
 
 Перед прогоном Claude проверяет, что каждый логин из «Подготовлено» реально входит так, как это делает браузер. Тестовые записи после прогона попадают в `cleanup`: Claude спросит, удалить их или оставить для перепроверки.
