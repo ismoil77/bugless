@@ -1,0 +1,14 @@
+bugless: ok, 5 scenarios, 25 steps
+Шаблоны: permissions.md, list.md, api.md (плюс navigation.md для новой страницы и меню).
+Prepared: данные сброшены `node seed.js` (4 пользователя: admin, editor, viewer, dilnoza); через /api/login созданы три сессии (admin, editor, viewer), их cookie `sid` вшиты в шаги s5 с запросами (живут до перезапуска сервера); все 4 входа проверены через POST /login с Origin http://localhost:4106 (302 на /).
+Restore: `node seed.js` в /home/user/eval-work/roles-admin (s5-8 делает Виктора редактором; при баге s5-2/s5-3 ещё и Дильнозу). Cleanup: ничего.
+Likely bugs:
+- server.js:28-41 — PUT /api/users/:id/role не проверяет роль admin: редактор и зритель меняют роли кому угодно (проверено curl: 200 {"id":4,"role":"admin"} от редактора). Шаги s5-2, s5-3, итог виден в s5-9.
+Not handled in code:
+- static/users.js:13 — нет try/catch вокруг fetch: без сети список остаётся заблокированным, тоста нет, ошибка в консоли.
+- static/style.css — нет overflow-wrap и media query для таблицы: длинные имена/email и экран 360 px не решены.
+- Нет заголовков no-cache: «Назад» после выхода может показать страницу из кэша браузера.
+Not settled:
+- Защиты «последнего администратора» нет, кроме запрета менять себя: два админа могут снять друг друга (s5-6 проверяет только себя).
+- После входа редирект всегда на `/`, а не обратно на /admin/users (lib/app.js:65; видно в s4-2).
+- Блокировка списка на время запроса (users.js:12) есть, но локально запрос мгновенный — шага нет; порядок проверок API (401 → bad_role → cannot_change_self → not_found) отдельным шагом не проверяется.

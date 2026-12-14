@@ -1,0 +1,13 @@
+bugless: ok, 7 scenarios, 22 steps (шаблоны: upload.md, form.md)
+Подготовлено: 15 файлов в files/ (смешанный, пустой, `;`, без email, .txt, только заголовок, BOM, CRLF+пустые строки, кавычки, ровно 1 МБ и +1 байт, 1000 и 1001 строк, два контакта); все прогнаны curl по стенду, data.json возвращён `node seed.js`; вход manager@example.com проверен с Origin.
+restore: ничего. cleanup: импортированные при проверке контакты — `node seed.js`.
+Likely bugs:
+- import.js:3 MAX_ROWS = 500, в задаче 1000: файл из 1000 строк отклоняется `Не больше 500 строк за раз` → s4-3, s4-4 (и s6-2).
+- import.js:7,20 номер строки считается после выброса пустых строк: в blank-lines-crlf.csv сообщает `Строка 3`/`Строка 4` вместо 5/6 → s3-2.
+- import.js:21 split(',') без разбора кавычек CSV: `"Смирнова, Ольга"` пропущена как `неверный email`, `"Нодира Алиева","nodira@example.com"` сохраняется с кавычками в имени, email и телефоне (дальше дубль nodira@example.com не поймается) → s3-3, s6-1.
+Not handled in code:
+- server.js:36 всегда utf8: CSV из Excel в Windows-1251 импортируется с испорченными именами; телефон не проверяется (буквы проходят, import.js:24); нет ограничения длины имени и overflow-wrap в таблице (static/style.css); нет отмены загрузки; проверки размера в браузере нет (только сервер, server.js:33).
+Not settled:
+- При истёкшей сессии показывается сырое `unauthorized` (server.js:30, static/import.js:15) → s7-1; email сохраняется в нижнем регистре (Gulnara@Example.COM → gulnara@example.com) → s1-4; узкий экран — media query нет, шага нет.
+- accept=".csv" (server.js:22) лишь подсказка окну выбора: виден ли .txt и есть ли «Все файлы», решает браузер/ОС; s2-4 перетаскивает файл на поле.
+- Ветка `too_large` из readBody (lib/app.js:131) из браузера недостижима: Content-Length проверяется раньше.

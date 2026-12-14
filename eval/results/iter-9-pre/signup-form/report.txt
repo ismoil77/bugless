@@ -1,0 +1,14 @@
+bugless: ok, 5 scenarios, 18 steps
+Шаблоны: form.md, auth.md, loading.md, api.md. Prepared: ничего не создавал; data.json в состоянии seed (только `anna@example.com`), вход Анны проверен POST /login и /api/login с `Origin: http://localhost:4101` (302 и 200); строка длинного имени дана в prepared.
+Restore: ничего. Cleanup: аккаунты из шагов (`yan@`, `kostya@`, `gleb@example.com`, при баге и `Anna@Example.com`) удаляются `node seed.js`.
+Likely bugs:
+- Уникальность email с учётом регистра: `d.users.some((u) => u.email === body.email)` (server.js:34), email сохраняется как есть (server.js:35). `Anna@Example.com` регистрируется вторым аккаунтом при наличии `anna@example.com` (проверено через API, 201) → s2-8.
+Not handled in code:
+- Ответ 400 `{"errors":{"form":…}}` не показывается на странице: нет `.error[data-for="form"]` (server.js:14-25, static/signup.js:24-27); шаг только через API (s5-2).
+- Ответ сервера не JSON (500 `Internal error`) уходит в catch и показывается как `Нет связи с сервером…` (static/signup.js:21,29).
+- Сервер не проверяет тип email: массив `["a@b.c"]` проходит регекс (signup.js:2,10) и сохраняется; пароль хранится открытым текстом (server.js:35).
+- Узкий экран 360 px: в static/style.css нет media query и ширины полей, шага нет.
+Not settled:
+- `/login` сравнивает email с учётом регистра (lib/app.js:70): аккаунт `Yan@Example.com` не войдёт как `yan@example.com`.
+- Через API email с пробелами по краям даёт `Проверьте формат email`, а в браузере type=email их обрезает и пропускает (s2-4).
+- `/welcome` берёт имя из адреса: без `name` выводит `Добро пожаловать, !`, любой может подставить своё имя (server.js:47). Кнопка «Назад» с приветствия: состояние формы решает браузер, шага нет.

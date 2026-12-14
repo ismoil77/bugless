@@ -20,12 +20,14 @@ Write a list for yourself of what a complete check of this change must show. Eac
 - **The code**: every visible text the change adds, every branch (each validation, each status code, each `if` that hides, disables or redirects), every number (limits, page sizes, time windows, defaults).
 - **These checks, which drafts miss most often**:
   - Each role that sees a page or table: which columns, buttons and texts it sees, by name, and the rows with their values (each user's name, email and role as that role sees them). A table seen by an admin and by an editor needs, for each of them, a step that names the columns and the rows; headers alone are not enough.
-  - Each filter, select or tab: every value picked alone at least once (including "all"), not only in combination with other filters, and the result count for it.
+  - Each filter, select or tab: picked alone at least once (one value is enough when all its values go through the same code; plus "all"), not only in combination with other filters, and the result count for it. A second value alone through the same line of code is a duplicate step, not coverage.
   - Each action that changes saved state (a quantity, a name, a role, a setting): the new value read back after a page reload or in another place that reads it from the server.
   - Each time window or expiry (an edit window, a token lifetime, a date range): both sides of the edge. Inside the window the action works; outside it the person sees the refusal. A window is never skipped as "needs waiting": a record created just outside the edge in the prepared data, or a page opened before the edge and used after it, covers it.
   - Each refusal of the API that a page cannot reach (another user's record, a role without rights): its status code and error body, in a step with `request` or a step that says how to send it.
   - Each boundary number: the value exactly at the limit and one past it, on the side the code enforces it.
-  - Each form that is sent: what happens to the form afterwards (fields cleared or kept, counter back to zero, focus), as the code sets it. Put it in a step of its own if the step that sends is full.
+  - Each percentage, division or rounding (`Math.floor`, `round`, `toFixed`): an input where the exact result has a fraction, so rounding down, up or to nearest give different numbers. A total where 10% is a whole number passes whatever the rounding.
+  - Each form that is sent or saved: what happens to the form afterwards (fields cleared or kept, counter back to zero, the «Сохранить»/«Отправить» button inactive again, focus), as the code sets it. Put it in a step of its own if the step that sends is full.
+  - Each example the intent gives (a name, initials, a period, a total): a step that reaches it from the prepared data, in the plain state the intent describes. An action tested only after other changes (a photo removed after a rename) expects a different value, and the intent's example stays unchecked.
   - Each cancel (Esc, «Отмена», closing a dialog): done after a real change, with the old value expected back. A cancel tried on unchanged text passes whether it works or not.
 
 Write this list as `<run folder>/review.md`, one question per line. Leave the answers empty for now.
@@ -48,7 +50,7 @@ Go through the steps in order. For each `expect`, split it into the separate thi
 - **A claim the code does not settle** (how long something takes, how a browser draws something the CSS does not set, a colour with no CSS for it): remove it or rewrite it into something the code settles.
 - **A claim the code contradicts**:
   - If the intent says it (the code has a bug): keep the claim as the intent says it, and make sure the report names the bug under "Likely bugs" with `file:line` and the step id. Add it if it is missing.
-  - When you add a step for such a bug, expect only what the intent settles ("no file is downloaded", "the change is refused and the role stays"). Never invent how the fixed code would answer: a message, an error code or a status the intent and the code do not name is a guess, and a guess is a wrong claim.
+  - When you add a step for such a bug, expect only what the intent settles ("no file is downloaded", "the change is refused and the role stays"). Never invent how the fixed code would answer: a message, an error code or a status the intent and the code do not name is a guess, and a guess is a wrong claim. Do not leave gaps in a quoted text either (`Не больше … строк`): describe the refusal in words and give the numbers the intent states ("the file is refused with a red error about the 1000-row limit; nothing is imported").
   - If the intent does not say it: the step is wrong. Rewrite the claim to what the code does.
 - **A claim about something that is not in the code at all** (a confirmation dialog, a message the code never shows): remove it, and add the missing behaviour to the report under "Not handled in code" if the intent or the rules expect it.
 
@@ -60,11 +62,12 @@ For each `expect`, write the separate things the person must check into `review.
 - `5 строк, первая …, последняя …, итог …` is four things: a count, two rows and a total. `текст ошибки, поле не очистилось, кнопка снова активна, итог не изменился` is four.
 - "No dialog appears", "nothing else changed" and "the field keeps its value" are things too.
 
-Four or more: split the step into two (the second one often is "reload the page" or "look at the total"), or drop the thing another step already shows. Do not leave a step at four because the things seem related.
+Four or more: split the step into two (the second one often is "reload the page" or "look at the total"), or drop the thing another step already shows. Do not leave a step at four because the things seem related. Never drop a thing the intent names (a link, a message, a status) to get under four: move it into a step of its own instead.
 
 ## 6. Fix `steps.json`
 
 - Add a step, or extend a neighbouring step's `do` and `expect`, for every `missing` question. Fix every wrong claim. Split every overloaded step.
+- Do not merge two steps when the merge changes the state another claim depends on (a rename before a removal changes the initials the removal shows). Merge only steps whose expects stay true as written.
 - Keep the step limit of the mode. Over it, merge steps on the same page or drop a step whose every claim another step also shows; never drop an answer to a question of section 2 without a line in the report.
 - Keep the other helper's ids where the step stays; new steps get the next free id in their scenario. Keep `prepared`, `restore` and `cleanup` true: a step you add that needs new data needs it prepared (by the project's own means, as `steps-guide.md` says) and listed.
 - Update `inventory.md` lines you changed, so they point to the step that now says it.
