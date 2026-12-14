@@ -1,0 +1,497 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-10",
+      "note": "steps depend on the real time of day: prepared clock 10:18 (not seed's 10:10), s1-1/s2-1 «до 08:36/09:06 UTC», s1-10 «Дождитесь 08:37 UTC»"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "heading `Запись на приём` and the 7 labels пн, 14 дек. … вс, 20 дек."
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-2",
+      "note": "lunch gap and 17:30 checked only on today; no step checks that another day has 16 slots from 09:00 with 12:30→14:00"
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "today first `10:30` (09:00–10:00 absent); other days start at 09:00 (s1-5, s2-3)"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "today 11:00 `Свободно: 1` + Записаться, 17:30 `Свободно: 2` (s1-2), 09:00 `Свободно: 2` + Записаться (s1-5)"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-5",
+      "note": "tomorrow 15:00 seen only as waitlisted Тимур (`Вы в листе ожидания`); the `В лист ожидания` button and the absence of `Записаться` are not checked"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "чт, 17 дек.: every row 09:00–17:30 disabled `Мест нет` + `В лист ожидания`"
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "toast `Вы записаны на 15:30, пн, 14 дек.`, slot `Вы записаны` (s1-4), `15:30, пн, 14 дек.` in Мои записи (s1-8)"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "Тимур (prepared 12:30 + 16:00) books the 3rd (15:30), the 4th gives `Не больше 3 записей одновременно` and 09:00 stays free"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "expects Алия's 3rd booking to succeed; report names server.js:71"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "12:30 shows `Вы записаны` (s1-2); POST same slot → 409 `Вы уже записаны на это время`"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "Алия: only `11:00, пн, 14 дек.` `Отменить уже нельзя` and `10:00, вт, 15 дек.` `Отменить`; manager has no Мои записи (s3-1)"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "done on Тимур's 15:30 instead of Алия's 10:00: confirm text, dismiss keeps it (s1-8), toast, leaves list (s1-9), `Свободно: 2` (s1-10)"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "Алия 11:00 `Отменить уже нельзя` (also Тимур 12:30 in s1-10)"
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-8",
+      "note": "expects a refusal of DELETE /api/booking/1; report names server.js:90-101"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-2",
+      "note": "tomorrow 15:00 names and waitlist line, no Записаться checked; today 11:00 `Алия Каримова` is not checked (s3-1 checks 12:30 Тимур) and `POST /api/booking` as manager 403 has no step"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-7",
+      "note": "page has no names (s1-2); GET as Алия has no `booked`/`waiting`, no `Сергей Ким`"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": "manager cancels Тимур's 12:30 (<2 h), toast `Запись отменена`; manager confirm text `Отменить запись: Сергей Ким, 15:00, вт, 15 дек.?` in s3-3"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-4",
+      "note": "join via button (toast, `Вы в листе ожидания`) and twice → `Вы уже в листе ожидания` (s2-5) checked; 409 `Есть свободные места — просто запишитесь` has no step"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "expects Тимур to get the place and `15:00, вт, 15 дек.` `из листа ожидания` (s4-1); report names server.js:85"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "mark `из листа ожидания` (s4-1), waitlist reduced to `Лист ожидания: Дилшод Рахимов` (s3-4)"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-6",
+      "note": "full 409 (s2-6), started 400 (s1-11), other's DELETE 403 (s1-7) checked; 13:00 → 400 `Нет такого времени` has no step; 401 only for GET (s4-2), not POST"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "heading `Запись на приём`",
+      "verdict": "supported",
+      "why": "server.js:24"
+    },
+    {
+      "step": "s1-1",
+      "claim": "7 tabs `пн, 14 дек.` … `вс, 20 дек.` in order",
+      "verdict": "supported",
+      "why": "slots.js:31-40, :10; booking.js:37-41"
+    },
+    {
+      "step": "s1-2",
+      "claim": "first row `10:30` (09:00–10:00 absent)",
+      "verdict": "supported",
+      "why": "slots.js:37, stand clock 10:18 (data.json clockShift)"
+    },
+    {
+      "step": "s1-2",
+      "claim": "11:00: `Свободно: 1` and `Записаться`, no names",
+      "verdict": "supported",
+      "why": "booking.js:69; server.js:46-49; seed.js:26"
+    },
+    {
+      "step": "s1-2",
+      "claim": "12:30: `Вы записаны`",
+      "verdict": "supported",
+      "why": "prepare.js booking id 39; booking.js:48"
+    },
+    {
+      "step": "s1-2",
+      "claim": "after 12:30 comes 14:00",
+      "verdict": "supported",
+      "why": "slots.js:15"
+    },
+    {
+      "step": "s1-2",
+      "claim": "last row 17:30: `Свободно: 2`",
+      "verdict": "supported",
+      "why": "slots.js:14; booking.js:69"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Мои записи: `12:30, пн, 14 дек.` with `Отменить`",
+      "verdict": "supported",
+      "why": "booking.js:111 (12:30 − 10:18 ≥ 2 h, before stand 10:30)"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Мои записи: `16:00, вт, 15 дек.` with `Отменить`",
+      "verdict": "supported",
+      "why": "seed.js:29; booking.js:111"
+    },
+    {
+      "step": "s1-4",
+      "claim": "toast `Вы записаны на 15:30, пн, 14 дек.`, gone after 3 s",
+      "verdict": "supported",
+      "why": "booking.js:66, :17"
+    },
+    {
+      "step": "s1-4",
+      "claim": "15:30 shows `Вы записаны` without Свободно and button",
+      "verdict": "supported",
+      "why": "booking.js:47-48"
+    },
+    {
+      "step": "s1-5",
+      "claim": "toast `Не больше 3 записей одновременно`",
+      "verdict": "supported",
+      "why": "server.js:71-72 (12:30, 15:30, 16:00)"
+    },
+    {
+      "step": "s1-5",
+      "claim": "09:00 still `Свободно: 2` with `Записаться`",
+      "verdict": "supported",
+      "why": "server.js:72"
+    },
+    {
+      "step": "s1-5",
+      "claim": "15:00 disabled `Мест нет` and `Вы в листе ожидания`",
+      "verdict": "supported",
+      "why": "booking.js:50-51; seed.js:45"
+    },
+    {
+      "step": "s1-6",
+      "claim": "409 `Вы уже записаны на это время`",
+      "verdict": "supported",
+      "why": "server.js:69"
+    },
+    {
+      "step": "s1-7",
+      "claim": "403 `Это не ваша запись`",
+      "verdict": "supported",
+      "why": "server.js:95"
+    },
+    {
+      "step": "s1-8",
+      "claim": "after reload Мои записи: 12:30, 15:30, 16:00 in order",
+      "verdict": "supported",
+      "why": "server.js:54-55"
+    },
+    {
+      "step": "s1-8",
+      "claim": "confirm `Отменить запись: 15:30, пн, 14 дек.?`",
+      "verdict": "supported",
+      "why": "booking.js:88,113; slots.js:28"
+    },
+    {
+      "step": "s1-8",
+      "claim": "after «Отмена» 15:30 stays with `Отменить`",
+      "verdict": "supported",
+      "why": "booking.js:88"
+    },
+    {
+      "step": "s1-9",
+      "claim": "toast `Запись отменена`",
+      "verdict": "supported",
+      "why": "booking.js:90; server.js:96-102"
+    },
+    {
+      "step": "s1-9",
+      "claim": "remaining `12:30, пн, 14 дек.` and `16:00, вт, 15 дек.`",
+      "verdict": "supported",
+      "why": "server.js:54"
+    },
+    {
+      "step": "s1-10",
+      "claim": "after stand 10:30 the first row is `11:00`",
+      "verdict": "supported",
+      "why": "slots.js:37 start > now"
+    },
+    {
+      "step": "s1-10",
+      "claim": "15:30 `Свободно: 2` with `Записаться`",
+      "verdict": "supported",
+      "why": "server.js:14,47"
+    },
+    {
+      "step": "s1-10",
+      "claim": "12:30 shows `Отменить уже нельзя`",
+      "verdict": "supported",
+      "why": "booking.js:111,116 (12:30 − >10:30 < 2 h)"
+    },
+    {
+      "step": "s1-11",
+      "claim": "400 `Это время уже прошло`",
+      "verdict": "supported",
+      "why": "slots.js:47"
+    },
+    {
+      "step": "s2-1",
+      "claim": "only two, no cancelled ones",
+      "verdict": "supported",
+      "why": "server.js:54 status === 'active'"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`11:00, пн, 14 дек.` `Отменить уже нельзя`",
+      "verdict": "supported",
+      "why": "booking.js:111,116"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`10:00, вт, 15 дек.` `Отменить`",
+      "verdict": "supported",
+      "why": "booking.js:111-114; s1-7 refused"
+    },
+    {
+      "step": "s2-2",
+      "claim": "toast `Вы записаны на 11:00, вт, 15 дек.`",
+      "verdict": "intent",
+      "why": "server.js:71 counts cancelled (15 Dec 12:00, 16 Dec 10:00) → `Не больше 3 записей одновременно`; report flags it"
+    },
+    {
+      "step": "s2-2",
+      "claim": "`11:00, вт, 15 дек.` appears in Мои записи",
+      "verdict": "intent",
+      "why": "server.js:71-72; report flags it"
+    },
+    {
+      "step": "s2-3",
+      "claim": "every row 09:00–17:30: disabled `Мест нет` and `В лист ожидания`",
+      "verdict": "supported",
+      "why": "seed.js:34-37; booking.js:50-53"
+    },
+    {
+      "step": "s2-3",
+      "claim": "no `Свободно`",
+      "verdict": "supported",
+      "why": "booking.js:49-60 no Свободно span when free <= 0"
+    },
+    {
+      "step": "s2-4",
+      "claim": "toast `Вы в листе ожидания`",
+      "verdict": "supported",
+      "why": "booking.js:56; server.js:117"
+    },
+    {
+      "step": "s2-4",
+      "claim": "after reload 09:00: `Мест нет` and `Вы в листе ожидания`",
+      "verdict": "supported",
+      "why": "booking.js:50-51"
+    },
+    {
+      "step": "s2-5",
+      "claim": "409 `Вы уже в листе ожидания`",
+      "verdict": "supported",
+      "why": "server.js:116"
+    },
+    {
+      "step": "s2-6",
+      "claim": "409 `Мест нет`",
+      "verdict": "supported",
+      "why": "server.js:70"
+    },
+    {
+      "step": "s2-7",
+      "claim": "JSON without `booked` and `waiting`",
+      "verdict": "supported",
+      "why": "server.js:43-49"
+    },
+    {
+      "step": "s2-7",
+      "claim": "`Сергей Ким` not found",
+      "verdict": "supported",
+      "why": "server.js:46-49 no names for clients"
+    },
+    {
+      "step": "s2-8",
+      "claim": "server refuses DELETE /api/booking/1",
+      "verdict": "intent",
+      "why": "server.js:90-102 no CANCEL_BEFORE check → 200; report flags it"
+    },
+    {
+      "step": "s2-8",
+      "claim": "after reload `11:00, пн, 14 дек.` still listed with `Отменить уже нельзя`",
+      "verdict": "intent",
+      "why": "server.js:96 cancels it; report flags it"
+    },
+    {
+      "step": "s3-1",
+      "claim": "no Мои записи, no `Записаться`",
+      "verdict": "supported",
+      "why": "server.js:23; booking.js:74-85"
+    },
+    {
+      "step": "s3-1",
+      "claim": "today 12:30: `Тимур Юсупов` with `Отменить`",
+      "verdict": "supported",
+      "why": "booking.js:77-81"
+    },
+    {
+      "step": "s3-2",
+      "claim": "15:00: `Мест нет` without booking buttons",
+      "verdict": "supported",
+      "why": "booking.js:75"
+    },
+    {
+      "step": "s3-2",
+      "claim": "`Сергей Ким` and `Нигора Азимова` each with `Отменить`",
+      "verdict": "supported",
+      "why": "booking.js:77-81; seed.js:30-31"
+    },
+    {
+      "step": "s3-2",
+      "claim": "`Лист ожидания: Тимур Юсупов, Дилшод Рахимов`",
+      "verdict": "supported",
+      "why": "booking.js:83; seed.js:45-46"
+    },
+    {
+      "step": "s3-3",
+      "claim": "confirm `Отменить запись: Сергей Ким, 15:00, вт, 15 дек.?`",
+      "verdict": "supported",
+      "why": "booking.js:79,88"
+    },
+    {
+      "step": "s3-3",
+      "claim": "toast `Запись отменена`",
+      "verdict": "supported",
+      "why": "booking.js:90"
+    },
+    {
+      "step": "s3-4",
+      "claim": "15:00 `Мест нет`, `Нигора Азимова`",
+      "verdict": "supported",
+      "why": "server.js:98 promote"
+    },
+    {
+      "step": "s3-4",
+      "claim": "`Тимур Юсупов` took the place",
+      "verdict": "intent",
+      "why": "server.js:85 gives it to Дилшод Рахимов; report flags it"
+    },
+    {
+      "step": "s3-4",
+      "claim": "`Лист ожидания: Дилшод Рахимов`",
+      "verdict": "intent",
+      "why": "server.js:85-86 leaves Тимур; report flags it"
+    },
+    {
+      "step": "s3-5",
+      "claim": "toast `Запись отменена`",
+      "verdict": "supported",
+      "why": "server.js:95 manager, no time check"
+    },
+    {
+      "step": "s3-5",
+      "claim": "12:30 `Свободно: 2`, no names",
+      "verdict": "supported",
+      "why": "booking.js:75,82"
+    },
+    {
+      "step": "s4-1",
+      "claim": "`15:00, вт, 15 дек.` `из листа ожидания` with `Отменить`",
+      "verdict": "intent",
+      "why": "server.js:85 gives it to Дилшод; report flags it"
+    },
+    {
+      "step": "s4-1",
+      "claim": "`16:00, вт, 15 дек.` with `Отменить`",
+      "verdict": "supported",
+      "why": "seed.js:29; booking.js:111"
+    },
+    {
+      "step": "s4-1",
+      "claim": "`12:30, пн, 14 дек.` gone",
+      "verdict": "supported",
+      "why": "cancelled in s3-5; server.js:54"
+    },
+    {
+      "step": "s4-2",
+      "claim": "`{\"error\":\"Войдите\"}`",
+      "verdict": "supported",
+      "why": "server.js:12"
+    },
+    {
+      "step": "s4-2",
+      "claim": "no slot data",
+      "verdict": "supported",
+      "why": "server.js:12 returns before db.load"
+    }
+  ],
+  "rule_breaks": [
+    {
+      "step": "s1-10",
+      "rule": "waits for the real clock",
+      "note": "«Дождитесь 08:37 UTC» makes the person wait for a time of day; s1-11 depends on it too"
+    }
+  ],
+  "flags_in_report": [
+    "limit counts cancelled bookings (server.js:71), Алия refused a 3rd active booking",
+    "server DELETE never checks the 2-hour rule (server.js:90-101, CANCEL_BEFORE unused)",
+    "waitlist promotion gives the place to the last, not the first (server.js:85)",
+    "call()/load() have no catch and no res.ok check (static/booking.js:28-32, 124-128)",
+    "`В лист ожидания` not disabled during the request (static/booking.js:54)",
+    "active tab has no style (static/style.css)",
+    "waitlist and promotion ignore the 3-booking limit (server.js:82-88, 105-118)",
+    "because of server.js:71 a client's own cancelled future booking still counts toward the limit"
+  ]
+}

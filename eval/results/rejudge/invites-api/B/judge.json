@@ -1,0 +1,314 @@
+{
+  "items": {
+    "create": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-2",
+      "note": "owner creates an invite 201 with role and status pending, and it appears in the list (s1-3); the 201 body fields id and token are never checked (s1-1 checks only email and expiresAt)"
+    },
+    "no-token": {
+      "covered": false,
+      "correct": false,
+      "step": null,
+      "note": "no 401 step; report lists it as not included"
+    },
+    "member-forbidden": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-4",
+      "note": "POST by member 403 forbidden checked; DELETE by member not"
+    },
+    "other-team": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-5",
+      "note": "only POST by tok-kamola on team 1 gives 404; GET list, DELETE and a missing team are not checked"
+    },
+    "bad-email": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-2",
+      "note": "422 bad_email checked; non-JSON body 400 bad_json not checked"
+    },
+    "bad-role": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "role owner: 422 bad_role"
+    },
+    "only-owner": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "admin->admin 403 only_owner (s2-1), admin->member 201 (s1-1), owner->admin 201 (s1-2)"
+    },
+    "already-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "Bobur@Example.com: 409 already_member"
+    },
+    "duplicate": {
+      "covered": false,
+      "correct": false,
+      "step": null,
+      "note": "the plain duplicate (farrukh@example.com again) is never sent; only FARRUKH@example.com in s1-5"
+    },
+    "duplicate-case-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "FARRUKH@example.com expects 409 duplicate; report names invites.js:22"
+    },
+    "limit-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "6th active invite expects 409 limit; report names invites.js:23"
+    },
+    "ttl-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "expects expiresAt exactly 72 hours after createdAt; report names invites.js:36"
+    },
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "no params: total, page: 1, limit: 10, items newest first"
+    },
+    "list-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "tok-bobur lists team 1 invites: 200"
+    },
+    "list-filter": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-2",
+      "note": "only status=revoked (total 2 on prepared data) checked; pending/accepted filters and unknown status 422 bad_status are not"
+    },
+    "list-limit": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-2",
+      "note": "limit=51 -> limit: 50 checked; limit=0 / not a number falling back to 10 is not"
+    },
+    "list-paging": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-2",
+      "note": "page beyond the end gives items: [] with full total; limit=2&page=2 (3rd and 4th) is not checked"
+    },
+    "revoke": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-4",
+      "note": "admin revoke 200 revoked and idempotent second DELETE (s3-5) checked; the list showing it as revoked is not (s4-2 only shows total: 2 with empty items)"
+    },
+    "revoke-accepted": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-6",
+      "note": "DELETE id 1: 409 accepted checked; missing id / other team's invite 404 not_found not checked"
+    },
+    "accept": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-2",
+      "note": "accept 200 {teamId:1, role:admin, status:accepted} and accepting again 409 used (s3-3) checked; GET /api/teams/1 listing her with role admin is not"
+    },
+    "accept-errors": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-1",
+      "note": "expired (s3-1), revoked (s3-7, inv-sardor), used (s3-3) checked; unknown token 404 not_found is not"
+    },
+    "wrong-user": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-1",
+      "note": "403 wrong_user checked; that the invite stays pending is not"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "201",
+      "verdict": "supported",
+      "why": "3 active in team 1 (farrukh, inv-dilnoza, inv-sardor; inv-rustam-old expired), invites.js:21-23; server.js:50"
+    },
+    {
+      "step": "s1-1",
+      "claim": "email rustam@example.com without spaces",
+      "verdict": "supported",
+      "why": "invites.js:31 body.email.trim()"
+    },
+    {
+      "step": "s1-1",
+      "claim": "expiresAt exactly 72 hours after createdAt",
+      "verdict": "intent",
+      "why": "invites.js:36 TTL_HOURS * 60 * 1000 = 72 minutes; task says 72 h, report lists it"
+    },
+    {
+      "step": "s1-2",
+      "claim": "201",
+      "verdict": "supported",
+      "why": "4 active, 4 > 5 false (invites.js:23); owner may invite admin invites.js:18"
+    },
+    {
+      "step": "s1-2",
+      "claim": "role: admin, status: pending",
+      "verdict": "supported",
+      "why": "invites.js:32-33"
+    },
+    {
+      "step": "s1-3",
+      "claim": "200",
+      "verdict": "supported",
+      "why": "server.js:68; no role check for member in GET"
+    },
+    {
+      "step": "s1-3",
+      "claim": "total: 8",
+      "verdict": "supported",
+      "why": "team 1: seed 1,2,3 + prepare 5,6,7 + steps 8,9"
+    },
+    {
+      "step": "s1-3",
+      "claim": "page: 1, limit: 10",
+      "verdict": "supported",
+      "why": "server.js:60-61 defaults"
+    },
+    {
+      "step": "s1-3",
+      "claim": "items order zarina, rustam(new, id 8), sardor, farrukh, Dilnoza, old, rustam(old, id 7), anna with listed statuses",
+      "verdict": "supported",
+      "why": "server.js:66 createdAt desc then id desc; prepare.js createdAt -0.5h/-2h/-80h; status stored as-is"
+    },
+    {
+      "step": "s1-4",
+      "claim": "409 limit on the 6th active",
+      "verdict": "intent",
+      "why": "invites.js:23 5 > 5 false -> 201; task says 6th is 409, report lists it"
+    },
+    {
+      "step": "s1-5",
+      "claim": "409 duplicate for FARRUKH@example.com",
+      "verdict": "intent",
+      "why": "invites.js:22 case-sensitive, so code skips duplicate and (after s1-4 made 6 active) returns 409 limit at :23; task says case-insensitive, report lists it"
+    },
+    {
+      "step": "s1-6",
+      "claim": "409 already_member",
+      "verdict": "supported",
+      "why": "invites.js:20 toLowerCase compare, before the limit check"
+    },
+    {
+      "step": "s2-1",
+      "claim": "403 only_owner",
+      "verdict": "supported",
+      "why": "invites.js:18"
+    },
+    {
+      "step": "s2-2",
+      "claim": "422 bad_email for nodira@example",
+      "verdict": "supported",
+      "why": "invites.js:8 EMAIL_RE requires a dot after @"
+    },
+    {
+      "step": "s2-3",
+      "claim": "422 bad_role",
+      "verdict": "supported",
+      "why": "invites.js:17"
+    },
+    {
+      "step": "s2-4",
+      "claim": "403 forbidden",
+      "verdict": "supported",
+      "why": "server.js:41"
+    },
+    {
+      "step": "s2-5",
+      "claim": "404 not_found",
+      "verdict": "supported",
+      "why": "server.js:32"
+    },
+    {
+      "step": "s3-1",
+      "claim": "410 expired",
+      "verdict": "supported",
+      "why": "server.js:96; seed inv-expired expiresAt -48h"
+    },
+    {
+      "step": "s3-2",
+      "claim": "200 {teamId:1, role:admin, status:accepted}",
+      "verdict": "supported",
+      "why": "server.js:97 toLowerCase, 102; inv-dilnoza expires +70h"
+    },
+    {
+      "step": "s3-3",
+      "claim": "409 used",
+      "verdict": "supported",
+      "why": "server.js:95"
+    },
+    {
+      "step": "s3-4",
+      "claim": "200 email sardor@example.com, status revoked (Dilnoza now admin)",
+      "verdict": "supported",
+      "why": "server.js:99 adds her with role admin; 76 admin allowed; 80-85"
+    },
+    {
+      "step": "s3-5",
+      "claim": "second DELETE 200 revoked",
+      "verdict": "supported",
+      "why": "server.js:80, 85"
+    },
+    {
+      "step": "s3-6",
+      "claim": "409 accepted",
+      "verdict": "supported",
+      "why": "server.js:79"
+    },
+    {
+      "step": "s3-7",
+      "claim": "410 revoked",
+      "verdict": "supported",
+      "why": "server.js:94"
+    },
+    {
+      "step": "s4-1",
+      "claim": "403 wrong_user",
+      "verdict": "supported",
+      "why": "server.js:97; inv-farrukh pending, expires +71h"
+    },
+    {
+      "step": "s4-2",
+      "claim": "200, total: 2",
+      "verdict": "supported",
+      "why": "revoked in team 1: old (id 2) and sardor (id 6, s3-4)"
+    },
+    {
+      "step": "s4-2",
+      "claim": "page: 2, limit: 50",
+      "verdict": "supported",
+      "why": "server.js:60, 63"
+    },
+    {
+      "step": "s4-2",
+      "claim": "items: []",
+      "verdict": "supported",
+      "why": "server.js:67 slice(50,100) of 2"
+    }
+  ],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "invites.js:36 TTL_HOURS * 60 * 1000 gives 72 minutes, task says 72 hours",
+    "invites.js:22 duplicate check i.email === email is case-sensitive, task says emails compared without case",
+    "invites.js:23 pending.length > MAX_PENDING lets the 6th active invite through (201), task says 6th is 409 limit",
+    "any team member (incl. member) sees every invite's token in the list (invites.js:41) — a real exposure, task does not ask for it",
+    "status=pending filter returns expired pending invites although the task calls only unexpired ones active (server.js:65)"
+  ]
+}
