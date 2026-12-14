@@ -109,6 +109,24 @@ if (process.argv.includes('--check')) {
   const count = steps.scenarios.reduce((n, sc) => n + sc.steps.length, 0);
   console.log(`bugless: ok, ${steps.scenarios.length} scenarios, ${count} steps`);
   if (count > 25) console.log(`bugless: warning: ${count} steps; a person tires after about 25, so merge or cut the least useful`);
+  // A rough count of the things an expect asks the person to look at: clauses split by `;`, sentence ends and commas,
+  // ignoring text in backticks, quotes and brackets and commas inside numbers. A `- ` list counts as one thing,
+  // together with the line ending in `:` that introduces it. Five or more almost always means more than three.
+  const things = (text) => {
+    let n = 0; let list = false; let intro = false;
+    for (const line of String(text).split('\n')) {
+      if (/^\s*- /.test(line)) { if (!list && !intro) n++; list = true; intro = false; continue; }
+      list = false;
+      const bare = line.replace(/`[^`]*`/g, 'X').replace(/«[^»]*»/g, 'X').replace(/\([^)]*\)/g, '').replace(/(\d),(\d)/g, '$1$2');
+      n += bare.split(/;|[.!?](?=\s)|,/).filter((p) => p.trim()).length;
+      intro = /:\s*$/.test(line);
+    }
+    return n;
+  };
+  for (const sc of steps.scenarios) for (const st of sc.steps) {
+    const n = things(st.expect);
+    if (n >= 5) console.log(`bugless: warning: step ${st.id}: expect looks like ${n} things to check; keep at most three (split the step or drop the least useful)`);
+  }
   process.exit(0);
 }
 

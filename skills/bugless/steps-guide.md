@@ -123,7 +123,7 @@ If your prompt names a source run, you are repeating some of its steps after fix
 
 ## 4. Check and report
 
-Run `node "<bugless server.js>" "<run folder>" --check` (the path to `server.js` is next to this guide). It also checks that every `prepared` file exists in `files/`. Fix `steps.json` until it prints `bugless: ok`, at most three attempts; if it still fails, start your reply with `bugless: failed: <the error>`.
+Run `node "<bugless server.js>" "<run folder>" --check` (the path to `server.js` is next to this guide). It also checks that every `prepared` file exists in `files/`. A `warning: step …: expect looks like N things` line means that `expect` almost surely holds more than three things: split the step or drop the least useful check, and run the check again (the count is rough, so one leftover warning on a step you recounted by hand is fine). Fix `steps.json` until it prints `bugless: ok`, at most three attempts; if it still fails, start your reply with `bugless: failed: <the error>`.
 
 Before that, go through `inventory.md` once more: every entry points to a step that really says it, or to a line in the report. Then read every `expect` once more and count what it asks the person to look at; rewrite any with four or more things (split the step, or turn values of one kind into a `- ` list).
 
