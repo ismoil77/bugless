@@ -19,7 +19,7 @@ Your prompt gives you the run folder, what was built and why, the mode with its 
 Write a list for yourself of what a complete check of this change must show. Each line is a question a step must answer. Build it from:
 
 - **The intent**, sentence by sentence. Every promise in it (a limit, a message, who may do what, what is kept after a reload, an inclusive end date) is a question: "does a step show exactly this?".
-- **The code and `facts.md`**: every line of `facts.md` is a question (lines about the same branch may share one), plus what the program cannot see: every visible text the change adds, every branch (each validation, each status code, each `if` that hides, disables or redirects), every number (limits, page sizes, time windows, defaults). Note the `facts.md` line or `file:line` after each question.
+- **The code and `facts.md`**: every line of `facts.md` is a question (lines about the same branch may share one), plus what the program cannot see: every visible text the change adds, every branch (each validation, each status code, each `if` that hides, disables or redirects), every number (limits, page sizes, time windows, defaults). Always ask, where the code has it: a request without signing in, someone else's or a missing id, the same value sent again exactly, the defaults of a new form or list. Note the `facts.md` line or `file:line` after each question.
 - **These checks, which drafts miss most often**:
   - Each role that sees a page or table: which columns, buttons and texts it sees, by name, and the rows with their values (each user's name, email and role as that role sees them). A table seen by an admin and by an editor needs, for each of them, a step that names the columns and the rows; headers alone are not enough.
   - Each filter, select or tab: picked alone at least once (one value is enough when all its values go through the same code; plus "all"), not only in combination with other filters, and the result count for it. A second value alone through the same line of code is a duplicate step, not coverage.
@@ -78,7 +78,7 @@ Read the steps three more times, each as one person, and write their findings in
 - **The person who runs the steps**: which step is ambiguous, has more than three things to look at, sends me away from a page and back for nothing, or checks the same branch as another step with another value?
 - **The code auditor**: which claim does the code contradict, and which text, status code or message is in no file of the code?
 
-Fix what they find (section 7), then hunt for misses again (sections 3–6) on the fixed file. Stop when a pass finds nothing new, at most two extra passes.
+Fix what they find (section 7), then hunt for misses again (sections 3–6) on the fixed file. One extra pass at most, and only when the first one changed a step.
 
 ## 7. Fix `steps.json`
 
