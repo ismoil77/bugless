@@ -140,4 +140,62 @@ function appProxy({ target, token, onError = () => {} }) {
   return server;
 }
 
-module.exports = { COOKIE, lanAddresses, loadToken, cookies, same, isOwner, tokenOf, setTokenCookie, isHttps, appProxy };
+
+// --- HTTPS without an account: a Cloudflare quick tunnel (https://<random>.trycloudflare.com -> 127.0.0.1:<port>).
+// It lives while bugless runs; the address changes on every start. For a link that stays, see docs/share.md.
+const { spawn, spawnSync } = require('node:child_process');
+const CF_ASSET = { 'win32-x64': 'cloudflared-windows-amd64.exe', 'linux-x64': 'cloudflared-linux-amd64', 'linux-arm64': 'cloudflared-linux-arm64',
+  'darwin-x64': 'cloudflared-darwin-amd64.tgz', 'darwin-arm64': 'cloudflared-darwin-arm64.tgz' };
+const cfHome = () => path.join(os.homedir(), '.bugless', 'bin');
+
+function cloudflaredInstall() {
+  if (process.platform === 'win32') return 'winget install --id Cloudflare.cloudflared';
+  if (process.platform === 'darwin') return 'brew install cloudflared';
+  return 'https://github.com/cloudflare/cloudflared/releases (or your distribution: pacman -S cloudflared, apt install cloudflared)';
+}
+
+// cloudflared from BUGLESS_CLOUDFLARED, PATH, or ~/.bugless/bin; if none, the official release from GitHub (one file).
+async function cloudflared(note = () => {}) {
+  if (process.env.BUGLESS_CLOUDFLARED) return process.env.BUGLESS_CLOUDFLARED;
+  const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['cloudflared'], { encoding: 'utf8' });
+  if (r.status === 0 && r.stdout.trim()) return r.stdout.split(/\r?\n/)[0].trim();
+  const exe = path.join(cfHome(), process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+  if (fs.existsSync(exe)) return exe;
+  const asset = CF_ASSET[`${process.platform}-${process.arch}`];
+  if (!asset) throw new Error(`no cloudflared for ${process.platform}-${process.arch}; install it: ${cloudflaredInstall()}`);
+  note('downloading cloudflared');
+  const resp = await fetch('https://github.com/cloudflare/cloudflared/releases/latest/download/' + asset);
+  if (!resp.ok) throw new Error(`cannot download cloudflared (${resp.status}); install it: ${cloudflaredInstall()}`);
+  fs.mkdirSync(cfHome(), { recursive: true });
+  const file = path.join(cfHome(), asset);
+  fs.writeFileSync(file + '.part', Buffer.from(await resp.arrayBuffer()));
+  fs.renameSync(file + '.part', file);
+  if (asset.endsWith('.tgz')) {
+    const t = spawnSync('tar', ['-xzf', file, '-C', cfHome()]);
+    fs.rmSync(file, { force: true });
+    if (t.status !== 0) throw new Error('cannot unpack cloudflared');
+  } else if (file !== exe) fs.renameSync(file, exe);
+  fs.chmodSync(exe, 0o755);
+  return exe;
+}
+
+// Starts a quick tunnel to 127.0.0.1:<port>; resolves with its public host once cloudflared prints it.
+function quickTunnel(bin, port, keep = []) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`], { stdio: ['ignore', 'pipe', 'pipe'] });
+    keep.push(child);
+    let log = '';
+    const timer = setTimeout(() => (child.kill(), reject(new Error('cloudflared gave no address in 60 s: ' + log.trim().split('\n').slice(-2).join(' ')))), 60000);
+    const read = (d) => {
+      log = (log + d).slice(-4000);
+      const m = log.match(/https:\/\/((?!api\.)[a-z0-9-]+\.trycloudflare\.com)/); // api.trycloudflare.com is where it asks, not the answer
+      if (m) (clearTimeout(timer), resolve(m[1]));
+    };
+    child.stdout.on('data', read);
+    child.stderr.on('data', read);
+    child.on('error', (e) => (clearTimeout(timer), reject(e)));
+    child.on('exit', (code) => (clearTimeout(timer), reject(new Error(`cloudflared stopped (${code}): ` + log.trim().split('\n').slice(-2).join(' ')))));
+  });
+}
+
+module.exports = { cloudflared, quickTunnel, cloudflaredInstall, COOKIE, lanAddresses, loadToken, cookies, same, isOwner, tokenOf, setTokenCookie, isHttps, appProxy };

@@ -45,7 +45,7 @@ async function startServer(dir, ...flags) {
 // A request to 127.0.0.1 with any Host: that is what a tunnel (cloudflared, devtunnel) sends.
 function req(port, p, { method = 'GET', host, headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
-    const r = http.request({ host: '127.0.0.1', port, path: p, method, headers: { host, ...headers } }, (res) => {
+    const r = http.request({ host: '127.0.0.1', port, path: p, method, headers: { host: host || `127.0.0.1:${port}`, ...headers } }, (res) => {
       let data = '';
       res.on('data', (d) => (data += d));
       res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: data }));
@@ -211,27 +211,101 @@ test('scripts quote what they are given', () => {
 });
 
 test('portable stand: config checks, cmd files and the script branch', async (t) => {
-  const { checkPortable, portableCmds } = require('./stand.js');
-  assert.deepEqual(checkPortable({ app: 'dist', start: 'node server.js', env: { PORT: '3000' }, db: { name: 'shop', port: 54329 } }), []);
-  const bad = checkPortable({ app: '', start: 'node "x"', env: { 'A-B': '1', OK: 'a&b' }, db: { name: 'Shop', port: 80 } });
-  assert.equal(bad.length, 6, bad.join('\n'));
-  const cmds = portableCmds({ app: 'dist', start: 'node server.js', env: { DATABASE_URL: 'postgres://postgres@127.0.0.1:{pgport}/shop' }, db: { name: 'shop', port: 54400 } });
-  assert.match(cmds.env, /set "DATABASE_URL=postgres:\/\/postgres@127\.0\.0\.1:54400\/shop"\r\n/);
-  assert.match(cmds.run, /node server\.js >> "%~dp0app\.log" 2>&1\r\n$/);
-  const win = windowsScript({ base: 'http://x', token: 't', name: 'shop', url: 'http://127.0.0.1:3000/', containers: false, portable: true });
+  const { checkPortable } = require('./stand.js');
+  assert.deepEqual(checkPortable({ app: 'dist', start: 'node server.js', env: { PORT: '3000' }, db: { name: 'shop', port: 54329 }, platforms: ['win-x64', 'linux-x64'] }), []);
+  const bad = checkPortable({ app: '', start: 'node x', env: { 'A-B': '1' }, db: { name: 'Shop', port: 80 }, platforms: ['amiga'] });
+  assert.equal(bad.length, 5, bad.join('\n'));
+  const win = windowsScript({ base: 'http://x', token: 't', name: 'shop', url: 'http://127.0.0.1:3000/', containers: false, portable: ['win-x64'] });
   assert.match(win, /set "HAS_PORTABLE=1"/);
   assert.match(win, /set "HAS_CONTAINERS=0"/);
   assert.match(win, /\r\n:portable\r\n/);
-  assert.match(unixScript({ base: 'http://x', token: 't', name: 'shop', url: 'u', containers: false }), /только как переносной/);
+  assert.match(win, /stand\/portable-win-x64\.tar/);
+  assert.match(win, /stand-run\.js" %1/);
+  assert.match(unixScript({ base: 'http://x', token: 't', name: 'shop', url: 'u', containers: false, portable: ['win-x64'] }), /PORTABLE=''/);
+  assert.match(unixScript({ base: 'http://x', token: 't', name: 'shop', url: 'u', containers: false, portable: ['win-x64', 'linux-x64'] }), /PORTABLE='linux-x64'/);
 
   const { root, dir } = makeRun();
   const bundle = path.join(root, '.bugless', 'stand', 'bundle');
   fs.mkdirSync(bundle, { recursive: true });
-  fs.writeFileSync(path.join(bundle, 'stand.json'), JSON.stringify({ name: 'shop', url: 'http://127.0.0.1:3000/', containers: false, portable: true }));
-  fs.writeFileSync(path.join(bundle, 'portable.tar'), 'p');
+  fs.writeFileSync(path.join(bundle, 'stand.json'), JSON.stringify({ name: 'shop', url: 'http://127.0.0.1:3000/', containers: false, portable: true, platforms: ['win-x64'] }));
+  fs.writeFileSync(path.join(bundle, 'portable-win-x64.tar'), 'p');
   const s = await startServer(dir, '--share', PUBLIC);
   t.after(() => s.child.kill());
   const auth = { cookie: 'bugless_t=' + s.token };
   assert.match((await req(s.port, '/stand/take-stand.cmd', { host: PUBLIC, headers: auth })).body, /set "HAS_PORTABLE=1"/);
-  assert.equal((await req(s.port, '/stand/portable.tar', { host: PUBLIC, headers: auth })).body, 'p');
+  assert.equal((await req(s.port, '/stand/portable-win-x64.tar', { host: PUBLIC, headers: auth })).body, 'p');
+  assert.equal((await req(s.port, '/stand/portable.tar', { host: PUBLIC, headers: auth })).status, 404);
+});
+
+async function startPlain(dir, ...flags) {
+  const child = spawn(process.execPath, [SERVER, dir, '--no-open', ...flags], { env: { ...process.env, ...(flags.env || {}) } });
+  children.add(child);
+  let out = '';
+  child.stderr.on('data', (d) => (out += d));
+  await new Promise((resolve) => child.stdout.on('data', (d) => ((out += d), /bugless: http/.test(out) && resolve())));
+  return { child, port: Number(out.match(/127\.0\.0\.1:(\d+)\//)[1]), output: () => out };
+}
+const put = (port, p, body, extra = {}) => req(port, p, { method: 'PUT', body: JSON.stringify(body), headers: { 'x-bugless-run': RUN, ...extra } });
+
+test('the owner turns HTTPS sharing on and off from the page; guests come in only while it is on', { skip: process.platform === 'win32' }, async (t) => {
+  const { root, dir } = makeRun();
+  // A stand-in for cloudflared: prints a quick tunnel address and waits, like the real one.
+  const fake = path.join(root, 'cloudflared');
+  fs.writeFileSync(fake, '#!/usr/bin/env node\nconsole.error("INF |  https://quick-test-" + process.argv.at(-1).split(":").pop() + ".trycloudflare.com  |");\nsetInterval(() => {}, 1000);\n');
+  fs.chmodSync(fake, 0o755);
+  process.env.BUGLESS_CLOUDFLARED = fake;
+  t.after(() => delete process.env.BUGLESS_CLOUDFLARED);
+  const s = await startPlain(dir);
+  t.after(() => s.child.kill());
+  const host = `quick-test-${s.port}.trycloudflare.com`;
+  assert.equal((await req(s.port, '/run', { host })).status, 403); // not shared yet
+  assert.equal((await put(s.port, '/share', { https: true })).status, 200);
+  let info;
+  for (let i = 0; i < 50; i++) {
+    info = JSON.parse((await req(s.port, '/share')).body);
+    if (info.https.status !== 'starting') break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.equal(info.https.status, 'on', JSON.stringify(info));
+  assert.equal(info.https.page, host);
+  assert.equal(info.https.app, `quick-test-${s.port + 1}.trycloudflare.com`); // the app proxy got its own tunnel
+  const token = info.links.find((l) => l.kind === 'https').page.split('?t=')[1];
+  const run = await req(s.port, '/run', { host, headers: { cookie: 'bugless_t=' + token } });
+  assert.equal(JSON.parse(run.body).guest, true);
+  assert.equal(JSON.parse(run.body).app.to, `https://quick-test-${s.port + 1}.trycloudflare.com`);
+  assert.equal((await req(s.port, '/share', { host, headers: { cookie: 'bugless_t=' + token } })).status, 403); // owner only
+  assert.equal((await put(s.port, '/share', { https: false })).status, 200);
+  assert.equal((await req(s.port, '/run', { host, headers: { cookie: 'bugless_t=' + token } })).status, 403);
+});
+
+test('presence: everyone with the page open sees the others, named, on the step under their cursor', async (t) => {
+  const { dir } = makeRun();
+  const s = await startServer(dir, '--share', PUBLIC);
+  t.after(() => s.child.kill());
+  const events = [];
+  const stream = http.get({ host: '127.0.0.1', port: s.port, path: '/events?id=ownertab1', headers: { host: `127.0.0.1:${s.port}` } }, (res) => {
+    res.setEncoding('utf8');
+    res.on('data', (d) => events.push(d));
+  });
+  t.after(() => stream.destroy());
+  await new Promise((r) => setTimeout(r, 200));
+  const guest = { cookie: 'bugless_t=' + s.token, 'x-bugless-reviewer': encodeURIComponent('Аня'), origin: 'https://' + PUBLIC };
+  const r = await req(s.port, '/presence', { method: 'PUT', host: PUBLIC, body: JSON.stringify({ id: 'guesttab1', name: 'Boss', step: 's1-2', rx: 0.5, ry: 40, active: 's1-2' }), headers: { 'x-bugless-run': RUN, ...guest } });
+  assert.equal(r.status, 204);
+  await new Promise((r) => setTimeout(r, 200));
+  const last = events.join('').split('\n\n').filter((e) => e.startsWith('event: presence')).pop();
+  const list = JSON.parse(last.split('data: ')[1]);
+  assert.deepEqual(list.map((p) => [p.name, p.owner, p.step, p.active]), [['Аня', false, 's1-2', 's1-2']]); // a guest cannot pick another name
+});
+
+test('the page says whether Claude listens: a session waiting with --wait, or nobody', async (t) => {
+  const { dir } = makeRun();
+  const s = await startPlain(dir);
+  t.after(() => s.child.kill());
+  assert.equal(JSON.parse((await req(s.port, '/status')).body).claude, 'off');
+  const wait = spawn(process.execPath, [SERVER, dir, '--wait']);
+  children.add(wait);
+  t.after(() => wait.kill());
+  await new Promise((r) => setTimeout(r, 600));
+  assert.equal(JSON.parse((await req(s.port, '/status')).body).claude, 'session');
 });

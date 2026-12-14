@@ -14,7 +14,7 @@ const fail = (msg) => {
   process.exit(1);
 };
 
-if (!process.argv[2]) fail('usage: node server.js <run dir> [--no-open | --check | --wait] [--share lan|<public host>] [--app <url>] [--app-host <public host>] [--port N]');
+if (!process.argv[2]) fail('usage: node server.js <run dir> [--no-open | --check | --wait] [--share lan|https|<public host>] [--app <url>] [--app-host <public host>] [--port N] [--claude]');
 const runDir = path.resolve(process.argv[2]);
 const runName = path.basename(runDir);
 const noOpen = process.argv.includes('--no-open');
@@ -29,7 +29,13 @@ if (process.argv.includes('--wait')) {
   const isFinished = () => {
     try { return JSON.parse(fs.readFileSync(path.join(runDir, 'results.json'), 'utf8')).finished === true; } catch { return false; }
   };
+  // The page shows "Claude is here" while this file is fresh.
+  const beat = path.join(asksDir, '.listening');
   const tick = () => {
+    try {
+      fs.mkdirSync(asksDir, { recursive: true });
+      fs.writeFileSync(beat, String(Date.now()));
+    } catch {}
     let names = [];
     try { names = fs.readdirSync(asksDir).filter((n) => n.endsWith('.json')).sort(); } catch {}
     for (const n of names) {
@@ -195,52 +201,79 @@ const TYPES = {
 };
 let port, finished = false;
 
-// --- Sharing (--share): other people open this run by a link with a token. See share.js and docs/share.md.
-//   --share lan          listen on the Wi-Fi too (0.0.0.0) and print the LAN links
+// --- Sharing: other people open this run by a link with a token. See share.js and docs/share.md.
+// The owner (this computer, 127.0.0.1) turns it on from the page (Share button) or from the command line:
+//   --share lan          the Wi-Fi: listen on this computer's LAN addresses too and print the links
 //   --share <host>       accept a tunnel's public host (Dev Tunnels, ngrok, Cloudflare): the tunnel connects to 127.0.0.1
-//   --app <url>          the app under test; guests reach it through a proxy on the next port (--app-port to fix it)
-//   --app-host <host>    the tunnel's public host for that proxy port
-// The owner (this computer, 127.0.0.1) works as before. Guests: token required, own results in reviews/, Finish does not stop the run.
+//   --share https        a temporary HTTPS link through a Cloudflare quick tunnel (cloudflared, fetched if missing)
+//   --app <url>          the app under test (default: the local address the steps open); guests reach it through a
+//                        proxy on the next port (--app-port to fix it); --app-host <host>: the tunnel's host for it
+// Guests: token required, own results in reviews/, Finish does not stop the run. Everyone sees the others live
+// (/events: who is where, their cursor, their marks).
 const share = require('./share.js');
-const sharing = shareArgs.length > 0;
-const lan = shareArgs.includes('lan');
+const os = require('node:os');
+const crypto = require('node:crypto');
 const hostOnly = (h) => h.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
-const publicHosts = shareArgs.filter((h) => h !== 'lan').map(hostOnly);
-const appHosts = flagValues('--app-host').map(hostOnly);
-const appTarget = flagValues('--app')[0] || null;
+const projectRoot = path.resolve(runDir, '..', '..', '..'); // <project>/.bugless/threads/<run>
+const threadsDir = path.dirname(runDir);
+const cliHosts = shareArgs.filter((h) => h !== 'lan' && h !== 'https').map(hostOnly);
+const cliAppHosts = flagValues('--app-host').map(hostOnly);
+// routes: public hosts a tunnel brings guests from, with the host of the app proxy behind the same tunnel
+const shareState = { lan: false, ips: [], routes: cliHosts.map((h, i) => ({ page: h, app: cliAppHosts[i] || cliAppHosts[0] || null })), https: { status: 'off' } };
+const sharing = () => shareState.lan || shareState.routes.length > 0;
+let token = null;
+const getToken = () => token || (token = share.loadToken(threadsDir));
+if (shareArgs.length) getToken();
+
+// The app guests open: --app, or the local address most steps point to.
+function guessApp() {
+  const urls = [...steps.scenarios.flatMap((sc) => sc.steps.map((s) => s.url)), ...(steps.prepared || []).map((p) => p.url)].filter(Boolean);
+  const count = new Map();
+  for (const u of urls) {
+    try {
+      const o = new URL(u);
+      if (['127.0.0.1', 'localhost', '[::1]'].includes(o.hostname)) count.set(o.origin, (count.get(o.origin) || 0) + 1);
+    } catch {}
+  }
+  return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+}
+const appTarget = flagValues('--app')[0] || guessApp();
 if (appTarget && !/^https?:\/\/[^/]+/i.test(appTarget)) fail('--app must be an address like http://127.0.0.1:3000');
 const fixedPort = Number(flagValues('--port')[0]) || null;
 const fixedAppPort = Number(flagValues('--app-port')[0]) || null;
-const token = sharing ? share.loadToken(path.dirname(runDir)) : null;
 const standDir = path.resolve(runDir, '..', '..', 'stand', 'bundle');
 const reviewsDir = path.join(runDir, 'reviews');
-let appPort = null;
+let appPort = null, proxy = null;
+let ownerName = 'owner';
+try { ownerName = os.userInfo().username || ownerName; } catch {}
 
 // A guest's name comes URI-encoded (headers carry ASCII only); it names their file in reviews/.
+const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60);
+const reviewFile = (name) => path.join(reviewsDir, crypto.createHash('sha1').update(name.toLowerCase()).digest('hex').slice(0, 12) + '.json');
 function reviewerOf(req) {
   let name = '';
-  try { name = decodeURIComponent(String(req.headers['x-bugless-reviewer'] || '')); } catch {}
-  name = name.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60);
-  return name ? { name, file: path.join(reviewsDir, require('node:crypto').createHash('sha1').update(name.toLowerCase()).digest('hex').slice(0, 12) + '.json') } : null;
+  try { name = cleanName(decodeURIComponent(String(req.headers['x-bugless-reviewer'] || ''))); } catch {}
+  return name ? { name, file: reviewFile(name) } : null;
 }
 
 const STATUSES = ['pass', 'issue', 'fail', 'skip'];
 const allSteps = () => steps.scenarios.flatMap((sc) => sc.steps);
 function progress(data) {
   const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  const marks = {};
   for (const st of allSteps()) {
     const s = data.steps?.[st.id]?.status;
-    if (counts[s] !== undefined) counts[s]++;
+    if (counts[s] !== undefined) (counts[s]++, (marks[st.id] = s));
   }
-  return { counts, total: allSteps().length, finished: data.finished === true, updatedAt: data.updatedAt || null, current: data.current || null };
+  return { counts, marks, total: allSteps().length, finished: data.finished === true, updatedAt: data.updatedAt || null, current: data.current || null };
 }
 
-// Who checks what: the owner's results and every guest's, for the strip at the top of the page.
+// Who checks what: the owner's results and every guest's, for the strip at the top of the page and the marks on steps.
 function listReviews() {
   const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
   const out = [];
   const own = read(path.join(runDir, 'results.json'));
-  if (own && own.updatedAt) out.push({ owner: true, name: own.reviewer || null, ...progress(own) });
+  if (own && own.updatedAt) out.push({ owner: true, name: own.reviewer || ownerName, ...progress(own) });
   let names = [];
   try { names = fs.readdirSync(reviewsDir).filter((n) => n.endsWith('.json')).sort(); } catch {}
   for (const n of names) {
@@ -255,10 +288,110 @@ function appLinkFor(req) {
   if (!appTarget || !appPort) return null;
   const host = String(req.headers.host || '').toLowerCase();
   const name = host.replace(/:\d+$/, '');
-  const i = publicHosts.indexOf(host) >= 0 ? publicHosts.indexOf(host) : publicHosts.indexOf(name);
-  if (i >= 0) return appHosts[i] || appHosts[0] ? 'https://' + (appHosts[i] || appHosts[0]) : null; // a tunnel host is HTTPS
+  const route = shareState.routes.find((r) => r.page === host || r.page === name);
+  if (route) return route.app ? 'https://' + route.app : null; // a tunnel host is HTTPS
   return `${share.isHttps(req) ? 'https' : 'http'}://${name.includes(':') ? `[${name}]` : name}:${appPort}`;
 }
+
+// --- Live: one event stream per open page. Who is where (presence: step, cursor), results and answers as they change.
+const streams = new Set(); // { res, id }
+const presence = new Map(); // tab id -> { id, name, owner, step, rx, ry, view, at }
+function emit(event, data) {
+  const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const s of streams) s.res.write(msg);
+}
+let presenceTimer = null;
+const emitPresence = () => presenceTimer || (presenceTimer = setTimeout(() => { presenceTimer = null; emit('presence', [...presence.values()]); }, 40));
+let reviewsTimer = null;
+const emitReviews = () => reviewsTimer || (reviewsTimer = setTimeout(() => { reviewsTimer = null; emit('reviews', sharing() ? listReviews() : []); }, 150));
+let lastAsks = '', lastStatus = '';
+setInterval(() => {
+  const now = Date.now();
+  let gone = false;
+  for (const [k, v] of presence) if (now - v.at > 30000) (presence.delete(k), (gone = true));
+  if (gone) emitPresence();
+  if (!streams.size) return;
+  const sig = JSON.stringify(listAsks().map((a) => [a.id, !!a.answer]));
+  if (sig !== lastAsks) (lastAsks = sig, emit('asks', {}));
+  const st = JSON.stringify(statusInfo());
+  if (st !== lastStatus) (lastStatus = st, emit('status', statusInfo()));
+}, 1500).unref();
+setInterval(() => { for (const s of streams) s.res.write(': ping\n\n'); }, 15000).unref(); // proxies drop a silent stream
+
+function openStream(req, res, url) {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
+  const id = String(url.searchParams.get('id') || '');
+  const s = { res, id };
+  streams.add(s);
+  res.write(`retry: 2000\nevent: presence\ndata: ${JSON.stringify([...presence.values()])}\n\n`);
+  res.write(`event: status\ndata: ${JSON.stringify(statusInfo())}\n\n`);
+  req.on('close', () => {
+    streams.delete(s);
+    if (presence.delete(id)) emitPresence();
+  });
+}
+
+// --- Claude on the page. "session": a Claude Code session waits for questions (server.js --wait touches asks/.listening);
+// "busy": it took a question and has not answered yet; "auto": this server answers with `claude -p` (--claude); "off": nobody.
+const autoClaude = process.argv.includes('--claude') ? findClaude() : null;
+if (process.argv.includes('--claude') && !autoClaude) console.error('bugless: --claude: no `claude` command found; questions wait for a session');
+function findClaude() {
+  const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['claude'], { encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() || null : null;
+}
+function claudeState() {
+  if (autoClaude) return 'auto';
+  let beat = 0;
+  try { beat = fs.statSync(path.join(asksDir, '.listening')).mtimeMs; } catch {}
+  const age = Date.now() - beat;
+  if (age < 15000) return 'session';
+  if (age < 20 * 60000 && listAsks().some((a) => a.seen && !a.answer)) return 'busy'; // the session is working on a question
+  return 'off';
+}
+const statusInfo = () => ({ claude: claudeState(), shared: sharing() });
+
+let answering = false;
+function answerNext() {
+  if (!autoClaude || answering || finished) return;
+  const next = listAsks().find((a) => !a.seen && !a.answer);
+  if (!next) return;
+  answering = true;
+  const base = path.join(asksDir, next.id);
+  fs.writeFileSync(base + '.seen', '');
+  const results = next.from ? reviewFile(next.from) : path.join(runDir, 'results.json');
+  const fix = next.kind === 'fix' && !next.from; // only the owner's own questions may change code
+  const prompt = [
+    `You answer a question asked on the bugless review page of a feature. Run folder: ${runDir}`,
+    `Read ${path.join(runDir, 'steps.json')} (the step with id "${next.step}"; "_general" means the whole feature: read the general notes and all statuses),`,
+    `${results} (the reviewer's status, comment and attached files under media/: open images with Read),`,
+    `and follow ${path.join(__dirname, '..', '..', 'rules', 'answers.md')}.`,
+    `Question (kind: ${next.kind || 'free'}${next.from ? ', from reviewer ' + next.from : ''}):`,
+    next.text,
+    '',
+    'Answer in the language of steps.json, in at most 8 lines of plain Markdown. Your reply is shown under the step as is: no preamble.',
+    fix ? `If it is a bug, fix it in the code under ${projectRoot}, then say what you changed (file:line) and that the step can be checked again.`
+      : 'Do not change any files' + (next.kind === 'fix' ? ': say what to change and that the developer will decide.' : '.'),
+  ].join('\n');
+  const tools = fix ? 'Read,Grep,Glob,Edit,Write' : 'Read,Grep,Glob';
+  let out = '', err = '';
+  const child = spawn(autoClaude, ['-p', '--output-format', 'text', '--allowedTools', tools], { cwd: projectRoot, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(autoClaude) });
+  const timer = setTimeout(() => child.kill(), 10 * 60000);
+  child.stdout.on('data', (d) => (out += d));
+  child.stderr.on('data', (d) => (err += d));
+  child.on('error', (e) => (err += e.message));
+  child.on('close', (code) => {
+    clearTimeout(timer);
+    const text = out.trim() || `Claude did not answer (exit ${code}): ${err.trim().split('\n').slice(-3).join(' ') || 'no output'}`;
+    fs.writeFileSync(base + '.answer.md', text + '\n');
+    console.log(`bugless: answered ${base}.json`);
+    answering = false;
+    emit('asks', {});
+    answerNext();
+  });
+  child.stdin.end(prompt);
+  console.log(`bugless: asking claude: ${base}.json`);
+}
+if (autoClaude) setInterval(answerNext, 1500).unref();
 
 function standFiles(req, res, name) {
   let info;
@@ -269,15 +402,30 @@ function standFiles(req, res, name) {
   }
   if (name === 'take-stand.cmd' || name === 'take-stand.sh') {
     const { windowsScript, unixScript } = require('./stand.js');
-    const base = `${share.isHttps(req) || publicHosts.includes(String(req.headers.host).toLowerCase()) ? 'https' : 'http'}://${req.headers.host}`;
-    const args = { base, token: token || '', name: info.name, url: info.url, containers: info.containers !== false, portable: !!info.portable };
+    const host = String(req.headers.host).toLowerCase();
+    const base = `${share.isHttps(req) || shareState.routes.some((r) => r.page === host) ? 'https' : 'http'}://${req.headers.host}`;
+    const args = { base, token: token || '', name: info.name, url: info.url, containers: info.containers !== false, portable: info.platforms || (info.portable ? ['win-x64'] : []) };
     const body = name.endsWith('.cmd') ? windowsScript(args) : unixScript(args);
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
     return res.end(body);
   }
-  if (!['stand.json', 'files.tar', 'images.tar', 'portable.tar'].includes(name)) return send(res, 404, 'not found');
+  if (!['stand.json', 'files.tar', 'images.tar'].includes(name) && !/^portable-[a-z0-9-]+\.tar$/.test(name)) return send(res, 404, 'not found');
   return serveFile(res, path.join(standDir, name));
 }
+
+// The owner packs the stand from the page: stand.js pack <project>, with its output for the dialog.
+const packJob = { running: false, log: '', ok: null };
+function startPack() {
+  if (packJob.running) return;
+  Object.assign(packJob, { running: true, log: '', ok: null });
+  const child = spawn(process.execPath, [path.join(__dirname, 'stand.js'), 'pack', projectRoot], { cwd: projectRoot, stdio: ['ignore', 'pipe', 'pipe'] });
+  const add = (d) => (packJob.log = (packJob.log + d).slice(-6000));
+  child.stdout.on('data', add);
+  child.stderr.on('data', add);
+  child.on('error', (e) => add(e.message));
+  child.on('close', (code) => Object.assign(packJob, { running: false, ok: code === 0 }));
+}
+const standState = () => ({ ready: fs.existsSync(path.join(standDir, 'stand.json')), config: fs.existsSync(path.join(projectRoot, '.bugless', 'stand', 'stand.json')), pack: packJob });
 
 function send(res, code, body = '', type = 'text/plain; charset=utf-8') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
@@ -326,8 +474,9 @@ async function handle(req, res) {
   // A foreign Host means DNS rebinding: another site resolving its name to 127.0.0.1 to read the run.
   // While sharing, any Host may come (a LAN address, a tunnel), but then only with the token, which such a site does not have.
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
-  const guest = sharing && !share.isOwner(req, port);
-  if (!sharing && !hosts.includes(req.headers.host)) return send(res, 403, 'foreign host');
+  const shared = sharing();
+  const guest = shared && !share.isOwner(req, port);
+  if (!shared && !hosts.includes(req.headers.host)) return send(res, 403, 'foreign host');
   let p, url;
   try {
     url = new URL(req.url, 'http://x');
@@ -356,7 +505,9 @@ async function handle(req, res) {
   if (req.method === 'GET') {
     if (p === '/') return serveFile(res, path.join(__dirname, 'page.html'), { page: true });
     if (p === '/run') {
-      const info = { name: runName, shared: sharing, guest, stand: fs.existsSync(path.join(standDir, 'stand.json')) };
+      const info = { name: runName, shared, guest, stand: fs.existsSync(path.join(standDir, 'stand.json')) };
+      if (!guest) info.me = ownerName; // the owner's default name for the others: their account name
+      try { if (info.stand) info.standMade = JSON.parse(fs.readFileSync(path.join(standDir, 'stand.json'), 'utf8')).made; } catch {}
       if (guest && appTarget) info.app = { from: new URL(appTarget).origin, to: appLinkFor(req), token };
       return send(res, 200, JSON.stringify(info), TYPES['.json']);
     }
@@ -364,7 +515,11 @@ async function handle(req, res) {
     if (p === '/results.json') {
       return resultsFile && fs.existsSync(resultsFile) ? serveFile(res, resultsFile) : send(res, 200, '{}', TYPES['.json']);
     }
-    if (p === '/reviews') return send(res, 200, JSON.stringify(sharing ? listReviews() : []), TYPES['.json']);
+    if (p === '/reviews') return send(res, 200, JSON.stringify(shared ? listReviews() : []), TYPES['.json']);
+    if (p === '/events') return openStream(req, res, url);
+    if (p === '/status') return send(res, 200, JSON.stringify(statusInfo()), TYPES['.json']);
+    if (p === '/share') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(shareInfo()), TYPES['.json']);
+    if (p === '/stand-state') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(standState()), TYPES['.json']);
     if (p.startsWith('/stand/')) return standFiles(req, res, p.slice(7));
     if (p === '/asks') return send(res, 200, JSON.stringify(listAsks()), TYPES['.json']);
     if (media) return serveFile(res, path.join(runDir, 'media', media), { userFile: true });
@@ -375,10 +530,40 @@ async function handle(req, res) {
 
   // Writes only from our own page: a foreign tab sends a different Origin, an old tab of another run a different run name.
   const origin = req.headers.origin;
-  const own = guest ? [req.headers.host] : [...hosts, ...(sharing ? [req.headers.host] : [])];
+  const own = guest ? [req.headers.host] : [...hosts, ...(shared ? [req.headers.host] : [])];
   if (origin && !own.some((h) => origin === 'http://' + h || origin === 'https://' + h)) return send(res, 403, 'foreign origin');
   if (req.headers['x-bugless-run'] !== runName) return send(res, 409, 'another run');
   if (req.method !== 'PUT') return send(res, 404, 'not found');
+
+  if (p === '/presence') {
+    let d;
+    try { d = JSON.parse(await readBody(req)); } catch { return send(res, 400, 'bad json'); }
+    if (!d || typeof d.id !== 'string' || !/^[\w-]{6,40}$/.test(d.id)) return send(res, 400, 'bad id');
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
+    presence.set(d.id, {
+      id: d.id, owner: !guest, name: guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName,
+      step: typeof d.step === 'string' && /^[\w-]{1,80}$/.test(d.step) ? d.step : null, active: typeof d.active === 'string' && /^[\w-]{1,80}$/.test(d.active) ? d.active : null,
+      rx: num(d.rx), ry: num(d.ry), at: Date.now(),
+    });
+    emitPresence();
+    return send(res, 204);
+  }
+  if (p === '/share') {
+    if (guest) return send(res, 403, 'owner only');
+    let d;
+    try { d = JSON.parse(await readBody(req)); } catch { return send(res, 400, 'bad json'); }
+    if (typeof d.lan === 'boolean') await setLan(d.lan);
+    if (typeof d.https === 'boolean') d.https ? setHttps(true) : await setHttps(false); // a tunnel takes seconds: the dialog polls
+    printShare();
+    emit('status', statusInfo());
+    emitReviews();
+    return send(res, 200, JSON.stringify(shareInfo()), TYPES['.json']);
+  }
+  if (p === '/stand-pack') {
+    if (guest) return send(res, 403, 'owner only');
+    startPack();
+    return send(res, 200, JSON.stringify(standState()), TYPES['.json']);
+  }
 
   if (p === '/results.json') {
     if (finished) return send(res, 409, 'run finished'); // a save still in flight must not overwrite the finished results
@@ -398,6 +583,7 @@ async function handle(req, res) {
     }
     fs.writeFileSync(file + '.tmp', JSON.stringify(data, null, 2));
     fs.renameSync(file + '.tmp', file);
+    emitReviews();
     if (guest && data.finished === true) console.log(`bugless: reviewer finished: ${reviewer.name} ${file}`);
     if (!guest && data.finished === true) {
       finished = true;
@@ -435,6 +621,7 @@ async function handle(req, res) {
     const from = guest ? { from: reviewer ? reviewer.name : 'guest' } : {}; // a guest's question says who asked; the owner's has no `from`
     fs.writeFileSync(file + '.tmp', JSON.stringify({ ...data, ...from, at: new Date().toISOString() }, null, 2));
     fs.renameSync(file + '.tmp', file);
+    emit('asks', {});
     return send(res, 204);
   }
 
@@ -549,38 +736,125 @@ server.once('listening', () => {
   server.on('error', (e) => fail('server error: ' + e.message));
   const url = `http://127.0.0.1:${port}/`;
   console.log('bugless: ' + url);
-  if (sharing) startSharing();
+  if (shareArgs.length) startSharing();
   if (!noOpen) openBrowser(url);
 });
 
-// The links to give out, and the app proxy. A tunnel is started by the session (docs/share.md), not here.
-function startSharing() {
-  const print = () => {
-    if (lan) {
-      const ips = share.lanAddresses();
-      if (!ips.length) console.log('bugless: share: no Wi-Fi/LAN address found; is this computer on a network?');
-      for (const ip of ips) console.log(`bugless: share lan http://${ip}:${port}/?t=${token}`);
-    }
-    for (const h of publicHosts) console.log(`bugless: share https://${h}/?t=${token}`);
-    if (appPort) console.log(`bugless: share app port ${appPort} -> ${appTarget}`);
-  };
-  if (!appTarget) return print();
-  const proxy = share.appProxy({ target: appTarget, token });
-  let p = fixedAppPort || port + 1, tries = fixedAppPort ? 1 : TRIES;
-  const attempt = () => {
-    proxy.removeAllListeners('error');
-    proxy.once('error', (e) => {
-      if (e.code === 'EADDRINUSE' && --tries > 0) return (p++, attempt());
-      console.error(`bugless: share: app proxy cannot listen on ${p}: ${e.message}; guests will not reach the app`);
-      print();
+// --- Turning sharing on and off while the run is open (the Share dialog, or --share at start).
+// Wi-Fi: one more listener per LAN address, for the page and for the app proxy; 127.0.0.1 stays as it was.
+function mirror(srv, p, ip) {
+  const s = http.createServer();
+  for (const ev of ['request', 'upgrade']) for (const f of srv.listeners(ev)) s.on(ev, f);
+  return new Promise((resolve) => {
+    s.once('error', (e) => {
+      console.error(`bugless: share: cannot listen on ${ip}:${p}: ${e.message}`);
+      resolve(null);
     });
-    proxy.listen(p, lan ? '0.0.0.0' : '127.0.0.1');
-  };
-  proxy.once('listening', () => {
-    appPort = proxy.address().port;
-    print();
+    s.listen(p, ip, () => resolve(s));
   });
-  attempt();
+}
+
+function startProxy() {
+  if (!appTarget || proxy) return Promise.resolve();
+  const px = share.appProxy({ target: appTarget, token: getToken() });
+  let p = fixedAppPort || port + 1, tries = fixedAppPort ? 1 : TRIES;
+  return new Promise((resolve) => {
+    const attempt = () => {
+      px.removeAllListeners('error');
+      px.once('error', (e) => {
+        if (e.code === 'EADDRINUSE' && --tries > 0) return (p++, attempt());
+        console.error(`bugless: share: app proxy cannot listen on ${p}: ${e.message}; guests will not reach the app`);
+        resolve();
+      });
+      px.listen(p, '127.0.0.1');
+    };
+    px.once('listening', () => {
+      px.removeAllListeners('error');
+      px.on('error', () => {});
+      proxy = px;
+      appPort = px.address().port;
+      resolve();
+    });
+    attempt();
+  });
+}
+
+const lanListeners = [];
+async function setLan(on) {
+  if (on === shareState.lan) return;
+  if (!on) {
+    for (const l of lanListeners.splice(0)) (l.close(), l.closeAllConnections?.());
+    shareState.lan = false;
+    shareState.ips = [];
+    return;
+  }
+  getToken();
+  await startProxy();
+  const ips = share.lanAddresses();
+  if (!ips.length) console.log('bugless: share: no Wi-Fi/LAN address found; is this computer on a network?');
+  for (const ip of ips) {
+    const a = await mirror(server, port, ip);
+    if (!a) continue;
+    lanListeners.push(a);
+    shareState.ips.push(ip);
+    if (proxy) { const b = await mirror(proxy, appPort, ip); if (b) lanListeners.push(b); }
+  }
+  shareState.lan = true;
+}
+
+// HTTPS: Cloudflare quick tunnels, one for the page and one for the app proxy. No account; the address changes every time.
+const tunnels = [];
+async function setHttps(on) {
+  const h = shareState.https;
+  if (!on) {
+    for (const t of tunnels.splice(0)) t.kill();
+    shareState.routes = shareState.routes.filter((r) => !r.tunnel);
+    shareState.https = { status: 'off' };
+    return;
+  }
+  if (h.status === 'on' || h.status === 'starting') return;
+  shareState.https = { status: 'starting' };
+  let bin = null;
+  try {
+    getToken();
+    await startProxy();
+    bin = await share.cloudflared((msg) => (shareState.https.note = msg));
+    const page = await share.quickTunnel(bin, port, tunnels);
+    const route = { page, app: null, tunnel: true };
+    shareState.routes.push(route); // guests may come in as soon as the page's address exists
+    if (appPort) route.app = await share.quickTunnel(bin, appPort, tunnels);
+    shareState.https = { status: 'on', page, app: route.app };
+    console.log(`bugless: share https://${page}/?t=${token}`);
+  } catch (e) {
+    for (const t of tunnels.splice(0)) t.kill();
+    shareState.routes = shareState.routes.filter((r) => !r.tunnel);
+    shareState.https = { status: 'error', error: e.message, install: bin ? null : share.cloudflaredInstall() }; // with cloudflared there, it is the network
+    console.error('bugless: share https: ' + e.message);
+  }
+}
+process.on('exit', () => tunnels.forEach((t) => t.kill()));
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));
+
+// What the Share dialog shows the owner: the links with the token, and the state of each way.
+function shareInfo() {
+  const t = token ? `/?t=${token}` : '';
+  const links = [
+    ...shareState.ips.map((ip) => ({ kind: 'lan', page: `http://${ip}:${port}${t}`, app: appPort ? `http://${ip}:${appPort}` : null })),
+    ...shareState.routes.map((r) => ({ kind: r.tunnel ? 'https' : 'host', page: `https://${r.page}${t}`, app: r.app ? `https://${r.app}` : null })),
+  ];
+  return { lan: shareState.lan, https: shareState.https, links, app: appTarget, appPort, hosts: cliHosts, docs: 'docs/share.md' };
+}
+
+function printShare() {
+  for (const l of shareInfo().links) console.log(`bugless: share ${l.kind === 'lan' ? 'lan ' : ''}${l.page}`);
+  if (appPort) console.log(`bugless: share app port ${appPort} -> ${appTarget}`);
+}
+
+async function startSharing() {
+  if (cliHosts.length) await startProxy();
+  if (shareArgs.includes('lan')) await setLan(true);
+  printShare();
+  if (shareArgs.includes('https')) setHttps(true);
 }
 
 function listen(p, triesLeft) {
@@ -590,8 +864,8 @@ function listen(p, triesLeft) {
     if (!fixedPort && triesLeft > 1) return listen(p + 1, triesLeft - 1);
     fail(fixedPort ? `port ${p} is taken: a long-lived link points at it, so stop what holds it` : `ports ${p - TRIES + 1}-${p} are all taken: stop old bugless servers or whatever holds them`);
   });
-  // Sharing on the Wi-Fi listens on every interface; otherwise only this computer can connect.
-  server.listen(p, lan ? '0.0.0.0' : '127.0.0.1');
+  // Only this computer connects here; sharing on the Wi-Fi adds listeners on the LAN addresses (setLan).
+  server.listen(p, '127.0.0.1');
 }
 
 const TRIES = 20;

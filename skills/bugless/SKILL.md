@@ -1,7 +1,7 @@
 ---
 name: bugless
 description: Manual end-to-end check of the feature built in this session. Prepares the stand and test data, writes test steps grouped by scenario (edge cases included), opens a local page where the user marks each step as working, working with issues or broken, comments and attaches screenshots and videos, then brings the results back into this session. Use when the user wants to test, try out or verify a feature by hand, and offer it yourself when a feature built in this session looks finished.
-argument-hint: "[focus] | quick | ui | api | recheck [run] | resume [run] | collect [run] | share [lan|<host>] | stand"
+argument-hint: "[focus] | quick | ui | api | recheck [run] | resume [run] | collect [run] | share [lan|https|<host>] | stand"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node "${CLAUDE_SKILL_DIR}/shots.js":*), Bash(node "${CLAUDE_SKILL_DIR}/stand.js":*), Bash(node --version)
 ---
 
@@ -83,12 +83,13 @@ The person only checks. Everything a machine can do before the check — startin
 
 ## Share
 
-Other people check the same run from their computers: by a link on the same Wi-Fi (`share lan`, the default) or through a tunnel with a long-lived address (`share <public host>`). How it works and which tunnel to pick: `${CLAUDE_SKILL_DIR}/../../docs/share.md`.
+Other people check the same run from their computers: by a link on the same Wi-Fi (`share lan`, the default), a temporary HTTPS link through a Cloudflare quick tunnel (`share https`, no account), or a tunnel with a long-lived address (`share <public host>`). The page's Share button turns Wi-Fi and HTTPS on and off without a restart, so for those two you can also just tell the user to press it. Everyone sees the others live (cursors, names, who is on which step, their marks). How it works and which tunnel to pick: `${CLAUDE_SKILL_DIR}/../../docs/share.md`.
 
 1. Run folder: the current run (the one this session started, else the latest unfinished one, as in [Resume](#resume)). None: do [New run](#new-run) first, then come back here.
 2. Read `.bugless/context/share.md` if it exists: tunnel host, fixed ports, app host. What the user says now wins; save new answers there.
 3. Stop the bugless server of this run that you started (its background task), keep the question listener. Start it again as in New run step 4, with sharing:
    - Wi-Fi: `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --share lan --app <stand address from prepared>`
+   - HTTPS anywhere, no account: `... --share https --app <stand address>` (cloudflared from PATH, else downloaded once to `~/.bugless/bin`); the link appears in the output after 5–15 s
    - tunnel: `... --share <bugless host> --port <port> --app <stand address> --app-port <port> --app-host <app host>`. The tunnel itself runs as its own background command (docs/share.md has the command for each tunnel); start it if it is not running, and if it needs a sign-in the user has not done, give them the one command to run and stop.
    `--app` takes the address the steps open (one app). Guests reach it through the proxy on the next port; their step links are rewritten.
 4. Read the output until the `bugless: share` lines appear and give the user those links (with `?t=`: the token is the access), plus in one line: Windows asks about the firewall once (allow for private networks); both must be on the same Wi-Fi, and guest or office Wi-Fi often keeps devices apart.
@@ -98,7 +99,7 @@ Other people check the same run from their computers: by a link on the same Wi-F
 
 Pack the stand so a reviewer takes it to their own computer with one file (`take-stand.cmd` on Windows, `take-stand.sh` elsewhere), when the developer's computer is busy or the reviewer works offline. Follow `${CLAUDE_SKILL_DIR}/../../rules/stand.md`: it says what goes into `.bugless/stand/` (`stand.json`, the ready test database in `db/`, `compose.yaml` and/or `portable.json`). Then:
 `node "${CLAUDE_SKILL_DIR}/stand.js" pack "<project root>"`
-If it fails, fix what it names and run it again (at most twice), then show the error and stop. When it succeeds, the page of a running server shows "Take the stand" at once (no restart). Tell the user in two lines what is in the bundle (containers, portable, database) and its size.
+If it fails, fix what it names and run it again (at most twice), then show the error and stop. The developer can also press Stand → Pack the stand on the page, which runs the same command. When it succeeds, guests' pages show the Stand button at once (no restart). Tell the user in two lines what is in the bundle (containers, portable, database) and its size.
 
 ## Formats
 

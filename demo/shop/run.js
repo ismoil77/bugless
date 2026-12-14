@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Try the shared run with the demo shop:
 //   node demo/shop/run.js          the shop + the review page shared on your Wi-Fi (links with a token)
-//   node demo/shop/run.js stand    pack the stand first (portable for Windows, containers if Docker or Podman works),
-//                                  then the same as above: the page shows "Take the stand"
+//   node demo/shop/run.js stand    pack the stand first (portable for Windows and this system, containers if Docker or
+//                                  Podman works), then the same as above
 //   add --fresh to start the review over
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -19,31 +19,36 @@ if (!fs.existsSync(path.join(runDir, 'steps.json'))) {
 }
 
 if (process.argv.includes('stand')) {
-  // Containers only when an engine answers; otherwise just the portable Windows stand.
-  const engine = ['docker', 'podman'].find((e) => spawnSync(e, ['info'], { stdio: 'ignore' }).status === 0);
-  const compose = path.join(root, '.bugless', 'stand', 'compose.yaml');
-  const off = compose + '.off';
-  if (!engine && fs.existsSync(compose)) fs.renameSync(compose, off);
-  try {
-    const r = spawnSync(process.execPath, [path.join(bugless, 'stand.js'), 'pack', root, ...(engine ? ['--engine', engine] : [])], { stdio: 'inherit' });
-    if (r.status !== 0) process.exit(r.status || 1);
-  } finally {
-    if (fs.existsSync(off)) fs.renameSync(off, compose);
-  }
-  if (!engine) console.log('(no Docker or Podman here: packed only the portable stand for Windows)');
+  // Containers when Docker or Podman answers; the portable stand (Windows + this computer's system) always.
+  const r = spawnSync(process.execPath, [path.join(bugless, 'stand.js'), 'pack', root], { stdio: 'inherit' });
+  if (r.status !== 0) process.exit(r.status || 1);
 }
 
+// Questions from the page get answers from Claude Code itself (claude -p) when it is installed and signed in.
+const hasClaude = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['claude'], { stdio: 'ignore' }).status === 0;
 const kids = [];
 const start = (args) => {
   const p = spawn(process.execPath, args, { stdio: 'inherit' });
   kids.push(p);
   return p;
 };
-start([path.join(root, 'app', 'app.js')]);
+// The shop: reuse it if it already answers (an earlier run left it on), otherwise start it.
+(async () => {
+  const up = await fetch('http://127.0.0.1:3100/', { signal: AbortSignal.timeout(1000) }).then(() => true, () => false);
+  if (up) console.log('(the shop already answers on 3100: using it)');
+  else start([path.join(root, 'app', 'app.js')]);
+})();
 const page = start([path.join(bugless, 'server.js'), runDir, '--share', 'lan', '--app', 'http://127.0.0.1:3100', '--port', '4800', '--app-port', '4801',
-  ...process.argv.filter((a) => a === '--no-open')]);
-console.log('\nGive the "share lan" link to the second person (same Wi-Fi). Your own page: http://127.0.0.1:4800/');
-console.log('Ctrl+C stops everything.\n');
+  ...(hasClaude ? ['--claude'] : []), ...process.argv.filter((a) => a === '--no-open')]);
+console.log(`
+  Your page:        http://127.0.0.1:4800/   (opens by itself)
+  The shop itself:  http://127.0.0.1:3100/
+  Second reviewer:  press "Поделиться" on the page. Same Wi-Fi: copy the link above ("share lan").
+                    Elsewhere: "Через интернет (HTTPS)" gives an https link.
+  Ask Claude:       ${hasClaude ? 'on: questions on the page are answered by `claude -p` from this computer' : 'off: install Claude Code (claude) and sign in, then start again'}
+  Stand:            "Стенд" on the page (node demo/shop/run.js stand packs it first)
+  Ctrl+C stops everything.
+`);
 page.on('exit', () => {
   console.log(`\nresults: ${runDir}/results.json and ${runDir}/reviews/`);
   kids.forEach((k) => k.kill());
