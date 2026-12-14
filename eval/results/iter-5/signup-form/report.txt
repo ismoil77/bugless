@@ -1,0 +1,14 @@
+bugless: ok, 5 scenarios, 21 steps
+Шаблоны: form.md, auth.md, navigation.md. Подготовлено: база сброшена `node seed.js` (только `anna@example.com` / `anna-pass-1`, вход проверен POST /login с Origin http://localhost:4101 → 302), длинное имя на 44 символа в prepared; опись в inventory.md.
+restore: ничего. cleanup: аккаунты maria@/long@/yan@/xss@/nina@example.com (и Anna@Example.com при баге) — удаляются `node seed.js`.
+Likely bugs:
+- server.js:37 — email сравнивается с учётом регистра и сохраняется как введён (server.js:38): `Anna@Example.com` регистрируется вторым аккаунтом (проверено curl, 201) → s3-2.
+Not handled in code:
+- signup.js:9-13 — нет проверки типов: email-массив и пароль-число принимаются (201, в data.json сохраняется массив/число).
+- server.js:38 — пароль хранится открытым текстом.
+- static/signup.js:21,29 — ответ сервера не-JSON (500/413) показывается как «Нет связи с сервером»; static/signup.js:24 — для `errors.form` (400) нет места на странице.
+- static/style.css — нет media query и overflow-wrap: 360 px и имя из 40 символов без пробелов на /welcome не проверяются.
+Not settled:
+- server.js:47 — /welcome без name даёт `Добро пожаловать, !`, имя берётся из адреса как есть → s4-5.
+- server.js:12, lib/app.js:67 — вошедшего на /signup не перенаправляет, ссылки на регистрацию нет на /login и в меню.
+- signup.js:6 — длина в UTF-16: один эмодзи проходит как имя из 2 символов; «Назад» с /welcome зависит от bfcache браузера — шагов нет.

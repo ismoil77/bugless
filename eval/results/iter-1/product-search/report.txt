@@ -1,0 +1,13 @@
+bugless: ok, 4 scenarios, 19 steps
+Templates: search.md, loading.md. Prepared: nothing created; the fixed 8-product catalog in `catalog.js` is used, no login needed (stand http://localhost:4104 answers 200).
+restore: nothing; cleanup: nothing.
+Likely bugs: none found; the code matches the intent (auto search with a 300 ms debounce, highlighting, filters in the URL, Reset).
+Not handled in code:
+- No error handling on the request: `static/search.js:37-38` has no `catch` and no `res.ok` check. With the network down, old results stay, nothing is shown, and the console gets an uncaught error. No step.
+- No loading indicator, and out-of-order responses are not guarded (no AbortController or sequence check, `static/search.js:37`). A late answer can overwrite a newer one when filters are switched quickly. No step.
+- A long query without spaces in the «Ничего не найдено по запросу «…»» message: `static/style.css` has no `overflow-wrap`, so on 360 px it can run past the edge. No step.
+Not settled:
+- ё/е: `search.js:5` does no normalisation, so `елоч` does not find `Ёлочная гирлянда USB`. The intent does not say whether it should; step s1-4 checks only `ёлоч`.
+- Search covers the name only (`search.js:4`, placeholder «Поиск по названию»); s1-5 checks this per the code.
+- The filters use `history.replaceState`, so changing them adds no browser history entries: «Назад» does not step back through earlier filter states. The intent does not say; s2-7 checks only the return to the page.
+- A query of 1 character shows the hint and the full list without filtering (`search.js:4`, `static/search.js:35`); checked in s1-6.

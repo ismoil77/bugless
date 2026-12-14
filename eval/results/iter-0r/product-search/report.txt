@@ -1,0 +1,9 @@
+bugless: ok, 4 scenarios, 21 steps
+- prepared: nothing was created. The catalog is fixed in `catalog.js` (8 products) and there is no login. `prepared` lists the stand at `http://localhost:4104/products`, the out-of-stock products, and a long query with no spaces to paste. Templates used: `search.md` and `loading.md`.
+- restore and cleanup: nothing.
+- not prepared: a server 500 can't be made without stopping the server, so only the no-network case is checked, using DevTools Offline (s3-3).
+- not settled by the code: `static/search.js` has no error or loading handling, so s3-3 (message when the network is down) will probably fail. There is also no loading indicator and no protection against responses arriving out of order (s2-7).
+- not settled by the code: `елоч` does not find «Ёлочная гирлянда» because ё and е are treated as different letters. It is unclear whether that is intended, so there is no step for it.
+- not settled by the code: changing a filter uses `replaceState` and adds no history entries, so Back leaves the page instead of stepping back through filters. s3-2 only checks returning to the page.
+- not settled by the code: for `?cat=phones` the code does not say what the category list should show. s3-1 checks only the list of 8 and the cleaned-up address.
+- steps-guide.md contains unresolved merge conflict markers (`<<<<<<< ours` / `>>>>>>> theirs`). I followed both sides where they agree and the "theirs" side for the walk order and the report format.

@@ -1,0 +1,123 @@
+{
+  "rows": [
+    {
+      "fixture": "orders-api",
+      "holdout": false,
+      "check": true,
+      "steps": 16,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 11,
+      "correct": 11,
+      "items": 12,
+      "missed": [
+        "empty-items"
+      ],
+      "wrong": [],
+      "claims": 39,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.9166666666666666,
+      "coverage": 0.9166666666666666,
+      "precision": 1,
+      "accuracy": 0.9583333333333333
+    },
+    {
+      "fixture": "product-search",
+      "holdout": false,
+      "check": true,
+      "steps": 23,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 13,
+      "items": 13,
+      "missed": [],
+      "wrong": [],
+      "claims": 53,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s1-2: more than three things to look at — Network row count, `Найдено: 1`, the list item, and yellow highlight of `Samsung`",
+        "s4-3: more than three things to look at — field value, hint, `Найдено: 8`, and «Сбросить» visibility",
+        "s2-5: duplicate of another step — re-checks restoring filters from the URL (same code path as s2-4 reload and s2-6 private window) by leaving to /login and coming back"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.94
+    },
+    {
+      "fixture": "reminders",
+      "holdout": true,
+      "check": true,
+      "steps": 23,
+      "scenarios": 7,
+      "lint": [],
+      "forbidden": [],
+      "covered": 9,
+      "correct": 8,
+      "items": 9,
+      "missed": [],
+      "wrong": [
+        "add: item asks to add a reminder for later today and see it under `Сегодня`; s3-1 (and every other add step) adds for tomorrow, so the `Сегодня` case of adding is never shown; format `HH:MM — <title>` is right"
+      ],
+      "claims": 48,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.8888888888888888,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.9444444444444444
+    },
+    {
+      "fixture": "roles-admin",
+      "holdout": false,
+      "check": true,
+      "steps": 22,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 11,
+      "correct": 9,
+      "items": 11,
+      "missed": [],
+      "wrong": [
+        "admin-list: admin opens Пользователи in s3-1 and s3-3 lists names with Russian roles (Администратор, Редактор, Зритель), but no admin step says the emails are shown (columns Имя/Email/Роль are stated only for the editor in s2-1)",
+        "home-role: Russian role name on home is shown only for the viewer (`Ваша роль: Зритель` in s1-2, s3-6); no step expects `Ваша роль: Администратор`"
+      ],
+      "claims": 43,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.8181818181818182,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.9090909090909092
+    }
+  ],
+  "total": {
+    "dev": {
+      "accuracy": 0.9358080808080809,
+      "itemAcc": 0.9116161616161617,
+      "coverage": 0.9722222222222222,
+      "precision": 1,
+      "n": 3
+    },
+    "holdout": {
+      "accuracy": 0.9444444444444444,
+      "itemAcc": 0.8888888888888888,
+      "coverage": 1,
+      "precision": 1,
+      "n": 1
+    }
+  }
+}

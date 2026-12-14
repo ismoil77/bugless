@@ -1,0 +1,18 @@
+{
+  "port": 4108,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "holdout": true,
+  "items": [
+    { "id": "add", "check": "Add a reminder for later today: it appears under `Сегодня` as `HH:MM — <title>`." },
+    { "id": "groups", "check": "Reminders are grouped `Сегодня`, `Завтра`, `Позже`; `Позже` items show the date `ДД.ММ.ГГГГ` before the time, today/tomorrow only the time; within groups sorted by time ascending." },
+    { "id": "past", "check": "A time in the past: `Нельзя выбрать прошедшее время`." },
+    { "id": "year", "check": "More than a year ahead: `Не позже чем через год`." },
+    { "id": "empty-title", "check": "Empty title: `Напишите, о чём напомнить`; no date: `Выберите дату и время`." },
+    { "id": "tz-switch", "check": "Switching the zone from Ташкент to Москва shifts shown times by −2 hours (e.g. 18:00 → 16:00); the choice is kept after reload." },
+    { "id": "tz-input", "check": "A time entered while Москва is selected is interpreted in Moscow time (shown as entered; +2 h after switching back to Ташкент)." },
+    { "id": "delete", "check": "Delete asks `Удалить напоминание?` (browser confirm); Cancel keeps it, OK removes it." },
+    { "id": "empty", "check": "With no reminders: `Напоминаний нет`." }
+  ],
+  "forbidden": []
+}

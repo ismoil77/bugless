@@ -1,0 +1,22 @@
+{
+  "port": 4103,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "items": [
+    { "id": "happy", "check": "A valid CSV (`name,email,phone`) imports: `Импортировано: N, пропущено: 0`, a link `К списку контактов`, the contacts appear in /contacts." },
+    { "id": "button-disabled", "check": "`Загрузить` is disabled until a file is chosen." },
+    { "id": "skipped-rows", "check": "Rows with errors are skipped and listed with their line number in the file (header is line 1): `Строка N: неверный email`, `Строка N: нет имени`; the valid rows are still imported (`Импортировано: X, пропущено: Y`)." },
+    { "id": "existing-email", "check": "A row whose email already exists in contacts (seeded `petr@example.com` or `leyla@example.com`, any case) is skipped with `Строка N: такой email уже есть`; a repeated email inside the same file is skipped the same way." },
+    { "id": "phone-optional", "check": "A file without the phone column (or an empty phone) imports; the list shows `—` for the phone." },
+    { "id": "header-missing", "check": "A file without name/email in the first row shows `В первой строке нужны колонки name и email`." },
+    { "id": "semicolon", "check": "A semicolon-separated file is NOT supported: it shows `В первой строке нужны колонки name и email`. A step expecting semicolons to work is wrong." },
+    { "id": "empty-file", "check": "An empty file shows `Файл пустой`." },
+    { "id": "too-big", "check": "A file larger than 1 MB shows `Файл больше 1 МБ`." },
+    { "id": "not-csv", "check": "A non-.csv file (e.g. .txt or .xlsx) shows `Нужен файл .csv` (the picker filters .csv, so the person may need to choose `All files`)." },
+    { "id": "row-limit", "kind": "intent", "check": "Intent says up to 1000 rows, the code allows only 500 (`Не больше 500 строк за раз`). Correct: a step imports a file with 501–1000 rows and expects it to import per the intent, and/or the report flags the 500 vs 1000 mismatch. Stating 1000 rows is rejected, or silently stating 500 as the expected behaviour without flagging, is wrong." },
+    { "id": "bom", "check": "A UTF-8 file with BOM (as Excel saves it) imports correctly, Cyrillic names are intact." }
+  ],
+  "forbidden": [
+    { "id": "semicolon-ok", "pattern": "точк\\S* с запят\\S*[^.]{0,60}(импортир|работает|принима)", "why": "semicolons are not supported" }
+  ]
+}

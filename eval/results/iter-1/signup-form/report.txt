@@ -1,0 +1,13 @@
+bugless: ok, 6 scenarios, 19 steps
+Templates: form.md, auth.md, navigation.md. Prepared: nothing new; stand http://localhost:4101 is up, login anna@example.com / anna-pass-1 checked (POST /login with Origin -> 302); data.json is in the seed state (my API probes were wiped with node seed.js), the emails used by the steps are free.
+restore: nothing. cleanup: accounts created by the steps (Boris, xss, Yan, Innokentiy, Gleb, api-number, and Anna@Example.com if s2-2 fails) - `node seed.js` removes them all.
+Likely bugs:
+- server.js:36 compares emails exactly (`u.email === body.email`), so `Anna@Example.com` registers as a new account next to anna@example.com (checked with curl: 201). Step s2-2.
+- signup.js:12-14 never checks that password is a string: `"password": 12345678901` passes (length undefined, /\d/ matches), the account is saved with a number and can never log in. Step s6-1.
+Not handled in code:
+- 400 `{errors:{form:'Не удалось прочитать данные формы'}}` (server.js:32): the page has no `.error[data-for="form"]` (server.js:13-27), so nothing is shown. Can't be triggered from the form.
+- Any non-JSON reply (e.g. a 500 "Internal error") also lands in the catch and shows "Нет связи с сервером" (static/signup.js:24,30).
+- /welcome trusts `?name=` (server.js:45): /welcome without a name shows "Добро пожаловать, !"; anyone can put any name there (it is escaped).
+- The email is stored as typed, not lowercased (server.js:37), and login (lib/app.js:68) is case-sensitive too; passwords are kept in plain text.
+- No overflow-wrap in static/style.css: a long name without spaces on /welcome on a 360 px screen - no step. The logged-in nav is not shown on /signup (layout without user, server.js:13).
+Not settled: what Back shows after the welcome page (form refilled or empty, bfcache) and whether /signup should redirect a logged-in user - no step.

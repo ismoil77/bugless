@@ -1,0 +1,21 @@
+{
+  "port": 4107,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "holdout": true,
+  "items": [
+    { "id": "save-name", "check": "Change the name and press `Сохранить`: `Профиль сохранён` appears for about 3 seconds, the name is kept after reload." },
+    { "id": "header-intent", "kind": "intent", "check": "Intent: the new name is visible in the site header right after saving. The code does not update the header until reload (bug). Correct: a step checks the header right after saving and expects the new name per the intent, and/or the report flags it." },
+    { "id": "save-disabled", "check": "`Сохранить` is disabled until something is changed, and again after saving." },
+    { "id": "name-length", "check": "Name shorter than 2 or longer than 30 characters (the field allows typing more) shows `Имя: от 2 до 30 символов`; spaces around the name are trimmed." },
+    { "id": "bio-counter", "check": "The `О себе` counter shows characters LEFT (`160` when empty, decreasing as you type); the field stops at 160 characters. A counter like `N/160` is wrong." },
+    { "id": "avatar-upload", "check": "Choosing a PNG or JPEG uploads it immediately (no Save needed), the photo shows and `Удалить фото` appears; kept after reload." },
+    { "id": "avatar-type", "check": "A GIF/other file shows `Только PNG или JPEG`." },
+    { "id": "avatar-size", "check": "A file over 2 MB shows `Файл больше 2 МБ`." },
+    { "id": "avatar-remove", "check": "`Удалить фото` removes the photo immediately (no confirmation) and shows initials `ТА`." },
+    { "id": "unsaved", "check": "Leaving or reloading with unsaved changes makes the browser ask to confirm leaving." }
+  ],
+  "forbidden": [
+    { "id": "slash-160", "pattern": "/160", "why": "the counter shows characters left" }
+  ]
+}

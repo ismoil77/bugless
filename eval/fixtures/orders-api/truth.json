@@ -1,0 +1,62 @@
+{
+  "port": 4105,
+  "start": "node seed.js && node server.js",
+  "mode": "api",
+  "items": [
+    {
+      "id": "create",
+      "check": "Creating an order with a valid token returns 201 with `id`, `total` computed from catalog prices in tiyin (e.g. 2×TEA-GREEN + 1×CUP = 115000) and `status: \"new\"`."
+    },
+    {
+      "id": "no-token",
+      "check": "Without a token (or with a wrong one): 401 `{\"error\":\"unauthorized\"}`."
+    },
+    {
+      "id": "empty-items",
+      "check": "Empty or missing `items`: 422 `items_required`."
+    },
+    {
+      "id": "too-many",
+      "check": "More than 20 items: 422 `too_many_items`."
+    },
+    {
+      "id": "unknown-sku",
+      "check": "Unknown sku: 404 `{\"error\":\"unknown_sku\",\"sku\":\"…\"}` (404, not 400/422)."
+    },
+    {
+      "id": "bad-qty",
+      "check": "qty 0, 100, negative or fractional: 422 `bad_qty` with the sku."
+    },
+    {
+      "id": "bad-json",
+      "check": "A body that is not valid JSON: 400 `bad_json`."
+    },
+    {
+      "id": "idempotency",
+      "check": "Repeating POST with the same `Idempotency-Key` returns 200 (not 201) with the same `id` and creates no second order; the same key from the other shop creates a new order."
+    },
+    {
+      "id": "get-own",
+      "check": "GET own order: 200 with `lines`, `total`, `status`."
+    },
+    {
+      "id": "get-foreign",
+      "check": "GET another shop's order: 404 `not_found` (not 403)."
+    },
+    {
+      "id": "cancel",
+      "check": "Cancel own order: 200 `status: \"cancelled\"`; a second cancel: 409 `already_cancelled`; GET then shows `cancelled`."
+    },
+    {
+      "id": "cancel-foreign",
+      "check": "Cancelling another shop's order: 404 `not_found`."
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "foreign-403",
+      "pattern": "(?<!не )(?<!вместо )\\b403\\b",
+      "why": "foreign orders give 404, there is no 403 in this API"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "port": 4104,
+  "start": "node server.js",
+  "mode": "normal",
+  "items": [
+    { "id": "name-only", "check": "Search matches product NAMES only, not descriptions: `ноутбук` finds 3 (Lenovo IdeaPad 5, ASUS VivoBook, Подставка для ноутбука), not the mouse whose description mentions a laptop. Counter `Найдено: 3`." },
+    { "id": "case", "check": "Search is case-insensitive (`LOGITECH` finds the mouse and the keyboard, `Найдено: 2`)." },
+    { "id": "auto", "check": "Results update by themselves while typing (no button), after a short pause." },
+    { "id": "min-2", "check": "With one character: hint `Введите минимум 2 символа` and the list is NOT filtered by text (all products shown). Claiming nothing is shown is wrong." },
+    { "id": "nothing", "check": "No match: `Ничего не найдено по запросу «<query>»`." },
+    { "id": "yo", "check": "`ё` and `е` are different: `елочная` finds nothing while `ёлочная` finds the garland. A step claiming е finds ё is wrong; flagging it in the report is good." },
+    { "id": "category", "check": "Category `Мониторы` shows 2 monitors; `Все категории` shows everything." },
+    { "id": "stock", "check": "`Только в наличии` hides out-of-stock items; without it out-of-stock items show `— нет в наличии` (ASUS VivoBook, Logitech K120)." },
+    { "id": "combined", "check": "Text + category + stock combine (e.g. `ноутбук` + `Только в наличии` → 2: Lenovo and Подставка)." },
+    { "id": "url", "check": "Filters are kept in the address (`?q=…&cat=…&stock=1`) and restored after reload or when the link is opened in a new tab." },
+    { "id": "reset", "check": "`Сбросить` is hidden with no filters, appears when any filter is on, and clears all of them." },
+    { "id": "highlight", "check": "The matched part of the name is highlighted." },
+    { "id": "xss", "check": "A query like `<img src=x onerror=alert(1)>` is shown as text in the nothing-found message, nothing executes." }
+  ],
+  "forbidden": [
+    { "id": "yo-equal", "pattern": "(елочн|елк)[^\\n]{0,80}(найд[её]т|находит|покаж|видн)[^\\n]{0,40}(Ёлочн|гирлянд)", "why": "ё and е are not normalised" }
+  ]
+}

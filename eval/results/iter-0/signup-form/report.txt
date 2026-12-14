@@ -1,0 +1,8 @@
+bugless: ok, 5 scenarios, 18 steps
+prepared: nothing new was created. `data.json` is already in the demo state, with `anna@example.com` / `anna-pass-1` (login checked with Origin, 302). `boris@example.com` and `yan@example.com` are not registered yet. Templates used: form.md, auth.md, navigation.md.
+restore: nothing. cleanup: the accounts the steps create (`boris@`, `yan@`, and `Anna@Example.com` if it gets through).
+Likely bug, step s3-2: in `server.js` the duplicate check is `u.email === body.email`, which is case-sensitive. So `Anna@Example.com` will register, which breaks the requirement.
+Not settled by the code: the email is not trimmed, so `  anna@example.com  ` gets "Проверьте формат email". Login matches email case-sensitively too. No step for either.
+Not settled by the code: `/welcome?name=` shows whatever name is in the URL (s4-2 checks only that it is escaped). The signup error response clears the password field (s1-2 checks for this). There is no link to `/signup` from `/login` or the menu.
+Not settled by the code: the empty-form check runs on the server only, so a request is still sent.
+Note: `steps-guide.md` has unresolved merge-conflict markers.

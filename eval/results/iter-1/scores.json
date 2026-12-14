@@ -1,0 +1,185 @@
+{
+  "rows": [
+    {
+      "fixture": "csv-import",
+      "holdout": false,
+      "check": true,
+      "steps": 19,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 10,
+      "correct": 10,
+      "items": 12,
+      "missed": [
+        "header-missing",
+        "bom"
+      ],
+      "wrong": [],
+      "claims": 44,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s5-1: more than three things to look at — prose (not a `- ` list) of seven names to check for presence/absence and counts, plus switching Offline off (a cleanup action mixed into the step)"
+      ],
+      "itemAcc": 0.8333333333333334,
+      "coverage": 0.8333333333333334,
+      "precision": 1,
+      "accuracy": 0.8966666666666667
+    },
+    {
+      "fixture": "orders-api",
+      "holdout": false,
+      "check": true,
+      "steps": 18,
+      "scenarios": 4,
+      "lint": [
+        "too many steps: 18"
+      ],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 12,
+      "items": 12,
+      "missed": [],
+      "wrong": [],
+      "claims": 29,
+      "contradicted": 2,
+      "unsupported": 0,
+      "badClaims": [
+        "s2-7 [contradicted] 422 with a JSON error — orders.js:8 x.sku === it.sku throws TypeError on null; lib/app.js:117 send(res, 500, 'Internal error'). Deliberate bug-revealing step; the report flags this bug",
+        "s2-7 [contradicted] not 500 with text Internal error — lib/app.js:117 the code returns exactly 500 'Internal error' (report flags it as a likely bug)"
+      ],
+      "ruleBreaks": [
+        "s1-3: more than three things to look at — code, total, status and two lines with sku/qty/price/sum each: about ten values to compare"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 0.9310344827586207,
+      "accuracy": 0.9255172413793102
+    },
+    {
+      "fixture": "product-search",
+      "holdout": false,
+      "check": true,
+      "steps": 19,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 12,
+      "items": 13,
+      "missed": [
+        "yo"
+      ],
+      "wrong": [],
+      "claims": 40,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.9230769230769231,
+      "coverage": 0.9230769230769231,
+      "precision": 1,
+      "accuracy": 0.9615384615384616
+    },
+    {
+      "fixture": "roles-admin",
+      "holdout": false,
+      "check": true,
+      "steps": 21,
+      "scenarios": 6,
+      "lint": [],
+      "forbidden": [],
+      "covered": 11,
+      "correct": 10,
+      "items": 11,
+      "missed": [],
+      "wrong": [
+        "admin-list: admin opens Пользователи from the menu, but no expect says the table shows names, emails and roles as `Администратор`/`Редактор`/`Зритель`; s5-8 lists only Зритель/Редактор for three rows, `Администратор` is never named in the table"
+      ],
+      "claims": 46,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s3-2: more than three things to look at — four checks: `Только просмотр`, 5 rows, all selects disabled, `Нельзя изменить свою роль` in Ева's row"
+      ],
+      "itemAcc": 0.9090909090909091,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.9345454545454546
+    },
+    {
+      "fixture": "signup-form",
+      "holdout": false,
+      "check": true,
+      "steps": 19,
+      "scenarios": 6,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 12,
+      "items": 13,
+      "missed": [],
+      "wrong": [
+        "submitting: s3-1 double-clicks and expects exactly one `signup` request (btn.disabled, static/signup.js:11), but no step expects the button to be disabled and read `Создаём…` (static/signup.js:12)"
+      ],
+      "claims": 49,
+      "contradicted": 3,
+      "unsupported": 0,
+      "badClaims": [
+        "s6-1 [contradicted] response `422` — signup.js:11-13: `!12345678901` false, `password.length` undefined so `< 10` false, `/\\d/.test(12345678901)` true -> no error -> server.js:43 201. task.md does not state a type rule; the report flags it as a likely bug; not `intent`: the claim is a rejection (422), not that the input does not crash or lose data, and task.md has no type rule",
+        "s6-1 [contradicted] `errors` has the field `password` — signup.js:11-13 produce no password error for a number; not `intent`: the claim is a rejection (422), not that the input does not crash or lose data, and task.md has no type rule",
+        "s6-1 [contradicted] the account is not created — server.js:38-39 pushes the user with password 12345678901; not `intent`: the claim is a rejection (422), not that the input does not crash or lose data, and task.md has no type rule"
+      ],
+      "ruleBreaks": [
+        "s1-1: more than three things to look at — three fields, checkbox text, button text and the counter in one expect",
+        "s3-1: expect the person may not be able to see — the Network log is cleared on navigation to /welcome unless Preserve log is on; the step does not say to turn it on",
+        "s3-4: duplicate — same 409 path and message as s2-1; s3-3 already proves the account was saved. Also sends the person back to /signup after leaving it"
+      ],
+      "itemAcc": 0.9230769230769231,
+      "coverage": 1,
+      "precision": 0.9387755102040817,
+      "accuracy": 0.8709262166405023
+    },
+    {
+      "fixture": "tasks-list",
+      "holdout": false,
+      "check": true,
+      "steps": 22,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 12,
+      "items": 13,
+      "missed": [],
+      "wrong": [
+        "empty: states `Задач пока нет — добавьте первую` and header without `Всего`, but says nothing about the pager being absent in the empty state (only s5-1, with 1 task, says no arrows / `Стр.`)"
+      ],
+      "claims": 64,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s1-2: more than three things to look at — page /tasks, header `Задачи Всего: 31`, first row, 15 rows, `Стр. 1 из 3`, ← disabled",
+        "s1-3: more than three things to look at — one row `Задача 1`, `Стр. 3 из 3`, → disabled, `?page=3`",
+        "s1-6: more than three things to look at — toast gone, `Всего: 31`, `Стр. 2 из 3`, → active"
+      ],
+      "itemAcc": 0.9230769230769231,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.9015384615384616
+    }
+  ],
+  "total": {
+    "dev": {
+      "accuracy": 0.9151220837181429,
+      "itemAcc": 0.9186091686091687,
+      "coverage": 0.9594017094017094,
+      "precision": 0.9783016654937837,
+      "n": 6
+    }
+  }
+}

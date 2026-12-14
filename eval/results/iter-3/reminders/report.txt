@@ -1,0 +1,17 @@
+bugless: ok, 5 scenarios, 20 steps
+Templates: form.md, list.md, dates.md (+ navigation.md for the new menu item). Run folder created; the project has no other .bugless/ files (project-template not copied).
+Prepared: `node seed.js`, then 5 reminders for malika@example.com added through POST /api/reminders (14.12 23:30, 15.12 01:30 and 10:00, 16.12 01:30, 21.12 09:00 Tashkent time). Sign-in checked with POST /login and Origin http://localhost:4108: 302 to /. Also a 120-character test string in prepared. Inventory: inventory.md.
+Restore: set Malika's time zone back to Tashkent (step s3-4 already does this). Cleanup: test reminders, removed with `node seed.js`.
+Time-dependent: the steps fit 14.12.2026 until 22:00 Tashkent time. After that s3-3/s3-4 stop working, and after 23:30 the "today" data no longer fits.
+Likely bugs: none found. The code matches the intent: UTC storage, display in the user's zone, the past and one-year checks.
+Not handled in code (no steps):
+- the Добавить button is never disabled, so a double click creates two reminders (static/reminders.js:33-41);
+- no catch on any fetch: with the network down or a 500, no message appears (static/reminders.js:23,35-36,44,47);
+- a 401 when the session expires sends {error} to render(), which throws a TypeError on items.length (static/reminders.js:8-9,47);
+- title length is limited only by maxlength=100 in the browser, not on the server (server.js:23,50);
+- no overflow-wrap in static/style.css, so 100 characters without spaces will run past the edge.
+Not settled:
+- reminders whose time has passed are not hidden: today's stay under «Сегодня», yesterday's go to «Позже» with a date (time.js:23);
+- the limit is 365×24 h from the current moment, not a calendar year: 14.12.2027 at a time later than "now" is rejected, and leap years are not counted (server.js:5,57). s2-6/s2-7 avoid this boundary;
+- groups are worked out on load, so a page left open past midnight does not regroup until it is reloaded.
+Not covered: hiding other users' reminders (the seed has only one user; GET/DELETE filter by userId, server.js:36,64).

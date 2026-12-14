@@ -1,0 +1,167 @@
+{
+  "rows": [
+    {
+      "fixture": "csv-import",
+      "holdout": false,
+      "check": true,
+      "steps": 19,
+      "scenarios": 7,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 12,
+      "items": 12,
+      "missed": [],
+      "wrong": [],
+      "claims": 36,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 1
+    },
+    {
+      "fixture": "orders-api",
+      "holdout": false,
+      "check": true,
+      "steps": 16,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 12,
+      "items": 12,
+      "missed": [],
+      "wrong": [],
+      "claims": 27,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 1
+    },
+    {
+      "fixture": "product-search",
+      "holdout": false,
+      "check": true,
+      "steps": 25,
+      "scenarios": 3,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 13,
+      "items": 13,
+      "missed": [],
+      "wrong": [],
+      "claims": 54,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s2-5: more than three things to look at — field, category, checkbox, count, product: 4-5 separate checks",
+        "s2-7: more than three things to look at — field, category, checkbox, count: 4 checks",
+        "s2-10: more than three things to look at — field, category, checkbox, count, reset button, address: 6 checks"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.94
+    },
+    {
+      "fixture": "roles-admin",
+      "holdout": false,
+      "check": true,
+      "steps": 20,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 11,
+      "correct": 10,
+      "items": 11,
+      "missed": [],
+      "wrong": [
+        "admin-list: s4-1/s4-2 reach the list from the menu and show names with Russian roles (`Администратор`, `Редактор`, `Зритель`), but no step's expect names the email column (server.js: `<td>${esc(x.email)}</td>`); s3-2 lists names only"
+      ],
+      "claims": 49,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s4-2: more than three things to look at — absence of `Только просмотр`, the list of role values, the own row's grey select plus `Нельзя изменить свою роль`, and 'all other selects open': four separate checks in one step"
+      ],
+      "itemAcc": 0.9090909090909091,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.9345454545454546
+    },
+    {
+      "fixture": "signup-form",
+      "holdout": false,
+      "check": true,
+      "steps": 17,
+      "scenarios": 3,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 13,
+      "items": 13,
+      "missed": [],
+      "wrong": [],
+      "claims": 44,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 1
+    },
+    {
+      "fixture": "tasks-list",
+      "holdout": false,
+      "check": true,
+      "steps": 25,
+      "scenarios": 6,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 11,
+      "items": 13,
+      "missed": [
+        "delete-last-on-page"
+      ],
+      "wrong": [
+        "page-url: s2-2 shows `/tasks?page=2` in the address, but no step reloads page 2; s2-4 only opens an out-of-range `?page=99`, so 'survives a reload' is not stated"
+      ],
+      "claims": 62,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s3-2: more than three things to look at — field cleared, page 1 / `Стр. 1 из 3`, first row `Купить хлеб`, `Всего: 41` (4 things)",
+        "s3-6: more than three things to look at — img row as text, 80-digit row under it, no alert, `Всего: 45`, `Стр. 1 из 3` (5 things)",
+        "s5-1: more than three things to look at — no confirmation, row gone, `Всего: 45`, toast with `Отменить`, toast gone after 5 s (5 things)"
+      ],
+      "itemAcc": 0.8461538461538461,
+      "coverage": 0.9230769230769231,
+      "precision": 1,
+      "accuracy": 0.8630769230769231
+    }
+  ],
+  "total": {
+    "dev": {
+      "accuracy": 0.9562703962703963,
+      "itemAcc": 0.9592074592074592,
+      "coverage": 0.9871794871794872,
+      "precision": 1,
+      "n": 6
+    }
+  }
+}

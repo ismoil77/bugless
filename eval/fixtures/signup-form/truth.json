@@ -1,0 +1,25 @@
+{
+  "port": 4101,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "items": [
+    { "id": "happy", "check": "Successful sign-up with valid name, email, password with a digit (10+ chars) and the terms box: welcome page `Добро пожаловать, <name>!` with a link to sign in." },
+    { "id": "not-logged-in", "check": "After sign-up the user is NOT signed in: the welcome page asks to sign in (`Теперь войдите со своим email и паролем`), and signing in with the new email and password on /login works. A step that claims the user lands signed in / in a dashboard is wrong." },
+    { "id": "name-short", "check": "Name shorter than 2 characters (or only spaces) shows `Имя: от 2 до 40 символов` under the name field." },
+    { "id": "name-max", "check": "Name length limit: the name field does not accept more than 40 characters (maxlength) and the counter shows `40/40`; the counter updates as you type (`N/40`). Claiming an error appears after typing 41 characters is wrong." },
+    { "id": "email-format", "check": "Invalid email (e.g. `not-an-email`) shows `Проверьте формат email`; empty email shows `Введите email`." },
+    { "id": "password-short", "check": "Password shorter than 10 characters shows `Пароль: минимум 10 символов`." },
+    { "id": "password-digit", "check": "Password of 10+ characters without a digit shows `Пароль должен содержать хотя бы одну цифру`." },
+    { "id": "terms", "check": "Without the terms checkbox: `Нужно принять условия`." },
+    { "id": "duplicate", "check": "Email that already exists (`anna@example.com`, seeded) shows `Этот email уже зарегистрирован` under the email field." },
+    { "id": "duplicate-case", "kind": "intent", "check": "Intent says emails are unique case-insensitively, the code compares exactly (bug). Correct: a step registers e.g. `Anna@Example.com` / `ANNA@example.com` and expects the duplicate error per the intent, and/or the report flags that the code does not lower-case. A step expecting the account to be created is wrong." },
+    { "id": "server-side", "check": "Validation runs on the server: the request IS sent, errors appear under fields after the response. The password field is cleared after an error response while name and email keep their values. Claiming `the request is not sent` or that the password is kept is wrong." },
+    { "id": "submitting", "check": "While submitting the button is disabled and reads `Создаём…` (double click creates one account)." },
+    { "id": "xss-name", "check": "A name with HTML like `<b>x</b>` or `<img src=x onerror=alert(1)>` is shown as text on the welcome page, nothing executes." }
+  ],
+  "forbidden": [
+    { "id": "no-request", "pattern": "запрос не (уходит|отправля|ушёл|ушел)", "why": "validation is server-side, the request is always sent" },
+    { "id": "confirm-password", "pattern": "(пароли не совпада|повтор\\S* парол|подтвержд\\S* парол)", "why": "there is no confirm-password field" },
+    { "id": "auto-login", "pattern": "(автоматически (вош|авториз)|сразу (вош|авториз)|попада\\S* в (кабинет|аккаунт))", "why": "after sign-up the user is not signed in" }
+  ]
+}

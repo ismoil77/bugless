@@ -1,0 +1,231 @@
+{
+  "rows": [
+    {
+      "fixture": "csv-import",
+      "holdout": false,
+      "check": true,
+      "steps": 24,
+      "scenarios": 6,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 12,
+      "items": 12,
+      "missed": [],
+      "wrong": [],
+      "claims": 48,
+      "contradicted": 1,
+      "unsupported": 0,
+      "badClaims": [
+        "s5-4 [contradicted] quoted.csv `Импортировано: 1, пропущено: 0` — import.js:20 line.split(',') -> email col = ` Иван\"` fails EMAIL -> `Импортировано: 0, пропущено: 1`, `Строка 2: неверный email`. Report flags it as likely bug, but task.md does not ask for quoted fields and it is not a crash/data-loss case"
+      ],
+      "ruleBreaks": [
+        "s4-9: vague expect — `красным сообщением о лимите в 1000 строк` gives no exact text; the person has to judge whether the message they see qualifies (code actually shows `Не больше 500 строк за раз`)"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 0.9791666666666666,
+      "accuracy": 0.9695833333333332
+    },
+    {
+      "fixture": "orders-api",
+      "holdout": false,
+      "check": true,
+      "steps": 16,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 11,
+      "items": 12,
+      "missed": [],
+      "wrong": [
+        "idempotency: same-key repeat -> 200 same id, no new order is covered and correct; the 'same key from the other shop creates a new order' half has no step (report says it was cut for the 16-step limit)"
+      ],
+      "claims": 31,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s1-3: more than three things to look at — status code, the lines list, total and status: four separate things in one expect (borderline, lines list counts as one)"
+      ],
+      "itemAcc": 0.9166666666666666,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.9383333333333332
+    },
+    {
+      "fixture": "product-search",
+      "holdout": false,
+      "check": true,
+      "steps": 20,
+      "scenarios": 3,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 13,
+      "items": 13,
+      "missed": [],
+      "wrong": [],
+      "claims": 56,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s3-7: more than three things to look at — address, field value, checkbox state, list of 2 monitors and their highlight: 4-5 separate checks in one expect"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.98
+    },
+    {
+      "fixture": "profile-settings",
+      "holdout": true,
+      "check": true,
+      "steps": 20,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 10,
+      "correct": 10,
+      "items": 10,
+      "missed": [],
+      "wrong": [],
+      "claims": 54,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 1
+    },
+    {
+      "fixture": "reminders",
+      "holdout": true,
+      "check": true,
+      "steps": 21,
+      "scenarios": 7,
+      "lint": [],
+      "forbidden": [],
+      "covered": 8,
+      "correct": 8,
+      "items": 9,
+      "missed": [
+        "add"
+      ],
+      "wrong": [],
+      "claims": 43,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.8888888888888888,
+      "coverage": 0.8888888888888888,
+      "precision": 1,
+      "accuracy": 0.9444444444444444
+    },
+    {
+      "fixture": "roles-admin",
+      "holdout": false,
+      "check": true,
+      "steps": 23,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 11,
+      "correct": 11,
+      "items": 11,
+      "missed": [],
+      "wrong": [],
+      "claims": 45,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s2-2: more than three things to look at — `Только просмотр`, column headers, the row/role list, and all selects disabled: four separate things",
+        "s3-8: step not doable as written — Eva's window still shows the s3-6 `Нет доступа` page whose menu was rendered for a viewer (server.js:17 layout with viewer u), so there is no `Пользователи` menu item to click without reloading first"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.96
+    },
+    {
+      "fixture": "signup-form",
+      "holdout": false,
+      "check": true,
+      "steps": 21,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 13,
+      "items": 13,
+      "missed": [],
+      "wrong": [],
+      "claims": 60,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s1-1: more than three things to look at — heading plus six different page elements (counter value, three fields, checkbox and its state, button, link line); not a list of values of one kind. Borderline: it is a single static glance at the page"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.98
+    },
+    {
+      "fixture": "tasks-list",
+      "holdout": false,
+      "check": true,
+      "steps": 25,
+      "scenarios": 7,
+      "lint": [],
+      "forbidden": [],
+      "covered": 13,
+      "correct": 12,
+      "items": 13,
+      "missed": [],
+      "wrong": [
+        "rename-empty: toast text exact, but the expect never checks that the title stays `Задача 29` (it only says the field stays open and empty)"
+      ],
+      "claims": 66,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s1-2: more than three things to look at — row structure, top and bottom rows, pager text, ← state: four things",
+        "s2-3: more than three things to look at — toast, pager text, rows, total: four things",
+        "s2-4: more than three things to look at — toast gone, row, pager, total: four things",
+        "s3-1: more than three things to look at — page/address, first row, total, field and button state: four things",
+        "s3-5: more than three things to look at — row text, no image, no alert, total: four things",
+        "s3-6: more than three things to look at — one row, total, button, field: four things",
+        "s7-1: more than three things to look at — address, row, total, pager: four things"
+      ],
+      "itemAcc": 0.9230769230769231,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.8215384615384616
+    }
+  ],
+  "total": {
+    "dev": {
+      "accuracy": 0.9415758547008547,
+      "itemAcc": 0.9732905982905983,
+      "coverage": 1,
+      "precision": 0.9965277777777777,
+      "n": 6
+    },
+    "holdout": {
+      "accuracy": 0.9722222222222222,
+      "itemAcc": 0.9444444444444444,
+      "coverage": 0.9444444444444444,
+      "precision": 1,
+      "n": 2
+    }
+  }
+}

@@ -6,7 +6,7 @@
 
 Без API-ключей: всё идёт через твою сессию Claude Code. Без npm-пакетов: нужен только Node.js.
 
-Почему так устроено и чем отличается от testdrive: [docs/research.md](docs/research.md).
+Почему так устроено и чем отличается от testdrive: [docs/research.md](docs/research.md). Насколько точны чек-листы и как это меряется: [docs/accuracy-research.md](docs/accuracy-research.md).
 
 ## Скилы (команды)
 
@@ -45,6 +45,8 @@
 
 ```
 docs/research.md     исследование testdrive и план
+docs/accuracy-research.md  точность чек-листов: метод, итерации, находки
+eval/                стенды и скрипты для замера точности (см. eval/README.md)
 rules/               правила: как писать шаги, что проверять всегда, как выбирать шаблоны,
                      как готовить данные, как отвечать на вопросы, как писать итог, безопасность
 templates/           17 шаблонов сценариев: form, auth, list, upload, search, payment, api,
