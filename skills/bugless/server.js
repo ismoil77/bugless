@@ -311,7 +311,7 @@ setInterval(() => {
   for (const [k, v] of presence) if (now - v.at > 30000) (presence.delete(k), (gone = true));
   if (gone) emitPresence();
   if (!streams.size) return;
-  const sig = JSON.stringify(listAsks().map((a) => [a.id, !!a.answer]));
+  const sig = JSON.stringify(listAsks().map((a) => [a.id, !!a.answer, a.progress && a.progress.note]));
   if (sig !== lastAsks) (lastAsks = sig, emit('asks', {}));
   const st = JSON.stringify(statusInfo());
   if (st !== lastStatus) (lastStatus = st, emit('status', statusInfo()));
@@ -351,6 +351,13 @@ function claudeState() {
 const statusInfo = () => ({ claude: claudeState(), shared: sharing() });
 
 let answering = false;
+const ANSWER_LIMIT = 3 * 60000;
+// What Claude is doing right now, for the page: "reads app/app.js". asks/<id>.progress.json, gone once answered.
+function toolNote(t) {
+  const i = t.input || {};
+  const what = i.file_path ? path.relative(projectRoot, i.file_path) || i.file_path : i.pattern || i.path || '';
+  return `${t.name}${what ? ' ' + what : ''}`;
+}
 function answerNext() {
   if (!autoClaude || answering || finished) return;
   const next = listAsks().find((a) => !a.seen && !a.answer);
@@ -358,6 +365,12 @@ function answerNext() {
   answering = true;
   const base = path.join(asksDir, next.id);
   fs.writeFileSync(base + '.seen', '');
+  const started = Date.now();
+  const progress = (note) => {
+    try { fs.writeFileSync(base + '.progress.json', JSON.stringify({ started, note })); } catch {}
+    emit('asks', {});
+  };
+  progress('starting');
   const results = next.from ? reviewFile(next.from) : path.join(runDir, 'results.json');
   const fix = next.kind === 'fix' && !next.from; // only the owner's own questions may change code
   const prompt = [
@@ -373,24 +386,63 @@ function answerNext() {
       : 'Do not change any files' + (next.kind === 'fix' ? ': say what to change and that the developer will decide.' : '.'),
   ].join('\n');
   const tools = fix ? 'Read,Grep,Glob,Edit,Write' : 'Read,Grep,Glob';
-  let out = '', err = '';
-  const child = spawn(autoClaude, ['-p', '--output-format', 'text', '--allowedTools', tools], { cwd: projectRoot, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(autoClaude) });
-  const timer = setTimeout(() => child.kill(), 10 * 60000);
-  child.stdout.on('data', (d) => (out += d));
-  child.stderr.on('data', (d) => (err += d));
-  child.on('error', (e) => (err += e.message));
-  child.on('close', (code) => {
+  // stream-json: progress as it goes. No MCP servers (a slow or broken one must not hold the answer), only the tools it needs.
+  // It runs in the background with nobody to ask: it may read the run and the plugin's rules (outside the project), and anything
+  // else it would have to ask about is refused at once (dontAsk), with hooks off: a hook that waits for a phone approval
+  // (remote-approve and the like) would hold the answer for hours.
+  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--strict-mcp-config', '--no-session-persistence',
+    '--permission-mode', 'dontAsk', '--settings', JSON.stringify({ disableAllHooks: true }),
+    '--add-dir', runDir, path.join(__dirname, '..', '..'), '--tools', tools, '--allowedTools', tools];
+  let buf = '', err = '', text = '', result = null, done = false;
+  const finish = (fallback) => {
+    if (done) return;
+    done = true;
     clearTimeout(timer);
-    const text = out.trim() || `Claude did not answer (exit ${code}): ${err.trim().split('\n').slice(-3).join(' ') || 'no output'}`;
-    fs.writeFileSync(base + '.answer.md', text + '\n');
-    console.log(`bugless: answered ${base}.json`);
+    const answer = (result || text).trim() || fallback;
+    fs.writeFileSync(base + '.answer.md', answer + '\n');
+    fs.rmSync(base + '.progress.json', { force: true });
+    console.log(`bugless: answered ${base}.json in ${Math.round((Date.now() - started) / 1000)} s`);
     answering = false;
     emit('asks', {});
-    answerNext();
+    setImmediate(answerNext);
+  };
+  const lastErr = () => err.trim().split('\n').filter(Boolean).slice(-3).join(' ').slice(0, 400);
+  let child;
+  try {
+    child = spawn(autoClaude, args, { cwd: projectRoot, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(autoClaude) });
+  } catch (e) {
+    return finish(`⚠ Claude не запустился: ${e.message}`);
+  }
+  const timer = setTimeout(() => {
+    child.kill();
+    finish(`⚠ Claude не ответил за ${ANSWER_LIMIT / 60000} минут. Проверьте в терминале: echo test | claude -p`);
+  }, ANSWER_LIMIT);
+  child.stdout.on('data', (d) => {
+    buf += d;
+    let nl;
+    while ((nl = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, nl);
+      buf = buf.slice(nl + 1);
+      let m;
+      try { m = JSON.parse(line); } catch { continue; }
+      if (m.type === 'assistant') {
+        for (const c of m.message?.content || []) {
+          if (c.type === 'tool_use') progress(toolNote(c));
+          if (c.type === 'text' && c.text.trim()) text = c.text;
+        }
+      }
+      if (typeof m.result === 'string') result = m.is_error ? `⚠ Claude: ${m.result}` : m.result;
+    }
   });
+  child.stderr.on('data', (d) => (err = (err + d).slice(-4000)));
+  child.on('error', (e) => finish(`⚠ Claude не запустился (${autoClaude}): ${e.message}`));
+  child.on('close', (code) => finish(`⚠ Claude не ответил (код ${code}): ${lastErr() || 'пустой ответ'}`));
+  child.stdin.on('error', () => {});
   child.stdin.end(prompt);
   console.log(`bugless: asking claude: ${base}.json`);
 }
+// A question this server was answering when it stopped: ask again.
+if (autoClaude) for (const a of listAsks()) if (a.seen && !a.answer && a.progress) (fs.rmSync(path.join(asksDir, a.id + '.seen'), { force: true }), fs.rmSync(path.join(asksDir, a.id + '.progress.json'), { force: true }));
 if (autoClaude) setInterval(answerNext, 1500).unref();
 
 function standFiles(req, res, name) {
@@ -670,7 +722,9 @@ function listAsks() {
       const q = JSON.parse(fs.readFileSync(path.join(asksDir, n), 'utf8'));
       const base = path.join(asksDir, n.replace(/\.json$/, ''));
       const answer = fs.existsSync(base + '.answer.md') ? fs.readFileSync(base + '.answer.md', 'utf8') : null;
-      return [{ id: n.replace(/\.json$/, ''), step: q.step, kind: q.kind, text: q.text, from: q.from, at: q.at, seen: fs.existsSync(base + '.seen'), answer }];
+      let progress = null;
+      try { if (!answer) progress = JSON.parse(fs.readFileSync(base + '.progress.json', 'utf8')); } catch {}
+      return [{ id: n.replace(/\.json$/, ''), step: q.step, kind: q.kind, text: q.text, from: q.from, at: q.at, seen: fs.existsSync(base + '.seen'), answer, progress }];
     } catch {
       return [];
     }

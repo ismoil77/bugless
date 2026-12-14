@@ -65,6 +65,10 @@ svg.i { width: 1rem; height: 1rem; flex-shrink: 0; fill: none; stroke: currentCo
 .brand-logo .dot { fill: var(--accent); }
 .topbar .run { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: .8125rem; }
 .topbar .spacer { flex: 1; }
+/* Note and One step are icons (with a tooltip and a key): the run name and the shared buttons need the room. */
+#general-btn, #focus { width: 2.25rem; padding: 0 !important; justify-content: center; flex: none; }
+#general-btn span, #focus span { display: none; }
+.topbar .top-btn, .topbar #finish { flex: none; }
 .top-progress { display: flex; align-items: center; gap: .625rem; margin-right: .5rem; color: var(--muted-foreground); font-size: .75rem; font-weight: 500; }
 .strip { display: flex; gap: 2px; width: 10rem; }
 .cell { flex: 1; height: .375rem; min-width: 2px; background: var(--muted); }
@@ -315,6 +319,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .claude-state.session .dot, .claude-state.auto .dot { background: var(--success); }
 .claude-state.busy .dot { background: var(--warning); }
 .claude-state.off .dot { background: var(--danger, #e5484d); }
+.bubble.failed { background: rgb(229 72 77 / .08); border-color: rgb(229 72 77 / .4); }
 .bubble .from { display: block; font-size: .6875rem; font-weight: 600; opacity: .7; margin-bottom: .125rem; }
 .share-sec { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem; margin-bottom: .75rem; }
 .share-sec h3 { margin: 0 0 .25rem; font-size: .9375rem; display: flex; align-items: center; gap: .5rem; color: var(--heading); }
@@ -611,7 +616,7 @@ const STRINGS = {
     invite: '+ Позвать', online: 'на странице', renameTitle: 'Ваше имя', renameText: 'Так вас увидят другие проверяющие.', renameOk: 'Сохранить',
     claudeState: { session: 'Claude на связи: ответ появится здесь.', auto: 'Claude отвечает сам (claude -p на компьютере разработчика).', busy: 'Claude отвечает на другой вопрос, ваш следующий.',
       offOwner: 'Claude не подключён: вопрос сохранится, но ответа не будет, пока вы не запустите в Claude Code /bugless resume (или demo с --claude).', offGuest: 'Claude сейчас не подключён: вопрос сохранится, ответ появится здесь, когда разработчик его подключит.' },
-    askWaitOff: 'Ждёт, когда подключится Claude',
+    askWaitOff: 'Ждёт, когда подключится Claude', askQueued: 'В очереди: Claude отвечает на предыдущий вопрос', askThinking: (s) => `Claude думает ${s} с`,
     keys: [['j k', 'шаг'], ['f', 'один шаг'], ['g', 'общие замечания'], ['1 2 3', 'статус'], ['s', 'пропустить'], ['c', 'комментарий'], ['o', 'открыть ссылку'], ['Esc', 'выйти из поля'], ['Ctrl+Enter', 'следующий шаг']],
   },
   en: {
@@ -660,7 +665,7 @@ const STRINGS = {
     invite: '+ Invite', online: 'on the page', renameTitle: 'Your name', renameText: 'Other reviewers see you by it.', renameOk: 'Save',
     claudeState: { session: 'Claude is here: the answer appears below.', auto: 'Claude answers by itself (claude -p on the developer\'s computer).', busy: 'Claude is answering another question; yours is next.',
       offOwner: 'Claude is not connected: the question is kept, but nobody answers until you run /bugless resume in Claude Code (or the demo with --claude).', offGuest: 'Claude is not connected right now: the question is kept and the answer appears here once the developer connects it.' },
-    askWaitOff: 'Waiting for Claude to connect',
+    askWaitOff: 'Waiting for Claude to connect', askQueued: 'Queued: Claude is answering the previous question', askThinking: (s) => `Claude is thinking ${s} s`,
     keys: [['j k', 'step'], ['f', 'one step'], ['g', 'general notes'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
   },
 };
@@ -953,6 +958,7 @@ function setFocus(on, scroll = true) {
   document.body.classList.toggle('focus', on);
   localStorage.setItem('bugless:focus', on ? '1' : '');
   $('focus-text').textContent = on ? T.focusOff : T.focus;
+  $('focus').title = (on ? T.focusOff : T.focus) + ' (f)';
   if (scroll && activeId) els[activeId].root.scrollIntoView({ block: 'start' });
 }
 
@@ -1132,6 +1138,20 @@ function promptFor(st, question) {
   ].filter((x) => x !== null).join('\n');
 }
 
+// A question without an answer yet: who has it, for how long, and what Claude is doing (reads a file, searches).
+function waitBubble(a) {
+  if (claudeNow === 'off' && !a.progress) return el('div', { class: 'bubble wait' }, T.askWaitOff);
+  if (!a.progress) return el('div', { class: 'bubble wait' }, claudeNow === 'auto' && !a.seen ? T.askQueued : T.askWait);
+  const b = el('div', { class: 'bubble wait', 'data-started': String(a.progress.started), 'data-note': a.progress.note === 'starting' ? '' : a.progress.note });
+  tickWait(b);
+  return b;
+}
+function tickWait(b) {
+  const s = Math.max(0, Math.round((Date.now() - Number(b.dataset.started)) / 1000));
+  b.textContent = T.askThinking(s) + (b.dataset.note ? ' · ' + b.dataset.note : '');
+}
+setInterval(() => document.querySelectorAll('.bubble.wait[data-started]').forEach(tickWait), 1000);
+
 async function refreshAsks() {
   let list;
   clearTimeout(askPoll);
@@ -1147,7 +1167,7 @@ async function refreshAsks() {
     const items = byStep.get(stepId) || [];
     thread.replaceChildren(...items.flatMap((a) => [
       el('div', { class: 'bubble q' }, ...present(a.from ? el('span', { class: 'from' }, a.from) : null, a.text)),
-      a.answer ? el('div', { class: 'bubble a' }, ...md(a.answer.trim())) : el('div', { class: 'bubble wait' }, claudeNow === 'off' ? T.askWaitOff : T.askWait),
+      a.answer ? el('div', { class: 'bubble a' + (a.answer.startsWith('⚠') ? ' failed' : '') }, ...md(a.answer.trim())) : waitBubble(a),
     ]));
   }
   if (list.some((a) => !a.answer)) askPoll = setTimeout(refreshAsks, live ? 10000 : 2500); // the event stream says when an answer comes
@@ -1427,6 +1447,7 @@ const findStep = (id) => steps.scenarios.flatMap((s) => s.steps).find((s) => s.i
   $('focus').addEventListener('click', () => setFocus(!document.body.classList.contains('focus')));
   $('general-btn').addEventListener('click', goGeneral);
   $('general-btn-text').textContent = T.generalBtn;
+  $('general-btn').title = T.general + ' (g)';
   setFocus(localStorage.getItem('bugless:focus') === '1', false);
   $('review-back').addEventListener('click', () => $('review').close());
   $('review-ok').addEventListener('click', () => { $('review').close(); finishArmed = true; finish(); });

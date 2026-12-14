@@ -309,3 +309,38 @@ test('the page says whether Claude listens: a session waiting with --wait, or no
   await new Promise((r) => setTimeout(r, 600));
   assert.equal(JSON.parse((await req(s.port, '/status')).body).claude, 'session');
 });
+
+test('--claude: claude -p answers on the page, shows what it reads, and a failure becomes a visible answer', { skip: process.platform === 'win32' }, async (t) => {
+  const { root, dir } = makeRun();
+  const bin = path.join(root, 'bin');
+  fs.mkdirSync(bin);
+  // A stand-in for claude: one tool call, then the answer; a question with "boom" fails like a signed-out CLI.
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/usr/bin/env node
+let q = ''; process.stdin.on('data', (d) => (q += d)).on('end', () => {
+  if (q.includes('boom')) { console.error('Invalid API key · Please run /login'); process.exit(1); }
+  const say = (m) => console.log(JSON.stringify(m));
+  say({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: ${JSON.stringify(root)} + '/app.js' } }] } });
+  setTimeout(() => { say({ type: 'result', subtype: 'success', is_error: false, result: 'Потому что slice(1).' }); }, 300);
+});
+`);
+  fs.chmodSync(path.join(bin, 'claude'), 0o755);
+  const child = spawn(process.execPath, [SERVER, dir, '--no-open', '--claude'], { env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+  children.add(child);
+  t.after(() => child.kill());
+  let out = '';
+  await new Promise((resolve) => child.stdout.on('data', (d) => ((out += d), /bugless: http/.test(out) && resolve())));
+  const port = Number(out.match(/127\.0\.0\.1:(\d+)\//)[1]);
+  assert.equal(JSON.parse((await req(port, '/status')).body).claude, 'auto');
+  assert.equal((await put(port, '/asks/1-s1-1.json', { step: 's1-1', kind: 'why', text: 'почему?' })).status, 204);
+  assert.equal((await put(port, '/asks/2-s1-1.json', { step: 's1-1', kind: 'why', text: 'boom' })).status, 204);
+  let progressSeen = false, list;
+  for (let i = 0; i < 80; i++) {
+    list = JSON.parse((await req(port, '/asks')).body);
+    if (list[0].progress && list[0].progress.note === 'Read app.js') progressSeen = true;
+    if (list.every((a) => a.answer)) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.ok(progressSeen, 'the page saw what Claude reads');
+  assert.equal(list[0].answer.trim(), 'Потому что slice(1).');
+  assert.match(list[1].answer, /^⚠ Claude не ответил \(код 1\): Invalid API key/);
+});
