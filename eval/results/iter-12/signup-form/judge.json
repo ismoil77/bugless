@@ -1,0 +1,376 @@
+{
+  "items": {
+    "happy": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "heading `Добро пожаловать, Ян!` and link `Войти` (server.js:47)"
+    },
+    "not-logged-in": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "s2-1 expects `Теперь войдите со своим email и паролем.`; s2-2 signs in on /login and lands on `Здравствуйте, Ян`"
+    },
+    "name-short": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "` Ж ` trims to 1 char -> `Имя: от 2 до 40 символов` (signup.js:6-7); also s1-2 empty name"
+    },
+    "name-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "maxlength=40 truncates paste, counter `40/40`; counter updating shown in s1-3 (`3/40`); no claim of an error at 41 chars on the page"
+    },
+    "email-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "`boris@example` -> `Проверьте формат email`; empty -> `Введите email` in s1-2"
+    },
+    "password-short": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "`boris-pa1` (9) -> `Пароль: минимум 10 символов`"
+    },
+    "password-digit": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "`boris-pass` -> `Пароль должен содержать хотя бы одну цифру`"
+    },
+    "terms": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "`Нужно принять условия`"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "`Этот email уже зарегистрирован` under Email (server.js:42)"
+    },
+    "duplicate-case": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-9",
+      "note": "step expects the duplicate error per intent for `Anna@Example.com`; report flags server.js:37 exact compare (201 by curl)"
+    },
+    "server-side": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "errors under fields after submit, password cleared (s1-3, static/signup.js:27), name kept (s1-6); email kept only implied (s1-7 gets only the terms error without re-entering email); no claim that the request is not sent"
+    },
+    "submitting": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "button disabled and `Создаём…` on double click (static/signup.js:11-12), then one welcome page; 'one account' not stated outright"
+    },
+    "xss-name": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": "esc() in /welcome (server.js:47, lib/app.js:20)"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "Имя, Email, Пароль пустые",
+      "verdict": "supported",
+      "why": "server.js:16,18,20 inputs have no value"
+    },
+    {
+      "step": "s1-1",
+      "claim": "галочка `Принимаю условия сервиса` не отмечена",
+      "verdict": "supported",
+      "why": "server.js:22 checkbox without checked"
+    },
+    {
+      "step": "s1-1",
+      "claim": "счётчик `0/40`",
+      "verdict": "supported",
+      "why": "server.js:16 `<small id=\"name-count\">0/40</small>`"
+    },
+    {
+      "step": "s1-2",
+      "claim": "остаётесь на /signup",
+      "verdict": "supported",
+      "why": "422 -> no redirect, static/signup.js:22-26"
+    },
+    {
+      "step": "s1-2",
+      "claim": "красные подсказки",
+      "verdict": "supported",
+      "why": "style.css `.error{color:#c00}`"
+    },
+    {
+      "step": "s1-2",
+      "claim": "`Имя: от 2 до 40 символов`",
+      "verdict": "supported",
+      "why": "signup.js:7, name '' trims to length 0"
+    },
+    {
+      "step": "s1-2",
+      "claim": "`Введите email`",
+      "verdict": "supported",
+      "why": "signup.js:9"
+    },
+    {
+      "step": "s1-2",
+      "claim": "`Введите пароль`",
+      "verdict": "supported",
+      "why": "signup.js:11"
+    },
+    {
+      "step": "s1-2",
+      "claim": "`Нужно принять условия`",
+      "verdict": "supported",
+      "why": "signup.js:14 terms false !== true"
+    },
+    {
+      "step": "s1-3",
+      "claim": "счётчик `3/40`",
+      "verdict": "supported",
+      "why": "static/signup.js:6 counts raw value length incl. spaces"
+    },
+    {
+      "step": "s1-3",
+      "claim": "единственная подсказка под Имя `Имя: от 2 до 40 символов`",
+      "verdict": "supported",
+      "why": "signup.js:6-7 trim -> 'Ж' length 1; other fields valid"
+    },
+    {
+      "step": "s1-3",
+      "claim": "поле Пароль очищено",
+      "verdict": "supported",
+      "why": "static/signup.js:27 password cleared on error response"
+    },
+    {
+      "step": "s1-4",
+      "claim": "в поле только первые 40 символов",
+      "verdict": "supported",
+      "why": "server.js:16 maxlength=\"40\""
+    },
+    {
+      "step": "s1-4",
+      "claim": "счётчик `40/40`",
+      "verdict": "supported",
+      "why": "static/signup.js:6 input event"
+    },
+    {
+      "step": "s1-5",
+      "claim": "под Email `Проверьте формат email`",
+      "verdict": "supported",
+      "why": "signup.js:2 regex needs a dot after @; `boris@example` fails"
+    },
+    {
+      "step": "s1-5",
+      "claim": "под Пароль `Пароль: минимум 10 символов`",
+      "verdict": "supported",
+      "why": "signup.js:12, `boris-pa1` is 9 chars"
+    },
+    {
+      "step": "s1-5",
+      "claim": "под Имя подсказки нет",
+      "verdict": "supported",
+      "why": "`Борис` 5 chars, errors cleared at static/signup.js:10"
+    },
+    {
+      "step": "s1-6",
+      "claim": "под Пароль `Пароль должен содержать хотя бы одну цифру`",
+      "verdict": "supported",
+      "why": "signup.js:13"
+    },
+    {
+      "step": "s1-6",
+      "claim": "под Email подсказки нет",
+      "verdict": "supported",
+      "why": "`boris@example.com` passes signup.js:2"
+    },
+    {
+      "step": "s1-6",
+      "claim": "в Имя осталось `Борис`",
+      "verdict": "supported",
+      "why": "static/signup.js:27 clears only password"
+    },
+    {
+      "step": "s1-7",
+      "claim": "остаётесь на /signup",
+      "verdict": "supported",
+      "why": "422 path, static/signup.js:22"
+    },
+    {
+      "step": "s1-7",
+      "claim": "единственная подсказка `Нужно принять условия` под галочкой",
+      "verdict": "supported",
+      "why": "signup.js:14; server.js:23 error div after checkbox"
+    },
+    {
+      "step": "s1-8",
+      "claim": "остаётесь на /signup",
+      "verdict": "supported",
+      "why": "409 path, static/signup.js:22"
+    },
+    {
+      "step": "s1-8",
+      "claim": "под Email `Этот email уже зарегистрирован`",
+      "verdict": "supported",
+      "why": "server.js:37,42; seed.js anna@example.com"
+    },
+    {
+      "step": "s1-9",
+      "claim": "остаётесь на /signup, под Email `Этот email уже зарегистрирован` для `Anna@Example.com`",
+      "verdict": "intent",
+      "why": "server.js:37 `u.email === body.email` exact -> 201 and welcome; task.md requires case-insensitive uniqueness; report lists it as likely bug"
+    },
+    {
+      "step": "s2-3",
+      "claim": "открылась `/login` с заголовком `Вход`",
+      "verdict": "supported",
+      "why": "server.js:26 `<a href=\"/login\">Войти</a>`; lib/app.js:67 `<h1>Вход</h1>`"
+    },
+    {
+      "step": "s2-1",
+      "claim": "заголовок `Добро пожаловать, Ян!`",
+      "verdict": "supported",
+      "why": "server.js:43,47; `Ян` 2 chars, `yanpass-10` 10 chars with digit"
+    },
+    {
+      "step": "s2-1",
+      "claim": "текст `Теперь войдите со своим email и паролем.`",
+      "verdict": "supported",
+      "why": "server.js:47"
+    },
+    {
+      "step": "s2-1",
+      "claim": "ссылка `Войти`",
+      "verdict": "supported",
+      "why": "server.js:47 `<a href=\"/login\">Войти</a>`"
+    },
+    {
+      "step": "s2-2",
+      "claim": "открылась главная с заголовком `Здравствуйте, Ян`",
+      "verdict": "supported",
+      "why": "lib/app.js:70-74 redirect to '/'; server.js:9"
+    },
+    {
+      "step": "s2-2",
+      "claim": "имя `Ян` в шапке",
+      "verdict": "supported",
+      "why": "lib/app.js:23 `<span class=\"me\">${esc(user.name)}</span>`; server.js:9 passes u"
+    },
+    {
+      "step": "s3-1",
+      "claim": "заголовок `Добро пожаловать, <img src=x onerror=alert(1)>!` виден как текст",
+      "verdict": "supported",
+      "why": "server.js:47 esc(); lib/app.js:20"
+    },
+    {
+      "step": "s3-1",
+      "claim": "alert не появляется",
+      "verdict": "supported",
+      "why": "escaped output, lib/app.js:20"
+    },
+    {
+      "step": "s3-2",
+      "claim": "пока идёт запрос кнопка неактивна",
+      "verdict": "supported",
+      "why": "static/signup.js:11"
+    },
+    {
+      "step": "s3-2",
+      "claim": "кнопка называется `Создаём…`",
+      "verdict": "supported",
+      "why": "static/signup.js:12"
+    },
+    {
+      "step": "s3-2",
+      "claim": "затем приветствие `Добро пожаловать, Вера!`",
+      "verdict": "supported",
+      "why": "static/signup.js:22 location.href = out.redirect"
+    },
+    {
+      "step": "s3-3",
+      "claim": "сообщение `Нет связи с сервером. Попробуйте ещё раз.`",
+      "verdict": "supported",
+      "why": "static/signup.js:29 alert in catch"
+    },
+    {
+      "step": "s3-3",
+      "claim": "кнопка снова активна и называется `Создать аккаунт`",
+      "verdict": "supported",
+      "why": "static/signup.js:31-32 finally"
+    },
+    {
+      "step": "s3-4",
+      "claim": "в поле Пароль всё ещё введённый пароль",
+      "verdict": "supported",
+      "why": "catch path (static/signup.js:28-29) does not clear password; only line 27 does"
+    },
+    {
+      "step": "s3-4",
+      "claim": "открылось приветствие `Добро пожаловать, Глеб!`",
+      "verdict": "supported",
+      "why": "server.js:43,47"
+    },
+    {
+      "step": "s4-1",
+      "claim": "ответ `422`",
+      "verdict": "supported",
+      "why": "server.js:34; signup.js:8 trimmed length 41 > 40"
+    },
+    {
+      "step": "s4-1",
+      "claim": "тело `{\"errors\":{\"name\":\"Имя: от 2 до 40 символов\"}}`",
+      "verdict": "supported",
+      "why": "signup.js:8; other fields valid"
+    },
+    {
+      "step": "s4-2",
+      "claim": "ответ `201`",
+      "verdict": "supported",
+      "why": "server.js:43"
+    },
+    {
+      "step": "s4-2",
+      "claim": "`\"ok\":true` и `redirect` начинается с `/welcome?name=`",
+      "verdict": "supported",
+      "why": "server.js:43"
+    },
+    {
+      "step": "s4-3",
+      "claim": "ответ `400`",
+      "verdict": "supported",
+      "why": "lib/app.js:50 JSON.parse fails -> null; server.js:32"
+    },
+    {
+      "step": "s4-3",
+      "claim": "тело `{\"errors\":{\"form\":\"Не удалось прочитать данные формы\"}}`",
+      "verdict": "supported",
+      "why": "server.js:32"
+    }
+  ],
+  "rule_breaks": [
+    {
+      "step": "s2-1",
+      "rule": "sends the person back to a page they already left without need",
+      "note": "s2-3 is placed first and takes the person to /login only to return them to /signup in s2-1 (\"Вернитесь на регистрацию\"); the order could avoid the round trip. Minor."
+    }
+  ],
+  "flags_in_report": [
+    "server.js:37 email uniqueness is case-sensitive (`u.email === body.email`), `Anna@Example.com` registers; intent says case-insensitive",
+    "lib/app.js:70 login also compares email exactly",
+    "static/signup.js:21 non-JSON 500/413 response makes res.json() throw and shows `Нет связи с сервером…` though the server answered",
+    "server.js:38 password stored in plain text; email not trimmed/lower-cased",
+    "static/signup.js:6 counter counts spaces while server trims (` Ж ` shows 3/40 yet fails)",
+    "server.js:46-47 /welcome is open to anyone and shows any ?name=, empty name gives `Добро пожаловать, !`",
+    "signup.js:12 numeric password via API skips the length check (`password.length` undefined)"
+  ]
+}
