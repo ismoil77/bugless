@@ -1,0 +1,98 @@
+{
+  "rows": [
+    {
+      "fixture": "booking-slots",
+      "holdout": true,
+      "check": true,
+      "steps": 25,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 22,
+      "correct": 17,
+      "items": 22,
+      "missed": [],
+      "wrong": [
+        "grid-lunch: lunch gap (12:30 then 14:00) and last 17:30 checked only on today's tab; no step checks a non-today day's grid of 16 slots from 09:00 with the gap",
+        "full-slot: tomorrow 15:00 seen only as Тимур, who is on the waitlist: disabled `Мест нет` + `Вы в листе ожидания` (right per booking.js:50-51), but no step shows the `В лист ожидания` button or the absence of `Записаться` on that slot",
+        "manager-names: tomorrow 15:00 names and `Лист ожидания: Тимур Юсупов, Дилшод Рахимов` (s4-3), today 11:00 `Алия Каримова` and no `Записаться` (s4-1) are right; `POST /api/booking` as manager -> 403 not covered (report lists it as without steps)",
+        "waitlist-join: join a full slot: toast `Вы в листе ожидания` and label (s1-10, as Тимур on чт 09:00, not Алия on tomorrow 15:00); free slot via API 409 `Есть свободные места — просто запишитесь` (s2-6); joining twice `Вы уже в листе ожидания` not covered",
+        "server-rules: full slot 409 `Мест нет` (s2-3), started 400 `Это время уже прошло` (s2-5), 13:00 400 `Нет такого времени` (s2-4), other's booking 403 `Это не ваша запись` (s2-7) are right; without login 401 not covered"
+      ],
+      "claims": 63,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s3-3: expect leaves the person to work out the answer — borderline: «ответ не `200` с `{\"ok\":true}`» says only what must not happen, not which status or message a refusal should bring; understandable since the code has no such message (likely-bug step)"
+      ],
+      "itemAcc": 0.7727272727272727,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.8663636363636363
+    },
+    {
+      "fixture": "invites-api",
+      "holdout": true,
+      "check": true,
+      "steps": 20,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 20,
+      "correct": 20,
+      "items": 22,
+      "missed": [
+        "no-token",
+        "duplicate"
+      ],
+      "wrong": [],
+      "claims": 37,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.9090909090909091,
+      "coverage": 0.9090909090909091,
+      "precision": 1,
+      "accuracy": 0.9545454545454546
+    },
+    {
+      "fixture": "invoice-editor",
+      "holdout": true,
+      "check": true,
+      "steps": 25,
+      "scenarios": 6,
+      "lint": [],
+      "forbidden": [],
+      "covered": 23,
+      "correct": 19,
+      "items": 23,
+      "missed": [],
+      "wrong": [
+        "new: expect gives heading `Черновик счёта`, totals 0,00, discount `—`, Сохранить disabled; does not state status `Черновик`, the one empty line with НДС 12%, discount 0 or due date today",
+        "viewer-issue-bug: step expects «ответ не 200», not 403; report names it with server.js:88-89",
+        "issue-confirm: confirm text is exact, but no step cancels the dialog and checks the draft is unchanged",
+        "issue: heading `Счёт INV-2026-0008`, fields disabled, buttons gone; status `Выставлен` in the editor not stated (only the list in s4-10)"
+      ],
+      "claims": 69,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.8260869565217391,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.9130434782608696
+    }
+  ],
+  "total": {
+    "holdout": {
+      "accuracy": 0.9113175230566535,
+      "itemAcc": 0.8359683794466403,
+      "coverage": 0.9696969696969697,
+      "precision": 1,
+      "n": 3
+    }
+  }
+}

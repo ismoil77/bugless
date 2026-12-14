@@ -1,0 +1,14 @@
+bugless: ok, 4 scenarios, 24 steps
+Templates: payment.md, form.md. Prepared: `node seed.js` (Lola: Чай зелёный ×1 + Кружка ×2), Rustam's cart Ложка ×3 via POST /api/cart/items; both logins checked via the /login form with Origin http://localhost:4109 (302).
+Restore: nothing. Cleanup: carts changed by the steps, `node seed.js` resets them (Rustam's cart disappears).
+Likely bugs:
+- cart.js:16 `afterDiscount > FREE_FROM`: at exactly 100 000 сум after the discount, delivery is still 15 000 (the task says free from 100 000 inclusive; the API returns total 115 000) → s3-2.
+Not handled in code:
+- No `catch` or `res.ok` check on GET/DELETE requests (static/cart.js:56,66,85), and the promo submit (static/cart.js:73) has no catch either: with the network down, «Применить» stays disabled and no message appears.
+- The quantity field is not locked while a request is running (static/cart.js:39).
+Not settled:
+- Emptying the cart drops the promo silently, with no message (server.js:37).
+- There is no way to add an item on the page (only POST /api/cart/items), so `Мёд 500 г` cannot be reached from the UI.
+- The messages hard-code «20 000 сум» (static/cart.js:5,52) instead of taking minSum; `NEWYEAR` (expired) is not in the task → s2-3.
+Could not prepare: catalog prices (45000/25000/62500/7990) cannot make exactly 20 000 сум, so the MINUS5000 threshold is checked at 23 970 / 15 980 (s4-2..s4-4); every price is a multiple of 10, so SALE10's floor never acts on a fraction.
+Step s1-1 still gets a checker warning about count: recounted by hand, it has 2 things (headers + a list of rows).

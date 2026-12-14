@@ -1,0 +1,369 @@
+{
+  "items": {
+    "add": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "adds 23:30 today, shown under Сегодня as `23:30 — Полить цветы`"
+    },
+    "groups": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "three groups, Позже rows with ДД.ММ.ГГГГ, today/tomorrow time only, ascending order; also s1-4, s1-16"
+    },
+    "past": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "exact text"
+    },
+    "year": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-9",
+      "note": "exact text; s1-10 checks the boundary from the other side"
+    },
+    "empty-title": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "s1-5 empty title, s1-6 no date, exact texts"
+    },
+    "tz-switch": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-13",
+      "note": "18:00 → 16:00; kept after reload in s1-14"
+    },
+    "tz-input": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-15",
+      "note": "23:45 entered in Moscow shown as entered; 01:45 after switching back in s1-16"
+    },
+    "delete": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "s3-3 Cancel keeps, s3-4 OK removes, confirm text quoted"
+    },
+    "empty": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "`Напоминаний нет` after deleting the only reminder"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "В списке «Часовой пояс» выбрано `Ташкент (UTC+5)`",
+      "verdict": "supported",
+      "why": "server.js:16 `v === u.tz ? ' selected'`; time.js:2 'Ташкент (UTC+5)'; data.json users[0].tz Asia/Tashkent"
+    },
+    {
+      "step": "s1-1",
+      "claim": "у каждой строки кнопка `Удалить`",
+      "verdict": "supported",
+      "why": "static/reminders.js:20 del.textContent = 'Удалить'"
+    },
+    {
+      "step": "s1-1",
+      "claim": "Группы и строки по порядку: Сегодня 18:00 — Купить хлеб; Завтра 00:30 — Позвонить маме; Позже 13.12.2026 18:00 — Забрать посылку, 16.12.2026 01:00 — Оплатить интернет, 25.12.2026 10:00 — Сдать отчёт",
+      "verdict": "supported",
+      "why": "data.json at 13:00Z/19:30Z/20:00Z(15.12)/05:00Z(25.12)/13.12 13:00Z +300 min (time.js:3,14); group() time.js:18-22 puts 13.12 under Позже; sort server.js:34 a.at.localeCompare; render reminders.js:10,18 date prefix only for Позже"
+    },
+    {
+      "step": "s1-2",
+      "claim": "В `Сегодня` второй строкой `23:30 — Полить цветы` после `18:00 — Купить хлеб`",
+      "verdict": "supported",
+      "why": "fromLocal time.js:9 → 18:30Z, group Сегодня; sort server.js:34; render reminders.js:18"
+    },
+    {
+      "step": "s1-2",
+      "claim": "оба поля формы снова пустые",
+      "verdict": "supported",
+      "why": "reminders.js:38 form.reset()"
+    },
+    {
+      "step": "s1-2",
+      "claim": "в поле текста видна подсказка `О чём напомнить`",
+      "verdict": "supported",
+      "why": "server.js:20 placeholder=\"О чём напомнить\""
+    },
+    {
+      "step": "s1-3",
+      "claim": "`23:30 — Полить цветы` по-прежнему в `Сегодня` после перезагрузки",
+      "verdict": "supported",
+      "why": "server.js:55 db.update push; reminders.js:46 fetch on load"
+    },
+    {
+      "step": "s1-3",
+      "claim": "выбрано `Ташкент (UTC+5)`",
+      "verdict": "supported",
+      "why": "server.js:16 selected by u.tz"
+    },
+    {
+      "step": "s1-4",
+      "claim": "В `Завтра` две строки: `00:30 — Позвонить маме`, `09:00 — Записаться к врачу`",
+      "verdict": "supported",
+      "why": "09:00 Tashkent 15.12 = 04:00Z, after 19:30Z 14.12; group Завтра time.js:21-22; sort server.js:34"
+    },
+    {
+      "step": "s1-5",
+      "claim": "Под кнопкой красный текст `Напишите, о чём напомнить`",
+      "verdict": "supported",
+      "why": "server.js:45-46 trim → 'Напишите, о чём напомнить'; server.js:23 div.error after button; style.css:7 .error{color:#c00}; reminders.js:37"
+    },
+    {
+      "step": "s1-5",
+      "claim": "в списке ничего не добавилось",
+      "verdict": "supported",
+      "why": "reminders.js:37 return before render; server.js:46 returns before db.update"
+    },
+    {
+      "step": "s1-6",
+      "claim": "Ошибка `Выберите дату и время`",
+      "verdict": "supported",
+      "why": "server.js:48-49 fromLocal('' ) null → 'Выберите дату и время'"
+    },
+    {
+      "step": "s1-6",
+      "claim": "в поле осталось `Проверка даты`",
+      "verdict": "supported",
+      "why": "reminders.js:37 returns before form.reset()"
+    },
+    {
+      "step": "s1-6",
+      "claim": "в списке ничего не добавилось",
+      "verdict": "supported",
+      "why": "server.js:49 returns before db.update"
+    },
+    {
+      "step": "s1-7",
+      "claim": "Ошибка `Нельзя выбрать прошедшее время` для текущей минуты",
+      "verdict": "supported",
+      "why": "fromLocal gives :00 of current minute; server.js:51 at.getTime() <= now"
+    },
+    {
+      "step": "s1-7",
+      "claim": "в списке ничего не добавилось",
+      "verdict": "supported",
+      "why": "server.js:51 returns before db.update"
+    },
+    {
+      "step": "s1-8",
+      "claim": "Красная ошибка исчезла",
+      "verdict": "supported",
+      "why": "reminders.js:34 err.textContent = ''"
+    },
+    {
+      "step": "s1-8",
+      "claim": "в `Сегодня` строка с выбранным временем и `Проверка даты`, первой перед `18:00 — Купить хлеб`",
+      "verdict": "supported",
+      "why": "server.js:51-55 accepted; sort server.js:34; group Сегодня"
+    },
+    {
+      "step": "s1-8",
+      "claim": "оба поля формы очищены",
+      "verdict": "supported",
+      "why": "reminders.js:38 form.reset()"
+    },
+    {
+      "step": "s1-9",
+      "claim": "Ошибка `Не позже чем через год` для 14.12.2027 на минуту позже текущей",
+      "verdict": "supported",
+      "why": "server.js:5 YEAR = 365 days; 14.12.2026→14.12.2027 is 365 days, +1 min > YEAR; server.js:52"
+    },
+    {
+      "step": "s1-9",
+      "claim": "в списке ничего не добавилось",
+      "verdict": "supported",
+      "why": "server.js:52 returns before db.update"
+    },
+    {
+      "step": "s1-10",
+      "claim": "Ошибка исчезла",
+      "verdict": "supported",
+      "why": "reminders.js:34"
+    },
+    {
+      "step": "s1-10",
+      "claim": "последней строкой в `Позже` строка с `14.12.2027`, выбранным временем и `Через год`",
+      "verdict": "supported",
+      "why": "current minute → diff = 365 days minus elapsed seconds ≤ YEAR (server.js:52); latest at, sort server.js:34; date prefix reminders.js:18"
+    },
+    {
+      "step": "s1-10",
+      "claim": "оба поля очищены",
+      "verdict": "supported",
+      "why": "reminders.js:38"
+    },
+    {
+      "step": "s1-11",
+      "claim": "В `Завтра` последней строкой `10:00 — <img src=x onerror=alert(1)>` как обычный текст",
+      "verdict": "supported",
+      "why": "reminders.js:18 li.textContent; 10:00 Tashkent 15.12 = 05:00Z after 04:00Z"
+    },
+    {
+      "step": "s1-11",
+      "claim": "окна alert нет",
+      "verdict": "supported",
+      "why": "reminders.js:18 textContent, not innerHTML"
+    },
+    {
+      "step": "s1-12",
+      "claim": "В поле вошли только первые 100 символов (последней `Я` нет)",
+      "verdict": "supported",
+      "why": "server.js:20 maxlength=\"100\"; prepared string is 101 chars, first 100 end in '6'"
+    },
+    {
+      "step": "s1-12",
+      "claim": "в `Позже` после `16.12.2026 01:00 — Оплатить интернет` строка `16.12.2026 12:00 — Сто символов: …123456`",
+      "verdict": "supported",
+      "why": "16.12 12:00 Tashkent = 07:00Z after 15.12 20:00Z, before 25.12; group Позже; reminders.js:18"
+    },
+    {
+      "step": "s1-13",
+      "claim": "Без перезагрузки время сдвинулось на 2 часа назад",
+      "verdict": "supported",
+      "why": "reminders.js:42-43 change → PUT /api/me/tz → render; server.js:73-74 list with new tz; OFFSET 300 vs 180 (time.js:3)"
+    },
+    {
+      "step": "s1-13",
+      "claim": "`Сегодня`: `16:00 — Купить хлеб`",
+      "verdict": "supported",
+      "why": "13:00Z +180 = 16:00 14.12"
+    },
+    {
+      "step": "s1-13",
+      "claim": "`Сегодня`: `22:30 — Позвонить маме` (перешла из `Завтра`)",
+      "verdict": "supported",
+      "why": "19:30Z +180 = 22:30 14.12, group Сегодня in Moscow"
+    },
+    {
+      "step": "s1-13",
+      "claim": "`Завтра`: `23:00 — Оплатить интернет` (перешла из `Позже`)",
+      "verdict": "supported",
+      "why": "15.12 20:00Z +180 = 23:00 15.12 Moscow, tomorrow"
+    },
+    {
+      "step": "s1-13",
+      "claim": "`Позже`: `13.12.2026 16:00 — Забрать посылку`",
+      "verdict": "supported",
+      "why": "13.12 13:00Z +180 = 16:00 13.12, not today/tomorrow → Позже"
+    },
+    {
+      "step": "s1-14",
+      "claim": "Выбрано `Москва (UTC+3)` после перезагрузки",
+      "verdict": "supported",
+      "why": "server.js:73 saves tz in data.json; server.js:16 selected by u.tz"
+    },
+    {
+      "step": "s1-14",
+      "claim": "`22:30 — Позвонить маме` по-прежнему в `Сегодня`",
+      "verdict": "supported",
+      "why": "list() server.js:31 uses stored tz"
+    },
+    {
+      "step": "s1-15",
+      "claim": "Последней строкой в `Сегодня` `23:45 — Московское время`",
+      "verdict": "supported",
+      "why": "server.js:47-48 fromLocal with user's tz Europe/Moscow → 20:45Z; latest today in Moscow"
+    },
+    {
+      "step": "s1-15",
+      "claim": "поля формы очищены",
+      "verdict": "supported",
+      "why": "reminders.js:38"
+    },
+    {
+      "step": "s1-16",
+      "claim": "В `Завтра` по порядку `00:30 — Позвонить маме`, `01:45 — Московское время`, `09:00 — Записаться к врачу`, `10:00 — <img …>`",
+      "verdict": "supported",
+      "why": "19:30Z, 20:45Z, 04:00Z(15.12), 05:00Z(15.12) +300 min → 15.12 Tashkent; sort server.js:34"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Ответ `200`",
+      "verdict": "supported",
+      "why": "server.js:62-66 sendJson(res, 200, list(u))"
+    },
+    {
+      "step": "s2-1",
+      "claim": "в `items` только напоминания Малики, `Тренировка Тимура` нет",
+      "verdict": "supported",
+      "why": "server.js:34 filter r.userId === u.id"
+    },
+    {
+      "step": "s2-2",
+      "claim": "Ответ `422`, тело `{\"error\":\"bad_tz\"}`",
+      "verdict": "supported",
+      "why": "server.js:72 if (!ZONES[tz]) sendJson 422 { error: 'bad_tz' }"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Ответ `401`, тело `{\"error\":\"unauthorized\"}`",
+      "verdict": "supported",
+      "why": "server.js:40 sendJson(res, 401, { error: 'unauthorized' })"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Открылась страница входа с заголовком `Вход`, адрес `/login`",
+      "verdict": "supported",
+      "why": "lib/app.js:76 logout → /login; server.js:15 302 Location /login; lib/app.js:67 <h1>Вход</h1>"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Выбрано `Москва (UTC+3)`",
+      "verdict": "supported",
+      "why": "data.json users[1].tz Europe/Moscow; server.js:16"
+    },
+    {
+      "step": "s3-2",
+      "claim": "единственная группа `Завтра` с одной строкой `19:00 — Тренировка Тимура`",
+      "verdict": "supported",
+      "why": "15.12 16:00Z +180 = 19:00 15.12 Moscow → Завтра; server.js:62 delete filter requires r.userId === u.id so s2-1 did not remove it"
+    },
+    {
+      "step": "s3-2",
+      "claim": "напоминаний Малики нет",
+      "verdict": "supported",
+      "why": "server.js:34 filter by userId"
+    },
+    {
+      "step": "s3-3",
+      "claim": "в окне `Удалить напоминание?` Отмена — строка осталась",
+      "verdict": "supported",
+      "why": "reminders.js:22 if (!confirm('Удалить напоминание?')) return;"
+    },
+    {
+      "step": "s3-4",
+      "claim": "Строка и заголовок `Завтра` исчезли",
+      "verdict": "supported",
+      "why": "reminders.js:23 render after DELETE; reminders.js:12 skips empty groups"
+    },
+    {
+      "step": "s3-4",
+      "claim": "появился текст `Напоминаний нет`",
+      "verdict": "supported",
+      "why": "reminders.js:9 empty.hidden = items.length > 0; server.js:26"
+    },
+    {
+      "step": "s3-5",
+      "claim": "По-прежнему только `Напоминаний нет`, ни одной группы",
+      "verdict": "supported",
+      "why": "server.js:65 db.update removes; reminders.js:46,9"
+    }
+  ],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "Server does not enforce the 100-character title limit; only the browser maxlength (server.js:20 vs server.js:45)",
+    "DELETE of another user's or unknown reminder answers 200 instead of 403/404 (server.js:62-66)",
+    "«Добавить» is never disabled, so a double click adds two reminders (static/reminders.js:32-40)",
+    "No fetch error handling: on network/server failure nothing is shown (static/reminders.js:23,35,43,46)",
+    "A reminder from a past day is grouped under «Позже» with its date (time.js:22); passed reminders of today stay under «Сегодня»",
+    "Year limit is a fixed 365 days, not a calendar year (server.js:5)"
+  ]
+}

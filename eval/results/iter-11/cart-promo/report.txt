@@ -1,0 +1,17 @@
+bugless: ok, 4 scenarios, 25 steps
+Templates: payment.md, form.md. Prepared: `node seed.js` (Lola: Чай зелёный ×1 + Кружка ×2), Rustam's cart Ложка ×3 via POST /api/cart/items; both logins checked via the /login form with Origin http://localhost:4109 (302).
+Restore: nothing. Cleanup: carts changed by the steps, `node seed.js` resets them (Rustam's cart disappears).
+Likely bugs:
+- cart.js:16 `afterDiscount > FREE_FROM`: at exactly 100 000 сум after the discount, delivery is still 15 000 (the task says free from 100 000 inclusive; the API returns total 115 000) → s3-2.
+- server.js:37 (recheck): when the last item is removed while MINUS5000 is active, the code drops the promo silently, no notice; the task says the code is removed «с сообщением» when the sum falls below the minimum → s4-5 (review).
+Not handled in code:
+- No `catch` or `res.ok` check on GET/DELETE requests (static/cart.js:56,66,85), and the promo submit (static/cart.js:73) has no catch either: with the network down, «Применить» stays disabled and no message appears.
+- The quantity field is not locked while a request is running (static/cart.js:39).
+Not settled:
+- Emptying the cart with SALE10 (no minimum) also drops it silently (server.js:37); the task does not say what should happen.
+- After a code is dropped by recheck, the old `Промокод применён` stays under the field (static/cart.js:52-53 never resets #promo-msg) next to the toast that says it was removed → seen in s4-3 (review).
+- There is no way to add an item on the page (only POST /api/cart/items), so `Мёд 500 г` cannot be reached from the UI.
+- The messages hard-code «20 000 сум» (static/cart.js:5,52) instead of taking minSum; `NEWYEAR` (expired) is not in the task → s2-3.
+Could not prepare: catalog prices (45000/25000/62500/7990) cannot make exactly 20 000 сум, so the MINUS5000 threshold is checked at 23 970 / 7 990 (s4-2..s4-4, s4-7); every price is a multiple of 10, so SALE10's floor never acts on a fraction.
+No `request` steps for API refusals the page cannot reach (401 `unauthorized` server.js:45, 400 `bad_json` server.js:53, 404 `unknown_sku` server.js:55, 422 `empty` server.js:75): the normal-mode limit of 25 steps is used up (review).
+Double click on «Применить»: the button is disabled during the request (static/cart.js:72), but a local request is too fast to see; no step (review).

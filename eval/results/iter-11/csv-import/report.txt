@@ -1,0 +1,15 @@
+bugless: ok, 7 scenarios, 25 steps
+Шаблоны: upload.md, loading.md, navigation.md. Подготовлено: data.json сброшен `node seed.js` (вход manager@example.com / manager-pass проверен формой с Origin http://localhost:4103), 15 файлов в files/ (смешанный, без phone, BOM, только заголовок, кавычки, пустая строка, пустой, `;`, без email, .txt, для повтора, ровно 1 МБ и +1 байт, 1000 и 1001 строк); все результаты сверены запросами к запущенному приложению, затем данные сброшены снова.
+restore: nothing. cleanup: контакты, добавленные импортом (`node seed.js` в проекте).
+Likely bugs:
+- import.js:3 MAX_ROWS = 500, а в задаче до 1000: файл на 1000 строк отклоняется `Не больше 500 строк за раз` → s6-3 (и s6-2 покажет число 500 вместо 1000).
+- import.js:20 строки режутся `split(',')` без учёта кавычек: `"Иванов, Пётр",…` пропускается как `Строка 2: неверный email` → s3-4.
+- import.js:7,19 пустые строки отбрасываются до нумерации, номер в сообщении сдвигается (`Строка 3` вместо 4-й строки файла) → s3-5.
+Not handled in code:
+- server.js:36 `buf.toString('utf8')`: CSV в Windows-1251 (Excel по умолчанию) даст испорченные имена, без сообщения.
+- import.js:23 телефон не проверяется; нет перетаскивания и отмены загрузки (static/import.js); нет переноса длинных имён без пробелов в static/style.css.
+Not settled:
+- server.js:30 + static/import.js:15: при истёкшей сессии пользователь видит английское `unauthorized` → s7-1.
+- import.js:22 email сохраняется в нижнем регистре (`Olga.Ivanova@Example.com` → `olga.ivanova@example.com`) → s7-2; 1 МБ = 1 048 576 байт.
+- После входа по редиректу с /contacts/import открывается /contacts, а не импорт (lib/app.js homePath) → s1-2.
+- Папки .bugless/ в проекте не было: создана только папка прогона, context/ и rules.md не заводились.

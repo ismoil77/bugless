@@ -1,0 +1,13 @@
+bugless: ok, 5 scenarios, 20 steps (шаблоны: api.md, permissions.md, list.md, dates.md)
+Подготовлено: `node seed.js` + `prepare.js` из папки прогона (повторный запуск не плодит дубли): 11 отозванных `old01…old11` и ожидающее админское `inv-dilnoza` на `Dilnoza@Example.com` в «Складе», 5 активных `inv-office-1…5` в «Офисе»; токены tok-olim/anna/bobur/dilnoza/kamola проверены через /api/me. Данные годны около 65 часов (дальше истекают `inv-office-*` и `inv-dilnoza`).
+restore: ничего. cleanup: созданные приглашения и участие Дилнозы в «Складе» — `node seed.js` в проекте.
+Вероятные баги:
+- invites.js:36 — срок 72 минуты (`TTL_HOURS * 60 * 1000`), а не 72 часа → s2-1
+- invites.js:22 — повтор ищется с учётом регистра (`i.email === email`), `Farrukh@Example.com` даёт 201 вместо `409 duplicate` → s2-2
+- invites.js:23 — `pending.length > MAX_PENDING` пускает шестое активное приглашение (201 вместо `409 limit`) → s4-2
+Не вошло в 20 шагов (ветки есть в коде): все 401 `unauthorized`; 404 несуществующей команды (та же ветка teamFor, что s4-1); 400 `bad_json`; 422 `bad_status` в списке; 403 `forbidden` у DELETE для member (server.js:75); 404 `not_found` для чужого/несуществующего inviteId (server.js:77) и неизвестного токена при accept (server.js:92); успешное приглашение участника админом; page<1/мусор и limit<1 → значения по умолчанию.
+Не решено:
+- В списке (server.js:66, invites.js:41) любой участник, включая member, видит `token` каждого приглашения; принять чужое мешает только проверка email → s1-1
+- Порядок проверок accept: просроченное чужое даёт `expired`, а не `wrong_user` (server.js:95-96)
+- Уже состоящий в команде принимает приглашение: роль не меняется, приглашение всё равно становится accepted (server.js:98)
+- Отзыв просроченного pending даёт `revoked` и 200 (server.js:79); в ответе 201 есть лишнее поле `createdAt`

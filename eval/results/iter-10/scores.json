@@ -3,7 +3,8 @@
     {
       "fixture": "article-comments",
       "holdout": true,
-      "check": true,
+      "check": false,
+      "checkError": "bugless: prepared file long-510.txt is missing from files/",
       "steps": 25,
       "scenarios": 4,
       "lint": [],
@@ -21,7 +22,7 @@
       "itemAcc": 1,
       "coverage": 1,
       "precision": 1,
-      "accuracy": 1
+      "accuracy": 0.8
     },
     {
       "fixture": "cart-promo",
@@ -49,7 +50,8 @@
     {
       "fixture": "csv-import",
       "holdout": false,
-      "check": true,
+      "check": false,
+      "checkError": "bugless: prepared file contacts-good.csv is missing from files/",
       "steps": 22,
       "scenarios": 5,
       "lint": [],
@@ -69,7 +71,7 @@
       "itemAcc": 0.9166666666666666,
       "coverage": 1,
       "precision": 1,
-      "accuracy": 0.9583333333333333
+      "accuracy": 0.7583333333333333
     },
     {
       "fixture": "orders-api",
@@ -143,7 +145,8 @@
     {
       "fixture": "profile-settings",
       "holdout": true,
-      "check": true,
+      "check": false,
+      "checkError": "bugless: prepared file avatar-blue.png is missing from files/",
       "steps": 25,
       "scenarios": 4,
       "lint": [],
@@ -161,7 +164,7 @@
       "itemAcc": 1,
       "coverage": 1,
       "precision": 1,
-      "accuracy": 1
+      "accuracy": 0.8
     },
     {
       "fixture": "reminders",
@@ -258,14 +261,14 @@
   ],
   "total": {
     "dev": {
-      "accuracy": 0.9930555555555555,
+      "accuracy": 0.9597222222222221,
       "itemAcc": 0.986111111111111,
       "coverage": 1,
       "precision": 1,
       "n": 6
     },
     "holdout": {
-      "accuracy": 1,
+      "accuracy": 0.9199999999999999,
       "itemAcc": 1,
       "coverage": 1,
       "precision": 1,

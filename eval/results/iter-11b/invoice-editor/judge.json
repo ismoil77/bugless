@@ -1,0 +1,571 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "columns and rows match server.js:21-23; Восток 3 360,00 сум (2×150000 + 12%)"
+    },
+    "new": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-1",
+      "note": "expect gives heading `Черновик счёта`, totals 0,00, discount `—`, Сохранить disabled; does not state status `Черновик`, the one empty line with НДС 12%, discount 0 or due date today"
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-2",
+      "note": "s6-1 no `Новый счёт`; s6-2 `Только просмотр`, fields disabled, no form buttons (invoice.js:90-94)"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": false,
+      "step": "s6-6",
+      "note": "step expects «ответ не 200», not 403; report names it with server.js:88-89"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "totals recomputed while typing before save; line Сумма not named separately (qty 1, equals subtotal)"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-5",
+      "note": "disabled on open s4-1, active after change s4-3, disabled again with `Черновик сохранён` s4-5"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "reload keeps deleted line (s2-2), trimmed client and discount (s4-6); list Итого in s4-10 (task values)"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": ""
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "report: server does not validate due (calc.js validate)"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "1000 rejected s4-3, 999 accepted s3-2, 0 via API s5-4"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "inputs differ from the item (`12,345` rejected; `0.01` and `99,99` accepted) but the same rule and exact message"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "51 rejected s4-3; 50 accepted s4-4/s4-5"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "s2-1 expects −8,74; s4-10 expects the same Итого as the editor; report names invoice.js:28 vs calc.js:10"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "expects НДС 6,00 from sum after 50% discount; report names calc.js:7 / invoice.js:26 (not the seeded draft, but the same behaviour)"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-2",
+      "note": "confirm text is exact, but no step cancels the dialog and checks the draft is unchanged"
+    },
+    "issue": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-7",
+      "note": "heading `Счёт INV-2026-0008`, fields disabled, buttons gone; status `Выставлен` in the editor not stated (only the list in s4-10)"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-9",
+      "note": "toast and reload to issued state; PUT 409 also in s5-1"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-6",
+      "note": ""
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "«Новый счёт» above the table",
+      "verdict": "supported",
+      "why": "server.js:22-23 add rendered before <table> when canEdit"
+    },
+    {
+      "step": "s1-1",
+      "claim": "columns Номер · Клиент · Итого · Статус",
+      "verdict": "supported",
+      "why": "server.js:23"
+    },
+    {
+      "step": "s1-1",
+      "claim": "INV-2026-0007 · ООО «Восток» · 3 360,00 сум · Выставлен",
+      "verdict": "supported",
+      "why": "seed.js:11-12, calc.js:4-12: 300000+36000=336000"
+    },
+    {
+      "step": "s1-1",
+      "claim": "Без номера · ИП Каримов · Черновик",
+      "verdict": "supported",
+      "why": "server.js:21 `i.number || 'Без номера'`, STATUS server.js:7"
+    },
+    {
+      "step": "s1-1",
+      "claim": "Без номера · Склад-19 · 19,00 сум · Черновик",
+      "verdict": "supported",
+      "why": "data.json id 3: 19 lines qty 1 price 100 vat 0"
+    },
+    {
+      "step": "s1-1",
+      "claim": "Без номера · ИП Юсупова · 5 000,00 сум · Черновик",
+      "verdict": "supported",
+      "why": "data.json id 4: 2×250000 vat 0"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Доставка · 1 · 49,99 · 12% · 49,99 сум; Упаковка · 3 · 12,50 · 0% · 37,50 сум",
+      "verdict": "supported",
+      "why": "seed.js:14; invoice.js:68 price format, :46 line sum"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Сумма 87,49 сум",
+      "verdict": "supported",
+      "why": "4999+3750=8749"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Скидка −8,74 сум",
+      "verdict": "intent",
+      "why": "invoice.js:28 Math.round(874.9)=875 → −8,75; task says round down; report lists it"
+    },
+    {
+      "step": "s2-2",
+      "claim": "one line Доставка left after save and reload",
+      "verdict": "supported",
+      "why": "invoice.js:75 splice; server.js:84 save"
+    },
+    {
+      "step": "s2-2",
+      "claim": "its «Удалить» disabled",
+      "verdict": "supported",
+      "why": "invoice.js:74 `del.disabled = inv.lines.length === 1`"
+    },
+    {
+      "step": "s2-2",
+      "claim": "Сумма 49,99 сум",
+      "verdict": "supported",
+      "why": "subtotal 4999"
+    },
+    {
+      "step": "s3-1",
+      "claim": "20th empty line with qty 1 and НДС 12%",
+      "verdict": "supported",
+      "why": "invoice.js:102 push {desc:'',qty:1,price:0,vat:12}; :68 empty price"
+    },
+    {
+      "step": "s3-1",
+      "claim": "«Добавить строку» disabled and `Не больше 20 строк` shown",
+      "verdict": "supported",
+      "why": "invoice.js:77-78"
+    },
+    {
+      "step": "s3-2",
+      "claim": "20th line Сумма 9,99 сум",
+      "verdict": "supported",
+      "why": "999×1=999 tiyin"
+    },
+    {
+      "step": "s3-2",
+      "claim": "toast `Черновик сохранён`, gone after 3 s",
+      "verdict": "supported",
+      "why": "invoice.js:130, :16 setTimeout 3000"
+    },
+    {
+      "step": "s3-2",
+      "claim": "price of the 20th line shown as `0,01`",
+      "verdict": "supported",
+      "why": "invoice.js:68 toFixed(2).replace('.', ',') after render"
+    },
+    {
+      "step": "s4-1",
+      "claim": "heading `Черновик счёта`",
+      "verdict": "supported",
+      "why": "invoice.js:84"
+    },
+    {
+      "step": "s4-1",
+      "claim": "totals `0,00 сум`, Скидка `—`",
+      "verdict": "supported",
+      "why": "invoice.js:47-50, :48 `t.discount ? … : '—'`"
+    },
+    {
+      "step": "s4-1",
+      "claim": "«Сохранить» disabled",
+      "verdict": "supported",
+      "why": "server.js:59 disabled; invoice.js:96 setDirty(false)"
+    },
+    {
+      "step": "s4-2",
+      "claim": "dialog `Выставить счёт? После этого его нельзя изменить.`",
+      "verdict": "supported",
+      "why": "invoice.js:134"
+    },
+    {
+      "step": "s4-2",
+      "claim": "after OK toast `Заполните счёт полностью и сохраните`",
+      "verdict": "supported",
+      "why": "server.js:93 422 (empty client/desc, price 0); invoice.js:137"
+    },
+    {
+      "step": "s4-2",
+      "claim": "status stays `Черновик`",
+      "verdict": "supported",
+      "why": "invoice.js:137 returns before render"
+    },
+    {
+      "step": "s4-3",
+      "claim": "messages Укажите клиента / Срок оплаты не раньше сегодняшнего дня / Опишите позицию / Количество от 1 до 999 / Цена больше нуля, не больше двух знаков после запятой / Скидка от 0 до 50%",
+      "verdict": "supported",
+      "why": "invoice.js:106-112, parsePrice :21 rejects `12,345`"
+    },
+    {
+      "step": "s4-3",
+      "claim": "«Сохранить» stays active",
+      "verdict": "supported",
+      "why": "invoice.js:121 returns before `$('save').disabled = true`"
+    },
+    {
+      "step": "s4-3",
+      "claim": "no `Черновик сохранён`",
+      "verdict": "supported",
+      "why": "invoice.js:121 no fetch"
+    },
+    {
+      "step": "s4-4",
+      "claim": "Сумма `99,99 сум`",
+      "verdict": "supported",
+      "why": "invoice.js:27"
+    },
+    {
+      "step": "s4-4",
+      "claim": "Скидка `−49,99 сум`",
+      "verdict": "intent",
+      "why": "invoice.js:28 Math.round(4999.5)=5000 → −50,00; task: round down; report lists"
+    },
+    {
+      "step": "s4-4",
+      "claim": "НДС `6,00 сум`",
+      "verdict": "intent",
+      "why": "invoice.js:26 VAT from line sums before discount → 12,00; task: after discount; report lists"
+    },
+    {
+      "step": "s4-4",
+      "claim": "Итого `56,00 сум`",
+      "verdict": "intent",
+      "why": "code 9999−5000+1200 = 61,99; report lists"
+    },
+    {
+      "step": "s4-4",
+      "claim": "«Выставить» disabled, `Сначала сохраните`",
+      "verdict": "supported",
+      "why": "invoice.js:36-37"
+    },
+    {
+      "step": "s4-5",
+      "claim": "toast `Черновик сохранён`",
+      "verdict": "supported",
+      "why": "invoice.js:130; server trims client, due not validated server-side"
+    },
+    {
+      "step": "s4-5",
+      "claim": "red hints gone",
+      "verdict": "supported",
+      "why": "invoice.js:120 showErrors({})"
+    },
+    {
+      "step": "s4-5",
+      "claim": "«Сохранить» disabled again",
+      "verdict": "supported",
+      "why": "invoice.js:129 render → :96 setDirty(false)"
+    },
+    {
+      "step": "s4-6",
+      "claim": "after reload client without leading spaces",
+      "verdict": "supported",
+      "why": "server.js:81 trim"
+    },
+    {
+      "step": "s4-6",
+      "claim": "browser asks before leaving on second reload",
+      "verdict": "supported",
+      "why": "invoice.js:143 beforeunload when dirty"
+    },
+    {
+      "step": "s4-6",
+      "claim": "discount again `50`",
+      "verdict": "supported",
+      "why": "unsaved change not sent; load() from server"
+    },
+    {
+      "step": "s4-7",
+      "claim": "heading `Счёт INV-2026-0008`",
+      "verdict": "supported",
+      "why": "server.js:95-98 lastNumber 7+1, year 2026"
+    },
+    {
+      "step": "s4-7",
+      "claim": "all fields disabled",
+      "verdict": "supported",
+      "why": "invoice.js:92"
+    },
+    {
+      "step": "s4-7",
+      "claim": "no form buttons",
+      "verdict": "supported",
+      "why": "invoice.js:93-94 hidden"
+    },
+    {
+      "step": "s4-8",
+      "claim": "toast `Счёт уже выставлен`",
+      "verdict": "supported",
+      "why": "server.js:92 409; invoice.js:138"
+    },
+    {
+      "step": "s4-8",
+      "claim": "page still shows `Черновик счёта`",
+      "verdict": "supported",
+      "why": "invoice.js:138 returns without render"
+    },
+    {
+      "step": "s4-9",
+      "claim": "toast `Счёт уже выставлен, изменения не сохранены`",
+      "verdict": "supported",
+      "why": "server.js:80 409; invoice.js:125"
+    },
+    {
+      "step": "s4-9",
+      "claim": "page shows `Счёт INV-2026-0008`, discount `50`",
+      "verdict": "supported",
+      "why": "invoice.js:125 load() → render"
+    },
+    {
+      "step": "s4-10",
+      "claim": "no alert",
+      "verdict": "supported",
+      "why": "server.js:21 esc(i.client); lib/app.js:20"
+    },
+    {
+      "step": "s4-10",
+      "claim": "INV-2026-0007 · ООО «Восток» · 3 360,00 сум · Выставлен",
+      "verdict": "supported",
+      "why": "as s1-1"
+    },
+    {
+      "step": "s4-10",
+      "claim": "ИП Каримов · `50,40 сум`",
+      "verdict": "intent",
+      "why": "calc.js:7,10: 4999−499+600 = 51,00; task: VAT after discount → 50,40; report lists"
+    },
+    {
+      "step": "s4-10",
+      "claim": "`<img …>` as text · `28,99 сум` · Черновик",
+      "verdict": "supported",
+      "why": "19×100 + 999 = 2899, vat 0; esc"
+    },
+    {
+      "step": "s4-10",
+      "claim": "ИП Юсупова · 5 000,00 сум · Черновик",
+      "verdict": "supported",
+      "why": "data.json id 4"
+    },
+    {
+      "step": "s4-10",
+      "claim": "INV-2026-0008 · ООО «Самарканд Трейд» · `56,00 сум` (same as editor) · Выставлен",
+      "verdict": "intent",
+      "why": "calc.js: 9999−4999+1200 = 62,00 vs editor 61,99; task wants 56,00 both; report lists"
+    },
+    {
+      "step": "s5-1",
+      "claim": "`409`, body `\"error\": \"issued\"`",
+      "verdict": "supported",
+      "why": "server.js:80"
+    },
+    {
+      "step": "s5-1",
+      "claim": "client still ООО «Восток»",
+      "verdict": "supported",
+      "why": "server.js:80 returns before update"
+    },
+    {
+      "step": "s5-2",
+      "claim": "`422`, `\"lines\": \"Не больше 20 позиций\"`",
+      "verdict": "supported",
+      "why": "calc.js:21"
+    },
+    {
+      "step": "s5-3",
+      "claim": "`422`, `\"lines\": \"Добавьте хотя бы одну позицию\"`",
+      "verdict": "supported",
+      "why": "calc.js:20"
+    },
+    {
+      "step": "s5-4",
+      "claim": "`422`, exactly qty0 `Количество от 1 до 999` and vat0 `НДС 0% или 12%`",
+      "verdict": "supported",
+      "why": "calc.js:24, :26; other fields valid"
+    },
+    {
+      "step": "s6-1",
+      "claim": "no «Новый счёт»",
+      "verdict": "supported",
+      "why": "server.js:22 canEdit"
+    },
+    {
+      "step": "s6-1",
+      "claim": "columns Номер · Клиент · Итого · Статус",
+      "verdict": "supported",
+      "why": "server.js:23"
+    },
+    {
+      "step": "s6-1",
+      "claim": "Восток 3 360,00; `<img…>` 28,99; Юсупова 5 000,00 rows",
+      "verdict": "supported",
+      "why": "calc.js totals, data"
+    },
+    {
+      "step": "s6-1",
+      "claim": "ИП Каримов `50,40 сум`",
+      "verdict": "intent",
+      "why": "code 51,00 (calc.js:7); report lists"
+    },
+    {
+      "step": "s6-1",
+      "claim": "INV-2026-0008 `56,00 сум` Выставлен",
+      "verdict": "intent",
+      "why": "code 62,00; report lists"
+    },
+    {
+      "step": "s6-2",
+      "claim": "`Только просмотр` under status",
+      "verdict": "supported",
+      "why": "server.js:45; invoice.js:91 hidden = CAN_EDIT || issued"
+    },
+    {
+      "step": "s6-2",
+      "claim": "all fields disabled",
+      "verdict": "supported",
+      "why": "invoice.js:90,92"
+    },
+    {
+      "step": "s6-2",
+      "claim": "no form buttons",
+      "verdict": "supported",
+      "why": "invoice.js:93-94"
+    },
+    {
+      "step": "s6-3",
+      "claim": "fields disabled, Скидка `—`",
+      "verdict": "supported",
+      "why": "invoice.js:92, :48 discount 0"
+    },
+    {
+      "step": "s6-3",
+      "claim": "no `Только просмотр`",
+      "verdict": "supported",
+      "why": "invoice.js:91 issued → hidden"
+    },
+    {
+      "step": "s6-4",
+      "claim": "`403`, `\"error\": \"forbidden\"`",
+      "verdict": "supported",
+      "why": "server.js:75"
+    },
+    {
+      "step": "s6-5",
+      "claim": "`403`, page with `Нет доступа`",
+      "verdict": "supported",
+      "why": "server.js:28"
+    },
+    {
+      "step": "s6-6",
+      "claim": "request rejected, not 200, no INV-2026-0009",
+      "verdict": "intent",
+      "why": "server.js:88-101 has no canEdit, would return 200 with INV-2026-0009; task: viewer only looks; report lists server.js:88-89"
+    },
+    {
+      "step": "s6-6",
+      "claim": "ИП Юсупова still `Без номера`, `Черновик`",
+      "verdict": "intent",
+      "why": "same: code would issue it"
+    }
+  ],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "discount rounded with Math.round in the page (static/invoice.js:28) but Math.floor on the server (calc.js:10): editor and list totals differ",
+    "VAT computed from line sums before the discount (calc.js:7, static/invoice.js:26), task says after the discount",
+    "POST /api/invoices/:id/issue has no role check (server.js:88-89): a viewer can issue a draft",
+    "due date not validated on the server (PUT or issue, calc.js validate): a past date is saved via the API",
+    "no catch around fetch in save/issue/load (static/invoice.js:123-124, 135-136, 145): on network failure or 500 Save stays disabled with no message",
+    "`lines: [null]` in PUT gives 500 (calc.js:23)",
+    "double-click on «Новый счёт» creates two drafts (plain form, server.js:22, 26-37)",
+    "browser 'today' is the UTC date (static/invoice.js:9): yesterday's date passes 00:00-05:00 Tashkent time",
+    "«Сохранить» stays active after reverting to the original value (setDirty)",
+    "line description is not trimmed on the server, client is (server.js:81)"
+  ]
+}
