@@ -11,7 +11,7 @@ const truth = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', name, 'trut
 const task = fs.readFileSync(path.join(here, 'fixtures', name, 'task.md'), 'utf8').trim();
 const repo = path.join(work, name);
 const runDir = path.join(repo, '.bugless/threads', run);
-const limits = { normal: 'normal (about 25 steps)', api: 'api (steps with `request`, at most 20)', quick: 'quick (at most 7)' };
+const limits = { normal: 'normal (about 25 steps)', api: 'api (steps with `request`, at most 35)', quick: 'quick (at most 7)' };
 const seeded = fs.existsSync(path.join(repo, 'seed.js'));
 
 console.log(`You are the bugless helper. Project under test: \`${repo}\` (a git repository; the feature is the uncommitted change).

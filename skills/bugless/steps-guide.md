@@ -10,7 +10,7 @@ Plugin rules, next to this guide in `../../rules/`: `steps.md` (how steps look),
 
 In the project: `.bugless/context/`, `.bugless/rules.md` and `.bugless/templates/` if they exist. Project rules and templates win over the plugin's. Take edge cases from the templates instead of inventing them, and skip the ones the change does not touch.
 
-Step limits by mode (your prompt names the mode): normal at most 25, `quick` at most 7, `ui` at most 16, `api` at most 20 (one request per step, so every error branch of the handler needs its own). Over the limit, merge steps on the same page or drop the ones that catch the same thing, never entries of your stock list without a report line. A short extra check fits into a neighbouring step's `do` ("…, then reload the page", "…, then delete the only task on this last page") as long as its `expect` stays within three things. In `api` mode, drop a branch only when 20 steps cannot hold it, and name it in the report.
+Step limits by mode (your prompt names the mode): normal at most 25, `quick` at most 7, `ui` at most 16, `api` at most 35 (one request per step, so every error branch of the handler needs its own). Over the limit, merge steps on the same page or drop the ones that catch the same thing, never entries of your stock list without a report line. A short extra check fits into a neighbouring step's `do` ("…, then reload the page", "…, then delete the only task on this last page") as long as its `expect` stays within three things. In `api` mode, drop a branch only when 35 steps cannot hold it, and name it in the report.
 
 ## 1. Read the change and take stock of it
 

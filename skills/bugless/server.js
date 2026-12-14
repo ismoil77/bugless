@@ -108,7 +108,10 @@ if (process.argv.includes('--check')) {
   // Lets whoever wrote steps.json verify it before a server starts.
   const count = steps.scenarios.reduce((n, sc) => n + sc.steps.length, 0);
   console.log(`bugless: ok, ${steps.scenarios.length} scenarios, ${count} steps`);
-  if (count > 25) console.log(`bugless: warning: ${count} steps; a person tires after about 25, so merge or cut the least useful`);
+  // API runs are one request per step and quick to follow, so they may run to 35.
+  const requests = steps.scenarios.reduce((n, sc) => n + sc.steps.filter((st) => st.request).length, 0);
+  const cap = requests * 2 > count ? 35 : 25;
+  if (count > cap) console.log(`bugless: warning: ${count} steps; a person tires after about ${cap}, so merge or cut the least useful`);
   // A rough count of the things an expect asks the person to look at: clauses split by `;`, sentence ends and commas,
   // ignoring text in backticks, quotes and brackets and commas inside numbers. A `- ` list counts as one thing,
   // together with the line ending in `:` that introduces it. Five or more almost always means more than three.

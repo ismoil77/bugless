@@ -49,7 +49,7 @@ The person only checks. Everything a machine can do before the check — startin
    - 3–8 lines on what was built and why, the user's focus, and the language of this conversation (steps are written in it);
    - what is running: addresses, logins, how the data is reached (database, API, console command);
    - "Read `${CLAUDE_SKILL_DIR}/steps-guide.md` first and follow it.";
-   - the mode and its step limit: normal (about 25), `quick` (at most 7), `ui` (appearance; the screenshot file names you made, see [Screenshots](#screenshots-ui)), `api` (steps with `request`, at most 20);
+   - the mode and its step limit: normal (about 25), `quick` (at most 7), `ui` (appearance; the screenshot file names you made, see [Screenshots](#screenshots-ui)), `api` (steps with `request`, at most 35);
    - the templates that fit the diff (by name, chosen with `rules/choose-templates.md`), and the paths of `.bugless/context/`, `.bugless/rules.md`, `.bugless/templates/` and `.bugless/references/` if they exist.
 
    The helper prepares the data and files, writes `steps.json`, checks it and returns a short report. Without an Agent tool, follow `${CLAUDE_SKILL_DIR}/steps-guide.md` yourself.
