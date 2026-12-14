@@ -60,7 +60,7 @@ test('serves page, steps and run name', async (t) => {
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /text\/html/);
   assert.deepEqual(await (await fetch(s.url + 'steps.json')).json(), STEPS);
-  assert.deepEqual(await (await fetch(s.url + 'run')).json(), { name: RUN });
+  assert.deepEqual(await (await fetch(s.url + 'run')).json(), { name: RUN, shared: false, guest: false, stand: false });
   assert.deepEqual(await (await fetch(s.url + 'results.json')).json(), {});
 });
 

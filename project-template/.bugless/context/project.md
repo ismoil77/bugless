@@ -5,3 +5,4 @@ Fill this once; Claude reads it before every run.
 - Logins: test users and their roles
 - Data: how to create test records (seeder, API, console command)
 - What matters most here:
+- Sharing (optional, see docs/share.md): tunnel hosts and fixed ports for `/bugless:share`, or keep them in `context/share.md`

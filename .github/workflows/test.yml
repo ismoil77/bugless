@@ -16,4 +16,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
-      - run: node --test skills/bugless/server.test.js skills/bugless/page.test.js
+      - run: node --test skills/bugless/server.test.js skills/bugless/page.test.js skills/bugless/share.test.js

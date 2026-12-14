@@ -14,10 +14,13 @@ const fail = (msg) => {
   process.exit(1);
 };
 
-if (!process.argv[2]) fail('usage: node server.js <run dir> [--no-open | --check | --wait]');
+if (!process.argv[2]) fail('usage: node server.js <run dir> [--no-open | --check | --wait] [--share lan|<public host>] [--app <url>] [--app-host <public host>] [--port N]');
 const runDir = path.resolve(process.argv[2]);
 const runName = path.basename(runDir);
 const noOpen = process.argv.includes('--no-open');
+// Every value of a repeatable flag: --share lan --share abc.devtunnels.ms
+const flagValues = (name) => process.argv.flatMap((a, i) => (a === name && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? [process.argv[i + 1]] : []));
+const shareArgs = flagValues('--share');
 const asksDir = path.join(runDir, 'asks');
 
 // --wait: a short-lived background command for the session. It ends when the page asks something
@@ -192,6 +195,90 @@ const TYPES = {
 };
 let port, finished = false;
 
+// --- Sharing (--share): other people open this run by a link with a token. See share.js and docs/share.md.
+//   --share lan          listen on the Wi-Fi too (0.0.0.0) and print the LAN links
+//   --share <host>       accept a tunnel's public host (Dev Tunnels, ngrok, Cloudflare): the tunnel connects to 127.0.0.1
+//   --app <url>          the app under test; guests reach it through a proxy on the next port (--app-port to fix it)
+//   --app-host <host>    the tunnel's public host for that proxy port
+// The owner (this computer, 127.0.0.1) works as before. Guests: token required, own results in reviews/, Finish does not stop the run.
+const share = require('./share.js');
+const sharing = shareArgs.length > 0;
+const lan = shareArgs.includes('lan');
+const hostOnly = (h) => h.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+const publicHosts = shareArgs.filter((h) => h !== 'lan').map(hostOnly);
+const appHosts = flagValues('--app-host').map(hostOnly);
+const appTarget = flagValues('--app')[0] || null;
+if (appTarget && !/^https?:\/\/[^/]+/i.test(appTarget)) fail('--app must be an address like http://127.0.0.1:3000');
+const fixedPort = Number(flagValues('--port')[0]) || null;
+const fixedAppPort = Number(flagValues('--app-port')[0]) || null;
+const token = sharing ? share.loadToken(path.dirname(runDir)) : null;
+const standDir = path.resolve(runDir, '..', '..', 'stand', 'bundle');
+const reviewsDir = path.join(runDir, 'reviews');
+let appPort = null;
+
+// A guest's name comes URI-encoded (headers carry ASCII only); it names their file in reviews/.
+function reviewerOf(req) {
+  let name = '';
+  try { name = decodeURIComponent(String(req.headers['x-bugless-reviewer'] || '')); } catch {}
+  name = name.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60);
+  return name ? { name, file: path.join(reviewsDir, require('node:crypto').createHash('sha1').update(name.toLowerCase()).digest('hex').slice(0, 12) + '.json') } : null;
+}
+
+const STATUSES = ['pass', 'issue', 'fail', 'skip'];
+const allSteps = () => steps.scenarios.flatMap((sc) => sc.steps);
+function progress(data) {
+  const counts = Object.fromEntries(STATUSES.map((s) => [s, 0]));
+  for (const st of allSteps()) {
+    const s = data.steps?.[st.id]?.status;
+    if (counts[s] !== undefined) counts[s]++;
+  }
+  return { counts, total: allSteps().length, finished: data.finished === true, updatedAt: data.updatedAt || null, current: data.current || null };
+}
+
+// Who checks what: the owner's results and every guest's, for the strip at the top of the page.
+function listReviews() {
+  const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  const out = [];
+  const own = read(path.join(runDir, 'results.json'));
+  if (own && own.updatedAt) out.push({ owner: true, name: own.reviewer || null, ...progress(own) });
+  let names = [];
+  try { names = fs.readdirSync(reviewsDir).filter((n) => n.endsWith('.json')).sort(); } catch {}
+  for (const n of names) {
+    const r = read(path.join(reviewsDir, n));
+    if (r && r.reviewer) out.push({ owner: false, name: r.reviewer, ...progress(r) });
+  }
+  return out;
+}
+
+// Where a guest opens the app: the proxy, on the address the guest used for this page.
+function appLinkFor(req) {
+  if (!appTarget || !appPort) return null;
+  const host = String(req.headers.host || '').toLowerCase();
+  const name = host.replace(/:\d+$/, '');
+  const i = publicHosts.indexOf(host) >= 0 ? publicHosts.indexOf(host) : publicHosts.indexOf(name);
+  if (i >= 0) return appHosts[i] || appHosts[0] ? 'https://' + (appHosts[i] || appHosts[0]) : null; // a tunnel host is HTTPS
+  return `${share.isHttps(req) ? 'https' : 'http'}://${name.includes(':') ? `[${name}]` : name}:${appPort}`;
+}
+
+function standFiles(req, res, name) {
+  let info;
+  try {
+    info = JSON.parse(fs.readFileSync(path.join(standDir, 'stand.json'), 'utf8'));
+  } catch {
+    return send(res, 404, 'no stand bundle: run node stand.js pack <project root> first');
+  }
+  if (name === 'take-stand.cmd' || name === 'take-stand.sh') {
+    const { windowsScript, unixScript } = require('./stand.js');
+    const base = `${share.isHttps(req) || publicHosts.includes(String(req.headers.host).toLowerCase()) ? 'https' : 'http'}://${req.headers.host}`;
+    const args = { base, token: token || '', name: info.name, url: info.url, containers: info.containers !== false, portable: !!info.portable };
+    const body = name.endsWith('.cmd') ? windowsScript(args) : unixScript(args);
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+    return res.end(body);
+  }
+  if (!['stand.json', 'files.tar', 'images.tar', 'portable.tar'].includes(name)) return send(res, 404, 'not found');
+  return serveFile(res, path.join(standDir, name));
+}
+
 function send(res, code, body = '', type = 'text/plain; charset=utf-8') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(body);
@@ -237,14 +324,28 @@ async function readBody(req) {
 
 async function handle(req, res) {
   // A foreign Host means DNS rebinding: another site resolving its name to 127.0.0.1 to read the run.
+  // While sharing, any Host may come (a LAN address, a tunnel), but then only with the token, which such a site does not have.
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
-  if (!hosts.includes(req.headers.host)) return send(res, 403, 'foreign host');
-  let p;
+  const guest = sharing && !share.isOwner(req, port);
+  if (!sharing && !hosts.includes(req.headers.host)) return send(res, 403, 'foreign host');
+  let p, url;
   try {
-    p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    url = new URL(req.url, 'http://x');
+    p = decodeURIComponent(url.pathname);
   } catch {
     return send(res, 400, 'bad path');
   }
+  if (guest) {
+    if (!share.same(share.tokenOf(req), token)) return send(res, 403, 'bugless: open the run with the link that has the access token (?t=...)');
+    if (req.method === 'GET' && url.searchParams.has('t')) {
+      // Into a cookie and out of the address bar, so the link is not copied around with the token by accident.
+      share.setTokenCookie(res, token, share.isHttps(req));
+      res.writeHead(302, { Location: url.pathname, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+  }
+  const reviewer = guest ? reviewerOf(req) : null;
+  const resultsFile = guest ? reviewer && reviewer.file : path.join(runDir, 'results.json');
   const media = p.startsWith('/media/') ? p.slice(7) : null;
   const prepared = p.startsWith('/files/') ? p.slice(7) : null; // files prepared for the steps, read-only
   const ask = p.startsWith('/asks/') ? p.slice(6) : null; // a question from the page: asks/<id>.json
@@ -254,12 +355,17 @@ async function handle(req, res) {
 
   if (req.method === 'GET') {
     if (p === '/') return serveFile(res, path.join(__dirname, 'page.html'), { page: true });
-    if (p === '/run') return send(res, 200, JSON.stringify({ name: runName }), TYPES['.json']);
+    if (p === '/run') {
+      const info = { name: runName, shared: sharing, guest, stand: fs.existsSync(path.join(standDir, 'stand.json')) };
+      if (guest && appTarget) info.app = { from: new URL(appTarget).origin, to: appLinkFor(req), token };
+      return send(res, 200, JSON.stringify(info), TYPES['.json']);
+    }
     if (p === '/steps.json') return serveFile(res, path.join(runDir, 'steps.json'));
     if (p === '/results.json') {
-      const file = path.join(runDir, 'results.json');
-      return fs.existsSync(file) ? serveFile(res, file) : send(res, 200, '{}', TYPES['.json']);
+      return resultsFile && fs.existsSync(resultsFile) ? serveFile(res, resultsFile) : send(res, 200, '{}', TYPES['.json']);
     }
+    if (p === '/reviews') return send(res, 200, JSON.stringify(sharing ? listReviews() : []), TYPES['.json']);
+    if (p.startsWith('/stand/')) return standFiles(req, res, p.slice(7));
     if (p === '/asks') return send(res, 200, JSON.stringify(listAsks()), TYPES['.json']);
     if (media) return serveFile(res, path.join(runDir, 'media', media), { userFile: true });
     if (prepared) return serveFile(res, path.join(runDir, 'files', prepared), { userFile: true });
@@ -269,22 +375,31 @@ async function handle(req, res) {
 
   // Writes only from our own page: a foreign tab sends a different Origin, an old tab of another run a different run name.
   const origin = req.headers.origin;
-  if (origin && !hosts.some((h) => origin === 'http://' + h)) return send(res, 403, 'foreign origin');
+  const own = guest ? [req.headers.host] : [...hosts, ...(sharing ? [req.headers.host] : [])];
+  if (origin && !own.some((h) => origin === 'http://' + h || origin === 'https://' + h)) return send(res, 403, 'foreign origin');
   if (req.headers['x-bugless-run'] !== runName) return send(res, 409, 'another run');
   if (req.method !== 'PUT') return send(res, 404, 'not found');
 
   if (p === '/results.json') {
     if (finished) return send(res, 409, 'run finished'); // a save still in flight must not overwrite the finished results
+    if (guest && !reviewer) return send(res, 400, 'reviewer name needed');
     let data;
     try {
       data = JSON.parse(await readBody(req));
     } catch {
       return send(res, 400, 'bad json');
     }
-    const file = path.join(runDir, 'results.json');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return send(res, 400, 'bad json');
+    const file = resultsFile;
+    if (guest) {
+      // A guest's results are their own file: two people never overwrite each other, and their Finish does not end the run.
+      data.reviewer = reviewer.name;
+      fs.mkdirSync(reviewsDir, { recursive: true });
+    }
     fs.writeFileSync(file + '.tmp', JSON.stringify(data, null, 2));
     fs.renameSync(file + '.tmp', file);
-    if (data.finished === true) {
+    if (guest && data.finished === true) console.log(`bugless: reviewer finished: ${reviewer.name} ${file}`);
+    if (!guest && data.finished === true) {
       finished = true;
       res.on('finish', () => {
         dropRemovedMedia(data);
@@ -317,7 +432,8 @@ async function handle(req, res) {
     fs.mkdirSync(asksDir, { recursive: true });
     const file = path.join(asksDir, ask);
     if (fs.existsSync(file)) return send(res, 409, 'already asked');
-    fs.writeFileSync(file + '.tmp', JSON.stringify({ ...data, at: new Date().toISOString() }, null, 2));
+    const from = guest ? { from: reviewer ? reviewer.name : 'guest' } : {}; // a guest's question says who asked; the owner's has no `from`
+    fs.writeFileSync(file + '.tmp', JSON.stringify({ ...data, ...from, at: new Date().toISOString() }, null, 2));
     fs.renameSync(file + '.tmp', file);
     return send(res, 204);
   }
@@ -367,7 +483,7 @@ function listAsks() {
       const q = JSON.parse(fs.readFileSync(path.join(asksDir, n), 'utf8'));
       const base = path.join(asksDir, n.replace(/\.json$/, ''));
       const answer = fs.existsSync(base + '.answer.md') ? fs.readFileSync(base + '.answer.md', 'utf8') : null;
-      return [{ id: n.replace(/\.json$/, ''), step: q.step, kind: q.kind, text: q.text, at: q.at, seen: fs.existsSync(base + '.seen'), answer }];
+      return [{ id: n.replace(/\.json$/, ''), step: q.step, kind: q.kind, text: q.text, from: q.from, at: q.at, seen: fs.existsSync(base + '.seen'), answer }];
     } catch {
       return [];
     }
@@ -433,18 +549,50 @@ server.once('listening', () => {
   server.on('error', (e) => fail('server error: ' + e.message));
   const url = `http://127.0.0.1:${port}/`;
   console.log('bugless: ' + url);
+  if (sharing) startSharing();
   if (!noOpen) openBrowser(url);
 });
+
+// The links to give out, and the app proxy. A tunnel is started by the session (docs/share.md), not here.
+function startSharing() {
+  const print = () => {
+    if (lan) {
+      const ips = share.lanAddresses();
+      if (!ips.length) console.log('bugless: share: no Wi-Fi/LAN address found; is this computer on a network?');
+      for (const ip of ips) console.log(`bugless: share lan http://${ip}:${port}/?t=${token}`);
+    }
+    for (const h of publicHosts) console.log(`bugless: share https://${h}/?t=${token}`);
+    if (appPort) console.log(`bugless: share app port ${appPort} -> ${appTarget}`);
+  };
+  if (!appTarget) return print();
+  const proxy = share.appProxy({ target: appTarget, token });
+  let p = fixedAppPort || port + 1, tries = fixedAppPort ? 1 : TRIES;
+  const attempt = () => {
+    proxy.removeAllListeners('error');
+    proxy.once('error', (e) => {
+      if (e.code === 'EADDRINUSE' && --tries > 0) return (p++, attempt());
+      console.error(`bugless: share: app proxy cannot listen on ${p}: ${e.message}; guests will not reach the app`);
+      print();
+    });
+    proxy.listen(p, lan ? '0.0.0.0' : '127.0.0.1');
+  };
+  proxy.once('listening', () => {
+    appPort = proxy.address().port;
+    print();
+  });
+  attempt();
+}
 
 function listen(p, triesLeft) {
   server.removeAllListeners('error');
   server.once('error', (e) => {
     if (e.code !== 'EADDRINUSE') fail('cannot listen: ' + e.message);
-    if (triesLeft > 1) return listen(p + 1, triesLeft - 1);
-    fail(`ports ${p - TRIES + 1}-${p} are all taken: stop old bugless servers or whatever holds them`);
+    if (!fixedPort && triesLeft > 1) return listen(p + 1, triesLeft - 1);
+    fail(fixedPort ? `port ${p} is taken: a long-lived link points at it, so stop what holds it` : `ports ${p - TRIES + 1}-${p} are all taken: stop old bugless servers or whatever holds them`);
   });
-  server.listen(p, '127.0.0.1');
+  // Sharing on the Wi-Fi listens on every interface; otherwise only this computer can connect.
+  server.listen(p, lan ? '0.0.0.0' : '127.0.0.1');
 }
 
 const TRIES = 20;
-listen(preferredPort(runName), TRIES);
+listen(fixedPort || preferredPort(runName), TRIES);
