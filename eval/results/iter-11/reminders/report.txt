@@ -1,0 +1,19 @@
+bugless: ok, 3 scenarios, 24 steps
+Templates: dates.md, form.md, list.md (plus api.md for the three request steps).
+Prepared: added user `timur@example.com` / `timur-pass` (Moscow) to data.json, plus 5 reminders for Malika (one of them yesterday) and 1 for Timur (id 6), all placed relative to 14.12.2026 in Tashkent. Logins checked with the browser form's request and `Origin: http://localhost:4108`. A session for Malika's API steps was opened with /api/login, cookie `sid=13348e…`; it lives in the server's memory, so the s2 steps fail if the app restarts. To rebuild the data: `node .bugless/threads/2026-12-14-eval-11/prepare.js`.
+Data expires: it only fits until 23:29 Tashkent time on 14.12.2026 (21:29 Moscow). After that the groups and the explicit dates in the steps are wrong; rerun prepare.js and change the dates.
+restore: set Malika's time zone back to Asia/Tashkent. cleanup: Timur and every reminder, removed with `node seed.js`.
+Likely bugs: none found. The code matches the task: UTC storage, conversion for both zones, the past check and the 365-day check.
+Not handled in code:
+- The «Добавить» button is never disabled, so a double click adds two reminders (static/reminders.js:32-40).
+- No fetch has a `catch`. If the network or server fails, no message is shown and the list is not updated (static/reminders.js:23,35,43,46).
+- The 100-character title limit exists only in the browser (`maxlength`, server.js:21). The server accepts any length (server.js:50).
+- No `overflow-wrap`, so long titles without spaces do not wrap (static/style.css).
+- DELETE /api/reminders/:id of another user's reminder answers 200 with the caller's own list, not 403/404; nothing is deleted (server.js:65, steps s2-1, s3-2). Same for an unknown id.
+Not settled:
+- A reminder from a past day goes under «Позже», with its date: `13.12.2026 18:00 — Забрать посылку` (time.js:22, step s1-1).
+- Reminders whose time has passed today stay under «Сегодня» (time.js:22).
+- The year limit is a fixed 365 days, not a calendar year. Once 29.02.2028 is inside the window, the limit is a day shorter (server.js:5).
+- No media query for a 360 px screen.
+- Steps s1-8 and s1-9 test the one-minute boundary. The tester has to press «Добавить» before the minute changes.
+Review (second helper): 5 fixes in steps.json (s1-2, s1-8, s1-10, s1-13, s3-2), no new bugs; details in review.md.

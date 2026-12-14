@@ -11,7 +11,7 @@ const truth = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', name, 'trut
 const task = fs.readFileSync(path.join(here, 'fixtures', name, 'task.md'), 'utf8').trim();
 const repo = path.join(work, name);
 const runDir = path.join(repo, '.bugless/threads', run);
-const limits = { normal: 'normal (about 25 steps)', api: 'api (steps with `request`, at most 20)', quick: 'quick (at most 7)' };
+const limits = { normal: 'normal (about 25 steps)', api: 'api (steps with `request`, at most 35)', quick: 'quick (at most 7)' };
 const seeded = fs.existsSync(path.join(repo, 'seed.js'));
 
 console.log(`You are the bugless reviewer. Project under test: \`${repo}\` (a git repository; the feature is the uncommitted change).
@@ -20,7 +20,7 @@ Run folder: \`${runDir}/\` (steps.json, inventory.md, report.txt and files/ are 
 What was built (language of this conversation: Russian, the steps are in Russian):
 ${task}
 
-What is running: the app at \`http://localhost:${truth.port}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; test logins are in \`seed.js\`. The helper has already prepared the data: do not reset it.` : ''}
+What is running: the app at \`http://localhost:${truth.port + Number(process.env.PORT_OFFSET || 0)}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; test logins are in \`seed.js\`. The helper has already prepared the data: do not reset it.` : ''}
 
 Read \`${plugin}/skills/bugless/review-guide.md\` first and follow it.
 Mode: ${limits[truth.mode]}.

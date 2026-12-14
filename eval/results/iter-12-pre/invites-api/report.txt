@@ -1,0 +1,13 @@
+bugless: ok, 6 scenarios, 20 steps
+Шаблоны: api.md, permissions.md, list.md.
+prepared: в data.json добавлены приглашения `inv-dilnoza` (команда 1, `Dilnoza@Example.com`) и 5 активных `office1..5@example.com` в команде 2; данные годны примерно до 2026-12-17 06:46 UTC (`inv-farrukh` из seed — до 07:43).
+restore: nothing. cleanup: созданные приглашения и участие Дилнозы в команде 1 (`node seed.js`).
+Likely bugs:
+- invites.js:36 — срок `TTL_HOURS * 60 * 1000` = 72 минуты, а не 72 часа → s1-1
+- invites.js:22 — duplicate сравнивает email через `===`, `Farrukh@Example.com` создаёт второе приглашение → s1-6
+- invites.js:23 — `pending.length > MAX_PENDING` пропускает шестое приглашение (409 только на седьмом) → s4-2
+Not settled:
+- GET-список отдаёт `token` всех приглашений любому участнику, включая `member` (invites.js:41, server.js:67)
+- в фильтре нет статуса `expired`, просроченные показываются как `pending` (server.js:58-65); принятие уже состоящим в команде помечает приглашение accepted, роль не меняется (server.js:99)
+Убрано из-за лимита 20 шагов: bad_email, bad_role, bad_json, bad_status, limit<1, повторный отзыв (200), DELETE от member (403) и чужого/несуществующего id (404), accept с неизвестным токеном (404), 401 на GET/DELETE/accept, несуществующая команда, пятое приглашение на границе лимита.
+s3-2/s3-3: если баг s1-6 срабатывает, total и список будут на одно приглашение больше.

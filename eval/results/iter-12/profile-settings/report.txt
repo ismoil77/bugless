@@ -1,0 +1,13 @@
+bugless: ok, 5 scenarios, 25 steps
+Templates: form.md, upload.md, navigation.md.
+Prepared: demo user `timur@example.com` / `timur-pass` (login checked with Origin http://localhost:4307); files in files/: picture-green.gif, over-2mb.png (2 097 153 B), exactly-2mb.png (2 097 152 B), photo-red.jpg; a 160-character bio text in prepared.
+Restore: nothing. Cleanup: `node seed.js` to reset Timur's profile; delete `uploads/` (photos uploaded by the steps).
+Likely bugs:
+- The name in the header is not updated after save: profile.js:31-36 never touches `nav .me` (lib/app.js:22); only a reload shows it → s2-10.
+Not handled in code:
+- No catch on any fetch/res.json() (static/profile.js:25-26, 43-44, 52-53): with the network down nothing is shown and «Сохранить» stays disabled; no busy state for upload/delete, no confirmation on «Удалить фото».
+- `Не длиннее 160 символов` (server.js:42) has no `.error[data-for="bio"]` on the page (server.js:29), so profile.js:28 drops it silently; only reachable via the API (s5-3).
+- «Удалить фото» (static/profile.js:51-58) never checks res.ok: if DELETE fails (e.g. session gone, 401) the page still replaces the photo with an empty initials block and hides the button, although the photo is kept.
+- The server trusts Content-Type, not the file content (server.js:50-51); old avatar files are never deleted (server.js:54,64); name length and initials count UTF-16 units, an emoji-first word gives half a character (server.js:9,41); no cache headers for Back after logout.
+Not settled:
+- The initials are not refreshed after a name save until reload (s2-13); after sign-in the user lands on `/`, not back on /profile (s1-2); /avatars/* is served without sign-in (server.js:68); no media query for 360 px in style.css.

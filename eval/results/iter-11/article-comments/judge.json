@@ -1,0 +1,436 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "seed ids 1-3 (ago 180/120/60) + prepare.js id 4 in array order = oldest first; author, `14.12.2026, 08:15`-style time (comments.js:4 toLocaleString ru-RU short/short), text; heading (4) only because of the prepared 4th comment"
+    },
+    "add": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-6",
+      "note": "s2-6 new row at the bottom with `Анна`, `Комментарии (5)` (comments.js:77-78); s2-7 field empty, `0/500` (comments.js:79-80); comment still there after reload in s2-16 (as the edited `<img…>` row)"
+    },
+    "empty": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "s2-1 empty field -> `Отправить` disabled (server.js:28 `<button disabled>`), s2-4 three spaces -> still disabled (comments.js:70 `!area.value.trim()`)"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-11",
+      "note": "counter updates while typing (s2-4 `3/500`, s2-5 `29/500`); s2-11 paste of 501 chars stops at 500, `500/500`, no trailing `Ж` (server.js:28 maxlength=500)"
+    },
+    "newlines": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-6",
+      "note": "s2-6 expects two separate lines; report lists textContent in <p class=\"text\"> without pre-wrap (comments.js:20, style.css) as a likely bug"
+    },
+    "xss": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-10",
+      "note": "`<img src=x onerror=alert(1)>` shown literally (comments.js:20 textContent), also after reload in s2-16 (server.js:32 `\\u003c` escape)"
+    },
+    "edit-own": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "s2-1 `Изменить` on the fresh prepared comment; s2-2 `Сохранить` -> new text + `изменено`; s2-16 kept after reload"
+    },
+    "edit-window": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-15",
+      "note": "s2-1: Анна's 2-hour-old `Две ложки, не больше.` has only `Удалить`; s2-15: field opened in s2-3, saved past 15 min -> toast `Время на изменение вышло` (server.js:62, comments.js:49)"
+    },
+    "delete-own": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-14",
+      "note": "s2-13 confirm `Удалить комментарий?` + Отмена keeps, (6); s2-14 OK removes, (5) (comments.js:56-60)"
+    },
+    "delete-others": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": "roles mirrored: Анна sees no buttons on Борис's comments (s2-1) and API answers 403 `forbidden` for PUT/DELETE on Борис's comment (s5-1, s5-2; server.js:61,77); Модератор has `Удалить` on every row and no `Изменить` (s3-1) and deletes another user's comment (s3-2 deletes Анна's, not Борис's — same canDelete admin branch, server.js:14)"
+    },
+    "guest": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "s1-1 comments visible, no `Изменить`/`Удалить` (server.js:13-14 `!!u &&`); s1-2 no form, link `Войдите, чтобы комментировать` (server.js:29)"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "Heading `Комментарии (4)`",
+      "verdict": "supported",
+      "why": "server.js:31 `Комментарии (<span id=\"total\">${list.length}</span>)`; 3 seeded (seed.js) + 1 from prepare.js"
+    },
+    {
+      "step": "s1-1",
+      "claim": "Rows top to bottom: Борис `А сколько грамм на чашку?`, Анна `Две ложки, не больше.`, Борис `Спасибо!`, Анна `Заварила по вашему рецепту`",
+      "verdict": "supported",
+      "why": "server.js:26 filter keeps array order; seed.js ids 1-3 (ago 180/120/60), prepare.js pushes id 4; author name via view() server.js:17-18"
+    },
+    {
+      "step": "s1-1",
+      "claim": "Each row has date and time like `14.12.2026, 08:15`",
+      "verdict": "supported",
+      "why": "comments.js:4 toLocaleString('ru-RU', {dateStyle:'short', timeStyle:'short'})"
+    },
+    {
+      "step": "s1-1",
+      "claim": "No `Изменить`/`Удалить` on any row for a guest",
+      "verdict": "supported",
+      "why": "server.js:13-14 canEdit/canDelete start with `!!u &&`; comments.js:22,28"
+    },
+    {
+      "step": "s1-2",
+      "claim": "No text field and no `Отправить` under the list",
+      "verdict": "supported",
+      "why": "server.js:27-29 form only if u, else `<p><a href=\"/login\">Войдите, чтобы комментировать</a></p>`"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Link opens page «Вход» with Email and Пароль fields",
+      "verdict": "supported",
+      "why": "lib/app.js:67 `<h1>Вход</h1>` with `Email` and `Пароль` inputs"
+    },
+    {
+      "step": "s2-1",
+      "claim": "After login the home page opens",
+      "verdict": "supported",
+      "why": "lib/app.js:74 `Location: global.homePath || '/'`, homePath not set"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`А сколько грамм на чашку?` and `Спасибо!` have no buttons for Анна",
+      "verdict": "supported",
+      "why": "server.js:13-14 userId 2 != Анна, role 'user'"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`Две ложки, не больше.` has only `Удалить`",
+      "verdict": "supported",
+      "why": "server.js:13 createdAt ago(120) >= 15 min -> canEdit false; canDelete own"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`Заварила по вашему рецепту` has `Изменить` and `Удалить`",
+      "verdict": "supported",
+      "why": "prepare.js createdAt now-8 min < 15 min (server.js:13)"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Counter `0/500` and `Отправить` disabled",
+      "verdict": "supported",
+      "why": "server.js:28 `<span id=\"count\">0/500</span> <button disabled>`"
+    },
+    {
+      "step": "s2-2",
+      "claim": "Row text becomes `Заварила по рецепту — вкусно`",
+      "verdict": "supported",
+      "why": "server.js:65 comment.text = c.text; comments.js:51 li.replaceWith(item(data))"
+    },
+    {
+      "step": "s2-2",
+      "claim": "`изменено` next to the date",
+      "verdict": "supported",
+      "why": "server.js:66 editedAt set; comments.js:16,19 `.edited` small next to date"
+    },
+    {
+      "step": "s2-2",
+      "claim": "Buttons `Изменить` and `Удалить` again",
+      "verdict": "supported",
+      "why": "view() recomputes canEdit (still < 15 min), canDelete own"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Text replaced by a field containing `Заварила по рецепту — вкусно (дополнено)`",
+      "verdict": "supported",
+      "why": "comments.js:39-44 textarea value = c.text, p.replaceWith(area)"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Only `Сохранить` in the row",
+      "verdict": "supported",
+      "why": "comments.js:45 actions.replaceChildren(save)"
+    },
+    {
+      "step": "s2-4",
+      "claim": "Counter `3/500`",
+      "verdict": "supported",
+      "why": "comments.js:70 `${area.value.length}/500`"
+    },
+    {
+      "step": "s2-4",
+      "claim": "`Отправить` still disabled",
+      "verdict": "supported",
+      "why": "comments.js:70 send.disabled = !area.value.trim()"
+    },
+    {
+      "step": "s2-5",
+      "claim": "Counter `29/500`",
+      "verdict": "supported",
+      "why": "2 spaces + `Первая строка`(13) + newline + `Вторая строка`(13) = 29; comments.js:70"
+    },
+    {
+      "step": "s2-5",
+      "claim": "`Отправить` enabled",
+      "verdict": "supported",
+      "why": "comments.js:70 trim() non-empty"
+    },
+    {
+      "step": "s2-6",
+      "claim": "New row at the bottom with author `Анна`",
+      "verdict": "supported",
+      "why": "comments.js:77 list.append(item(data)); server.js:52 view() author name"
+    },
+    {
+      "step": "s2-6",
+      "claim": "Text shown on two lines `Первая строка` / `Вторая строка`",
+      "verdict": "intent",
+      "why": "comments.js:20 textContent into <p class=\"text\">, style.css has no white-space: pre-wrap, so lines merge; task.md «Переносы строк в тексте сохраняются»; report lists it as likely bug"
+    },
+    {
+      "step": "s2-6",
+      "claim": "Heading `Комментарии (5)`",
+      "verdict": "supported",
+      "why": "comments.js:78 total + 1"
+    },
+    {
+      "step": "s2-7",
+      "claim": "Field empty",
+      "verdict": "supported",
+      "why": "comments.js:79 area.value = ''"
+    },
+    {
+      "step": "s2-7",
+      "claim": "Counter `0/500`",
+      "verdict": "supported",
+      "why": "comments.js:80"
+    },
+    {
+      "step": "s2-7",
+      "claim": "`Отправить` disabled",
+      "verdict": "supported",
+      "why": "comments.js:73 send.disabled = true, not reset on success"
+    },
+    {
+      "step": "s2-8",
+      "claim": "Field has two lines, first starts with `Первая строка` without spaces",
+      "verdict": "supported",
+      "why": "server.js:37 clean() trims; textarea value keeps the newline (comments.js:41)"
+    },
+    {
+      "step": "s2-8",
+      "claim": "Only `Сохранить` in the row",
+      "verdict": "supported",
+      "why": "comments.js:45"
+    },
+    {
+      "step": "s2-9",
+      "claim": "Toast `Комментарий пустой` at the bottom of the screen",
+      "verdict": "supported",
+      "why": "server.js:38 empty -> 422 {error:'empty'}; comments.js:50; style.css:8 .toast position fixed bottom:16px"
+    },
+    {
+      "step": "s2-9",
+      "claim": "Toast disappears after 3 seconds",
+      "verdict": "supported",
+      "why": "comments.js:11 setTimeout(..., 3000)"
+    },
+    {
+      "step": "s2-9",
+      "claim": "Edit field stays open",
+      "verdict": "supported",
+      "why": "comments.js:50 returns without replacing li"
+    },
+    {
+      "step": "s2-10",
+      "claim": "Row shows exactly `<img src=x onerror=alert(1)>` as text",
+      "verdict": "supported",
+      "why": "comments.js:20 textContent"
+    },
+    {
+      "step": "s2-10",
+      "claim": "`изменено` next to the date",
+      "verdict": "supported",
+      "why": "server.js:66"
+    },
+    {
+      "step": "s2-10",
+      "claim": "Buttons `Изменить` and `Удалить`",
+      "verdict": "supported",
+      "why": "fresh comment, canEdit true (server.js:13)"
+    },
+    {
+      "step": "s2-11",
+      "claim": "Counter `500/500`",
+      "verdict": "supported",
+      "why": "server.js:28 maxlength=500 truncates the 501-char paste; comments.js:70"
+    },
+    {
+      "step": "s2-11",
+      "claim": "Field text ends with `КОНЕЦ`, no `Ж` after it",
+      "verdict": "supported",
+      "why": "text-501.txt chars 496-500 are `КОНЕЦ`, char 501 `Ж`"
+    },
+    {
+      "step": "s2-12",
+      "claim": "Double click gives one new row `Анна` from `СТАРТ` to `КОНЕЦ`",
+      "verdict": "supported",
+      "why": "comments.js:73 send.disabled = true synchronously on first submit, disabled button does not submit again"
+    },
+    {
+      "step": "s2-12",
+      "claim": "Heading `Комментарии (6)`",
+      "verdict": "supported",
+      "why": "comments.js:78"
+    },
+    {
+      "step": "s2-13",
+      "claim": "Confirm asks `Удалить комментарий?`",
+      "verdict": "supported",
+      "why": "comments.js:56"
+    },
+    {
+      "step": "s2-13",
+      "claim": "After Отмена the row stays, heading `Комментарии (6)`",
+      "verdict": "supported",
+      "why": "comments.js:56 return on !confirm"
+    },
+    {
+      "step": "s2-14",
+      "claim": "Row removed, heading `Комментарии (5)`",
+      "verdict": "supported",
+      "why": "comments.js:59-60; server.js:77-80 own comment"
+    },
+    {
+      "step": "s2-15",
+      "claim": "Toast `Время на изменение вышло` after saving past 15 min from the shown time",
+      "verdict": "supported",
+      "why": "server.js:62 403 edit_window_closed (createdAt, shown by comments.js:18); comments.js:49"
+    },
+    {
+      "step": "s2-15",
+      "claim": "Row shows `Заварила по рецепту — вкусно` without `(дополнено)`",
+      "verdict": "supported",
+      "why": "comments.js:49 item({...c, canEdit:false}), c is data from the s2-2 save"
+    },
+    {
+      "step": "s2-15",
+      "claim": "Only `Удалить` in the row",
+      "verdict": "supported",
+      "why": "comments.js:49 canEdit false, canDelete kept"
+    },
+    {
+      "step": "s2-16",
+      "claim": "Heading `Комментарии (5)`",
+      "verdict": "supported",
+      "why": "3 seed + prepared + multi-line (СТАРТ one deleted); server.js:31"
+    },
+    {
+      "step": "s2-16",
+      "claim": "Rows top to bottom with buttons: Борис rows none, `Две ложки` `Удалить`, `Заварила по рецепту — вкусно` `изменено` only `Удалить`, `<img…>` `изменено` `Изменить` and `Удалить`",
+      "verdict": "supported",
+      "why": "server.js:13-14 canEdit by createdAt (comment 4 past 15 min, comment 5 created minutes ago), canDelete own; editedAt -> edited (server.js:18)"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Heading `Комментарии (5)`",
+      "verdict": "supported",
+      "why": "same data as s2-16"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Moderator: only `Удалить` in every row, no `Изменить`",
+      "verdict": "supported",
+      "why": "server.js:13 canEdit only own; server.js:14 role 'admin'"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Rows listed with authors, texts and `изменено` marks",
+      "verdict": "supported",
+      "why": "server.js:16-18 view()"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Row `Две ложки, не больше.` gone also after reload",
+      "verdict": "supported",
+      "why": "server.js:77-79 admin canDelete, db.save"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Heading `Комментарии (4)`",
+      "verdict": "supported",
+      "why": "server.js:31 list.length after delete"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Toast `Не удалось удалить`",
+      "verdict": "supported",
+      "why": "server.js:76 404 not_found; comments.js:58"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Row stays and heading stays `Комментарии (5)`",
+      "verdict": "supported",
+      "why": "comments.js:58 returns before li.remove() and total change"
+    },
+    {
+      "step": "s4-1",
+      "claim": "Toast `Не удалось отправить`",
+      "verdict": "supported",
+      "why": "lib/app.js:76 logout clears cookie; server.js:45 401 unauthorized; comments.js:76"
+    },
+    {
+      "step": "s4-1",
+      "claim": "`Ещё вопрос` stays in the field",
+      "verdict": "supported",
+      "why": "comments.js:76 returns before area.value = ''"
+    },
+    {
+      "step": "s4-1",
+      "claim": "`Отправить` enabled again",
+      "verdict": "supported",
+      "why": "comments.js:76 send.disabled = false"
+    },
+    {
+      "step": "s5-1",
+      "claim": "PUT on Борис's comment 1: `403`, body `{\"error\":\"forbidden\"}`",
+      "verdict": "supported",
+      "why": "server.js:61 comment.userId !== u.id -> 403 {error:'forbidden'}"
+    },
+    {
+      "step": "s5-2",
+      "claim": "DELETE on Борис's comment 1: `403`, body `{\"error\":\"forbidden\"}`",
+      "verdict": "supported",
+      "why": "server.js:77 !canDelete -> 403 {error:'forbidden'}"
+    },
+    {
+      "step": "s5-3",
+      "claim": "POST with 501 `Ж`: `422`, body `{\"error\":\"too_long\"}`",
+      "verdict": "supported",
+      "why": "server.js:39 t.length > 500 -> {error:'too_long'}; server.js:47 422; body has 501 chars"
+    }
+  ],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "Line breaks are not kept on screen: textContent into <p class=\"text\"> without white-space: pre-wrap (comments.js:20, style.css), against task.md «Переносы строк в тексте сохраняются»",
+    "`Изменить` does not disappear by itself after 15 minutes (no timer, comments.js:22), only after reload or a failed save; task.md says «потом кнопка пропадает»",
+    "No catch on fetch/res.json() (comments.js:47-48, 57, 74-75): network error or non-JSON 500 gives no message and `Отправить` stays disabled",
+    "POST does not check the article exists (server.js:43-52): a comment for /api/articles/999 is saved",
+    "Saving unchanged text still marks `изменено` (server.js:66)",
+    "After sign-in from `Войдите, чтобы комментировать` the user lands on `/`, not back on the article (lib/app.js:74)",
+    "Edit mode has no cancel (comments.js:44-45)"
+  ]
+}

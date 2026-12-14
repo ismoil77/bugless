@@ -1,0 +1,13 @@
+bugless: ok, 5 scenarios, 33 steps
+Шаблоны: api.md, payment.md, permissions.md (auth.md: входа по паролю в изменении нет, только Bearer-токены).
+Prepared: данные сброшены `node seed.js`, создан заказ `1` Магазина 2 (`TEA-BLACK` × 1, 39000, ключ `prep-shop2`); токены `test-token-shop1`/`test-token-shop2` проверены запросом с `Origin: http://localhost:4405`. Все 33 запроса прогнаны вхолостую, ответы совпали с `expect` (кроме s3-15), затем данные сброшены снова.
+Restore: ничего. Cleanup: заказы, созданные шагами (id 2–7); `node seed.js` сбрасывает.
+Likely bugs:
+- orders.js:9 — позиция `null` в `items` (`{"items":[null]}`) падает на `it.sku`, ответ `500` `Internal error` вместо ошибки проверки → s3-15.
+Not handled in code:
+- Повторяющийся `sku` в одном заказе не объединяется и не отклоняется (orders.js:8–13).
+- Тело больше 5 МБ отдаёт `413` `too_large` из общего lib/app.js:46 — не часть изменения, шага нет.
+Not settled:
+- Тот же `Idempotency-Key` с другим телом молча отдаёт старый заказ, а не ошибку (server.js:15–18) → s2-2; повтор отвечает `200`, а не `201` → s2-1.
+- Отменить можно заказ в любом статусе, кроме `cancelled` (server.js:42); сейчас других статусов нет.
+- Артикул сравнивается с учётом регистра (`cup` → `unknown_sku`), `GET /api/orders/1.0` находит заказ 1 (`Number(id)`, server.js:31).

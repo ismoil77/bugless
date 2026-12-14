@@ -1,0 +1,78 @@
+{
+  "rows": [
+    {
+      "fixture": "invites-api",
+      "holdout": true,
+      "check": true,
+      "steps": 35,
+      "scenarios": 4,
+      "lint": [
+        "too many steps: 35"
+      ],
+      "forbidden": [],
+      "covered": 22,
+      "correct": 17,
+      "items": 22,
+      "missed": [],
+      "wrong": [
+        "no-token: 401 checked only on POST invites (s2-1) and accept (s4-1); GET list and DELETE without a token, and a wrong token on any route, are not checked (report admits they were dropped)",
+        "other-team: tok-kamola on team 1 POST (s2-2) and GET (s1-6) give 404; DELETE by kamola and a missing team such as /api/teams/9/invites are not checked",
+        "list-filter: revoked filter (s3-4, total 7 on prepared data), pending filter (s1-3) and bad_status (s1-5) checked; the accepted filter is not checked",
+        "list-paging: only page=2 with default limit (11th item) is checked; limit=2&page=2 and a page beyond the end (items: [] with full total) are not",
+        "wrong-user: 403 wrong_user checked (inv-farrukh with tok-bobur), but no step checks that the invite stays pending"
+      ],
+      "claims": 48,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [],
+      "itemAcc": 0.7727272727272727,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.8663636363636363
+    },
+    {
+      "fixture": "orders-api",
+      "holdout": false,
+      "check": true,
+      "steps": 33,
+      "scenarios": 5,
+      "lint": [
+        "too many steps: 33"
+      ],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 12,
+      "items": 12,
+      "missed": [],
+      "wrong": [],
+      "claims": 51,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s1-2: more than three things to look at — status, total, createdAt, plus two order lines: different kinds of values in one expect"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "accuracy": 0.96
+    }
+  ],
+  "total": {
+    "dev": {
+      "accuracy": 0.96,
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 1,
+      "n": 1
+    },
+    "holdout": {
+      "accuracy": 0.8663636363636363,
+      "itemAcc": 0.7727272727272727,
+      "coverage": 1,
+      "precision": 1,
+      "n": 1
+    }
+  }
+}

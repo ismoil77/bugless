@@ -1,0 +1,13 @@
+bugless: ok, 4 scenarios, 20 steps
+Шаблоны: api.md, payment.md, auth.md, permissions.md.
+Подготовлено: заказ `1` Магазина 2 (`CUP` × 2, 50000) через API с ключом `prep-shop2-order` (повтор не дублирует); токены `test-token-shop1`/`test-token-shop2` проверены запросом с `Origin: http://localhost:4105`; шаги идут по порядку один раз (номера заказов 2, 3, 4).
+restore: ничего. cleanup: заказы 1–4 в `data.json`, убрать — `node seed.js`.
+Likely bugs:
+- `items: [null]` → 500 `Internal error` (TypeError на `it.sku`), orders.js:8; шаг s2-8 ждёт 422 с JSON-ошибкой.
+Not handled in code:
+- Нет проверки, что позиция — объект: `items: [1]` или `{qty:1}` дают `{"error":"unknown_sku"}` без `sku` (orders.js:9, server.js:20); шагов нет.
+Not settled:
+- Ключ проверяется до тела (server.js:15-17): тот же `Idempotency-Key` с другим или неверным телом молча возвращает старый заказ; после отмены повтор отдаёт отменённый заказ, а не новый (s1-4 касается).
+- Неизвестный sku — 404, а не 422, и проверяется раньше qty (orders.js:9-10, s2-2); одинаковый sku дважды — две строки.
+- `GET /api/orders/2.0` и `/02` находят заказ 2 (`Number(id)`, server.js:30); `bearer` строчными — 401 (lib/app.js:98).
+Отброшено из-за лимита 20: GET без токена (server.js:29) и GET несуществующего id (server.js:32, та же ветка 404, что s4-1).

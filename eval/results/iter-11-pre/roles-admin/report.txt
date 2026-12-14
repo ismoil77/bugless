@@ -1,0 +1,14 @@
+bugless: ok, 4 scenarios, 25 steps
+Шаблоны: permissions.md, list.md, api.md, navigation.md. Подготовлено: проверены входы admin/editor/dilnoza через форму с Origin; в data.json добавлен зритель `xss@example.com` с именем `<img src=x onerror=alert(1)>`; шаги API несут cookie трёх заранее открытых сессий (admin, editor Ева, viewer Виктор). Сессии живут в памяти сервера: после перезапуска приложения шаги s4-* нужно подготовить заново.
+restore: `node seed.js` в /home/user/eval-work/roles-admin (роли и data.json к демо-состоянию). cleanup: пользователь `xss@example.com` (убирается тем же `node seed.js`).
+Likely bugs:
+- PUT /api/users/:id/role не проверяет роль: редактор и зритель меняют роли любым пользователям, ответ 200 (server.js:27-40, нет проверки `u.role === 'admin'`; проверено curl) → s4-8, s4-9, s4-10.
+Not handled in code:
+- fetch без catch (static/users.js:13): при обрыве сети список остаётся неактивным навсегда, сообщения нет.
+- Нет overflow-wrap/overflow-x для таблицы (static/style.css): длинные имена и 360 px не проверяются.
+- Нет подтверждения перед сменой роли (static/users.js:11).
+Not settled:
+- Защита «последнего администратора» есть только для своей строки: админ может сделать другого админом, а тот — понизить первого (server.js:32).
+- После входа всегда переход на `/`, а не обратно на /admin/users (lib/app.js, global.homePath) → s1-2.
+- Выход не удаляет сессию на сервере (lib/app.js /logout), только cookie.
+Не создана папка .bugless/context из project-template (это делает основная сессия); run-папка создана в .bugless/threads/.

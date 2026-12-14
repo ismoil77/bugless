@@ -318,6 +318,40 @@ test('--check warns about a text from inventory.md that no step mentions', async
   assert.doesNotMatch(r.output(), /`Ноутбуки`|Найдено|fetch|mark\.hit|Math\.floor/);
 });
 
+test('--check warns about facts.md texts no step mentions and quotes that are not in the code', async () => {
+  const steps = { title: 'T', prepared: [{ label: 'Клиент', text: '`Ромашка`' }], scenarios: [{ id: 's1', title: 'A', steps: [
+    { id: 's1-1', do: 'Введите `Отличная статья`', expect: 'Заголовок `Счёт INV-2026-0008`, `Комментарии (5)`; итог `84,75 сум`; `Отличная статья`' },
+    { id: 's1-2', do: 'x', expect: 'Сообщение `Счёт успешно оплачен`, клиент `Ромашка`' },
+    { id: 's1-3', do: 'x', expect: 'Видно «Корзина пуста»' },
+  ] }] };
+  const dir = makeRun(steps);
+  const project = path.resolve(dir, '..', '..', '..');
+  fs.writeFileSync(path.join(project, 'page.js'), "h1.textContent = `Счёт ${inv.number}`;\nc.textContent = `Комментарии (${n})`;\nconst money = (n) => n + ' сум';\nbox.innerHTML = '<p>Корзина пуста</p>';\n");
+  fs.mkdirSync(path.join(project, 'node_modules'));
+  fs.writeFileSync(path.join(project, 'node_modules', 'x.js'), "'Счёт успешно оплачен'");
+  fs.writeFileSync(path.join(dir, 'facts.md'), [
+    '- page.js:4 — texts: `Корзина пуста`',
+    '- page.js:5 — texts: `Не больше ${MAX} строк за раз`',
+    '- page.js:6 — texts: `Нет доступа`',
+    '- page.js:7 — limits: `MAX = 20`',
+  ].join('\n'));
+  fs.writeFileSync(path.join(dir, 'report.txt'), 'Not settled:\n- page.js:6 — `Нет доступа` не проверить без второй роли\n');
+  const r = run(dir, '--check');
+  assert.equal(await exitedWithin(r), 0, r.output());
+  assert.match(r.output(), /^bugless: warning: facts\.md: `Не больше \$\{MAX\} строк за раз` \(page\.js:5\) is in the change but no step, inventory line or report line mentions it$/m);
+  assert.match(r.output(), /^bugless: warning: step s1-2: quoted `Счёт успешно оплачен` is not in the code; copy page texts exactly$/m);
+  assert.doesNotMatch(r.output(), /Корзина пуста|Нет доступа|MAX = 20|INV-2026|Комментарии|сум`|Отличная|Ромашка|s1-1|s1-3/);
+});
+
+test('--check without facts.md and outside a project adds no facts warnings', async () => {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'td-')), RUN);
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'steps.json'), JSON.stringify({ title: 'T', scenarios: [{ id: 's1', title: 'A', steps: [{ id: 's1-1', do: 'x', expect: '`Выдуманный текст`' }] }] }));
+  const r = run(dir, '--check');
+  assert.equal(await exitedWithin(r), 0, r.output());
+  assert.doesNotMatch(r.output(), /warning/);
+});
+
 test('the shipped fixture passes --check', async () => {
   const r = run(path.join(__dirname, '..', '..', 'examples', 'email-sign-in'), '--check');
   assert.equal(await exitedWithin(r), 0, r.output());

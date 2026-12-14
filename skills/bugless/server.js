@@ -108,7 +108,10 @@ if (process.argv.includes('--check')) {
   // Lets whoever wrote steps.json verify it before a server starts.
   const count = steps.scenarios.reduce((n, sc) => n + sc.steps.length, 0);
   console.log(`bugless: ok, ${steps.scenarios.length} scenarios, ${count} steps`);
-  if (count > 25) console.log(`bugless: warning: ${count} steps; a person tires after about 25, so merge or cut the least useful`);
+  // API runs are one request per step and quick to follow, so they may run to 35.
+  const requests = steps.scenarios.reduce((n, sc) => n + sc.steps.filter((st) => st.request).length, 0);
+  const cap = requests * 2 > count ? 35 : 25;
+  if (count > cap) console.log(`bugless: warning: ${count} steps; a person tires after about ${cap}, so merge or cut the least useful`);
   // A rough count of the things an expect asks the person to look at: clauses split by `;`, sentence ends and commas,
   // ignoring text in backticks, quotes and brackets and commas inside numbers. A `- ` list counts as one thing,
   // together with the line ending in `:` that introduces it. Five or more almost always means more than three.
@@ -145,6 +148,35 @@ if (process.argv.includes('--check')) {
         if (!all.includes(JSON.stringify(text).slice(1, -1))) console.log(`bugless: warning: inventory.md quotes \`${text}\` and points to a step, but no step mentions it; add it to that step or point the line to the report`);
       }
     }
+  }
+  // facts.md (from facts.js) and quote grounding: warnings only, and a broken helper must not break --check.
+  try {
+    const facts = require('./facts.js');
+    const read = (f) => { try { return fs.readFileSync(path.join(runDir, f), 'utf8'); } catch { return ''; } };
+    const report = read('report.txt');
+    const factsMd = read('facts.md');
+    if (factsMd) {
+      const missed = facts.uncoveredTexts(factsMd, [...facts.stringsOf(steps), read('inventory.md'), report]);
+      for (const f of missed.slice(0, 15)) console.log(`bugless: warning: facts.md: \`${f.text}\` (${f.file}:${f.line}) is in the change but no step, inventory line or report line mentions it`);
+      if (missed.length > 15) console.log(`bugless: warning: facts.md: ${missed.length - 15} more texts like these`);
+    }
+    // A quote in an expect must be a text the page can show: from the code, the stored data, or what the steps type in.
+    let project = null;
+    for (let d = path.dirname(runDir); d !== path.dirname(d); d = path.dirname(d)) {
+      if (path.basename(d) !== '.bugless' && fs.existsSync(path.join(d, '.bugless'))) { project = d; break; }
+    }
+    if (project) {
+      const extra = [report];
+      for (const sc of steps.scenarios) for (const st of sc.steps) extra.push(st.do || '');
+      for (const p of steps.prepared || []) extra.push(p.label || '', p.text || '');
+      const corpus = facts.corpusOf([project, path.join(runDir, 'files')]);
+      // No Cyrillic anywhere in the project: its texts come from elsewhere (a database, a translation service).
+      const bad = /[а-яё]/.test(corpus) ? facts.ungroundedQuotes(steps, corpus, extra.join('\n')) : [];
+      for (const q of bad.slice(0, 15)) console.log(`bugless: warning: step ${q.id}: quoted \`${q.text}\` is not in the code; copy page texts exactly`);
+      if (bad.length > 15) console.log(`bugless: warning: ${bad.length - 15} more quotes not in the code`);
+    }
+  } catch (e) {
+    console.log(`bugless: warning: facts check skipped (${e && e.message})`);
   }
   process.exit(0);
 }

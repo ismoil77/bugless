@@ -1,0 +1,15 @@
+bugless: ok, 5 scenarios, 25 steps (templates: list.md, form.md, permissions.md)
+Prepared: demo data reset with `node seed.js` + Anna's comment `Заварила по вашему рецепту` 8 min old (edit window ends 08:30 UTC; rerun `node .bugless/threads/2026-12-14-eval-11/prepare.js` right before checking), `files/text-501.txt`, API sessions for Anna (via /api/login, in-memory: lost if the server restarts); all 3 logins checked via the form with Origin http://localhost:4111.
+Restore: `node seed.js` in the project (demo data). Cleanup: nothing (restore removes the step comments).
+Likely bugs:
+- Line breaks are not kept on screen: text goes into `<p class="text">` via textContent (static/comments.js:20) and static/style.css has no `white-space: pre-wrap`, so two lines show as one → s2-6.
+Not handled in code:
+- No `catch` on fetch/res.json() (static/comments.js:47-48, 57, 74-75): network down or a non-JSON 500 gives no message, and `Отправить` stays disabled.
+- No `overflow-wrap` for long words (static/style.css); empty list shows only `Комментарии (0)`, no hint (server.js:31); edit mode has no cancel (comments.js:44) and `Сохранить` is never disabled (comments.js:46).
+- POST does not check the article exists (server.js:43-52): a comment for /api/articles/999 is saved.
+Not settled:
+- `Изменить` does not disappear by itself after 15 min, only after reload or a failed save (no timer, comments.js:22) → s2-15, s2-16.
+- Saving unchanged text still marks `изменено` (server.js:66); edit field has maxLength 500 but no counter (comments.js:40).
+- After `Войдите, чтобы комментировать` and sign-in the user lands on `/`, not back on the article (lib/app.js login redirect) → s1-2, s2-1.
+- Dates are shown in the browser's time zone; prepared times are given in UTC.
+No step (step limit, same check as covered ones): PUT/DELETE 401, PUT 404 (`Не удалось сохранить`), moderator PUT of another's comment (same 403 branch as s5-1), POST 422 empty (page blocks it).

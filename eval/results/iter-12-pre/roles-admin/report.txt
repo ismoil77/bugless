@@ -1,0 +1,13 @@
+bugless: ok, 4 scenarios, 23 steps
+Шаблоны: permissions.md, list.md, api.md.
+Prepared: демо-данные сброшены `node seed.js` (4 пользователя), входы admin/editor/viewer/dilnoza проверены формой с Origin http://localhost:4306; в запросах шагов s3 — cookie сессий админа, Евы и Виктора (живут, пока сервер не перезапущен).
+Restore: `node seed.js` в /home/user/eval-work12/roles-admin (роли меняются шагами и багом API). Cleanup: nothing.
+Likely bugs:
+- PUT /api/users/:id/role не проверяет роль: редактор и зритель меняют роли другим (проверено curl: редактор → 200 `{"id":4,"role":"editor"}`), server.js:27-40 — шаги s3-2, s3-3, s3-4.
+Not handled in code:
+- У fetch нет catch (static/users.js:13): при обрыве сети список остаётся неактивным, тоста нет.
+- Подтверждения смены роли нет (static/users.js:11).
+Not settled:
+- Узкий экран: таблица width:100% без overflow-x (static/style.css), шага нет.
+- Админ может назначать и разжаловать других администраторов; задача это не ограничивает.
+- Проверки --check: два предупреждения о числе вещей (s2-2, s2-6) пересчитаны вручную — по 2–3 вещи.

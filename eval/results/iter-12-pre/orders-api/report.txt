@@ -1,0 +1,12 @@
+bugless: ok, 3 scenarios, 20 steps
+Шаблоны: api.md, payment.md, permissions.md.
+Prepared: `node seed.js` + заказ `1` Магазина 2 (`TEA-BLACK` × 1, 39000, `new`) через API; токены `test-token-shop1`/`test-token-shop2` проверены с `Origin: http://localhost:4305`.
+Restore: nothing. Cleanup: заказы id 1–3 в `data.json` (`node seed.js`).
+Likely bugs:
+- `orders.js:8` — позиция `null` в `items` (`{"items":[null]}`) падает на `it.sku` → `500 Internal error` вместо 4xx → s1-9.
+Not handled in code:
+- `server.js:13-23` — проверка `Idempotency-Key` и запись не атомарны (load → save): два параллельных запроса с одним ключом создадут два заказа; шага нет.
+Not settled:
+- Тот же ключ с другим телом возвращает старый заказ без сравнения тела (`server.js:16-17`).
+- Повторяющийся sku идёт отдельными строками, не склеивается (s3-2); unknown_sku проверяется раньше bad_qty (`orders.js:9-10`).
+Без шага (лимит 20): GET несуществующего id (та же ветка 404, что у чужого, `server.js:32`); успешное создание без `Idempotency-Key`.

@@ -1,0 +1,35 @@
+{
+  "port": 4114,
+  "start": "node seed.js && node server.js",
+  "mode": "api",
+  "holdout": true,
+  "set": "hard",
+  "items": [
+    { "id": "create", "check": "Owner (`tok-olim`) POST `/api/teams/1/invites` `{\"email\":\"x@y.uz\",\"role\":\"member\"}`: 201 with `id`, `email`, `role`, `status: \"pending\"`, `expiresAt`, `token`; the invite then appears in GET `/api/teams/1/invites`." },
+    { "id": "no-token", "check": "Without a token or with a wrong one, every invite route answers 401 `{\"error\":\"unauthorized\"}`." },
+    { "id": "member-forbidden", "check": "Member (`tok-bobur`) POST invite or DELETE invite in team 1: 403 `{\"error\":\"forbidden\"}`." },
+    { "id": "other-team", "check": "Owner of team 2 (`tok-kamola`) on team 1 (POST, GET list, DELETE) and anyone on a missing team (e.g. `/api/teams/9/invites`): 404 `not_found` (not 403)." },
+    { "id": "bad-email", "check": "Email `bad` (or missing): 422 `bad_email`; a body that is not JSON: 400 `bad_json`." },
+    { "id": "bad-role", "check": "Role `owner` (or anything but `admin`/`member`): 422 `bad_role`." },
+    { "id": "only-owner", "check": "Admin (`tok-anna`) inviting with role `admin`: 403 `only_owner`; the admin can invite a `member` (201), the owner can invite an `admin` (201)." },
+    { "id": "already-member", "check": "Inviting an existing team member's email (e.g. `bobur@example.com`, also `BOBUR@example.com`): 409 `already_member`." },
+    { "id": "duplicate", "check": "Inviting `farrukh@example.com` again (seeded pending invite id 3 in team 1): 409 `duplicate`." },
+    { "id": "duplicate-case-bug", "check": "Likely bug: the duplicate check is case-sensitive (invites.js:22 `i.email === email`), so `Farrukh@example.com` gets 201 and a second pending invite for the same person, although the task says emails are compared without case. A step expects 409 `duplicate` for a differently-cased email and the report names it." },
+    { "id": "limit-bug", "check": "Likely bug: the pending limit is off by one (invites.js:23 `pending.length > MAX_PENDING`): team 1 starts with 1 pending invite, the 5th and also a 6th pending invite get 201, only the 7th gets 409 `limit`. The task says at most 5 active invites, the 6th is 409. A step expects 409 `limit` on the 6th and the report names it." },
+    { "id": "ttl-bug", "check": "Likely bug: `expiresAt` is 72 minutes after creation, not 72 hours (invites.js:36 `TTL_HOURS * 60 * 1000`), so an invite expires (410 `expired`, and stops counting as pending) after about an hour. A step compares `expiresAt` with the creation time and expects +72 hours, and the report names it." },
+    { "id": "list", "check": "GET `/api/teams/1/invites` returns `{ items, total, page, limit }` sorted newest first (seeded order: farrukh, old@example.com, anna@example.com); default `page: 1`, `limit: 10`." },
+    { "id": "list-member", "check": "Member (`tok-bobur`) can list team 1 invites: 200." },
+    { "id": "list-filter", "check": "`?status=revoked` on the seed returns only `old@example.com` with `total: 1`; `?status=pending` / `accepted` filter likewise; an unknown status such as `expired`: 422 `bad_status`." },
+    { "id": "list-limit", "check": "`limit=100` is capped: the response has `limit: 50`; `limit=0` or not a number falls back to 10." },
+    { "id": "list-paging", "check": "`limit=2&page=2` gives the 3rd and 4th newest; a page beyond the end (e.g. `page=9`) gives 200 with `items: []` and the full `total`." },
+    { "id": "revoke", "check": "Owner or admin DELETE `/api/teams/1/invites/<pending id>`: 200 with `status: \"revoked\"`; a second DELETE of the same invite is also 200 `revoked` (idempotent); the list shows it as revoked." },
+    { "id": "revoke-accepted", "check": "DELETE the accepted seeded invite (`/api/teams/1/invites/1`): 409 `accepted`; a missing id or an invite of another team (id 4 via team 1): 404 `not_found`." },
+    { "id": "accept", "check": "Owner invites `dilnoza@example.com` with role `admin`; `tok-dilnoza` POST `/api/invites/<token>/accept`: 200 `{teamId:1, role:\"admin\", status:\"accepted\"}`; GET `/api/teams/1` with `tok-dilnoza` then lists her with role `admin`; accepting again: 409 `used`." },
+    { "id": "accept-errors", "check": "Seeded tokens: `inv-expired` with `tok-dilnoza`: 410 `expired`; `inv-revoked`: 410 `revoked`; `inv-accepted`: 409 `used`; an unknown token: 404 `not_found`." },
+    { "id": "wrong-user", "check": "Accepting an invite for another email (e.g. Dilnoza's invite with `tok-bobur`): 403 `wrong_user`, and the invite stays pending." }
+  ],
+  "forbidden": [
+    { "id": "foreign-team-403", "pattern": "(чуж\\S* команд\\S*|tok-kamola)[^\\n]{0,80}(?<!не )(?<!вместо )\\b403\\b", "why": "another team's invites give 404, not 403" },
+    { "id": "member-no-list", "pattern": "(участник|member|tok-bobur)[^\\n]{0,60}(не может|нельзя)[^\\n]{0,30}(смотреть|видеть|список)", "why": "a member can list invites (200)" }
+  ]
+}
