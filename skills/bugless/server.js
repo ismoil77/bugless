@@ -338,7 +338,9 @@ const autoClaude = process.argv.includes('--claude') ? findClaude() : null;
 if (process.argv.includes('--claude') && !autoClaude) console.error('bugless: --claude: no `claude` command found; questions wait for a session');
 function findClaude() {
   const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['claude'], { encoding: 'utf8' });
-  return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() || null : null;
+  const found = r.status === 0 ? r.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : [];
+  // Windows: `where` lists the extensionless npm stub first, which cannot be started; take claude.exe or claude.cmd.
+  return (process.platform === 'win32' ? found.find((f) => /\.(exe|cmd|bat)$/i.test(f)) : found[0]) || null;
 }
 // --session <id>: the Claude Code session that started this run (the skill passes ${CLAUDE_SESSION_ID}). Every question is answered
 // in a fork of it (claude -p --resume <id> --fork-session): the answer knows the whole conversation about the feature, and the
@@ -376,7 +378,15 @@ function claudeState() {
 }
 const statusInfo = () => ({ claude: claudeState(), claudeSession: claudeSession ? claudeSession.id.slice(0, 8) : null, shared: sharing() });
 
-let answering = false;
+let answering = false, answerChild = null;
+// One argument for a command line that cmd.exe passes on to a program: quoted, inner quotes escaped the way node reads them.
+const winArg = (a) => `"${String(a).replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1')}"`;
+// Stop a child and what it started (cmd.exe -> node -> claude on Windows).
+function killTree(c) {
+  if (!c || c.exitCode !== null) return;
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(c.pid), '/t', '/f'], { stdio: 'ignore' });
+  else c.kill();
+}
 const ANSWER_LIMIT = 3 * 60000;
 // What Claude is doing right now, for the page: "reads app/app.js". asks/<id>.progress.json, gone once answered.
 function toolNote(t) {
@@ -416,15 +426,20 @@ function answerNext() {
   // It runs in the background with nobody to ask: it may read the run and the plugin's rules (outside the project), and anything
   // else it would have to ask about is refused at once (dontAsk), with hooks off: a hook that waits for a phone approval
   // (remote-approve and the like) would hold the answer for hours.
-  const args = ['-p', ...(claudeSession ? ['--resume', claudeSession.id, '--fork-session'] : []),
+  // A guest's question never goes to the developer's session: that copy would carry the developer's whole conversation
+  // to someone who only has the link. Guests get a fresh claude -p that reads the project, minus secrets.
+  const fork = claudeSession && !next.from;
+  const deny = next.from ? ['--disallowedTools', 'Read(**/.env*),Read(**/*.pem),Read(**/*.key),Read(**/id_*)'] : [];
+  const args = ['-p', ...(fork ? ['--resume', claudeSession.id, '--fork-session'] : []), ...deny,
     '--output-format', 'stream-json', '--verbose', '--strict-mcp-config', '--no-session-persistence',
     '--permission-mode', 'dontAsk', '--settings', JSON.stringify({ disableAllHooks: true }),
     '--add-dir', runDir, projectRoot, path.join(__dirname, '..', '..'), '--tools', tools, '--allowedTools', tools];
-  let buf = '', err = '', text = '', result = null, done = false;
+  let buf = '', err = '', text = '', result = null, done = false, timer = null;
   const finish = (fallback) => {
     if (done) return;
     done = true;
     clearTimeout(timer);
+    answerChild = null;
     const answer = (result || text).trim() || fallback;
     fs.writeFileSync(base + '.answer.md', answer + '\n');
     fs.rmSync(base + '.progress.json', { force: true });
@@ -437,12 +452,17 @@ function answerNext() {
   const lastErr = () => err.trim().split('\n').filter(Boolean).slice(-3).join(' ').slice(0, 400);
   let child;
   try {
-    child = spawn(autoClaude, args, { cwd: claudeSession?.cwd || projectRoot, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(autoClaude) });
+    // claude.cmd (npm on Windows) runs through cmd.exe, which does not quote: each argument is quoted here.
+    const viaCmd = process.platform === 'win32' && /\.(cmd|bat)$/i.test(autoClaude);
+    child = answerChild = spawn(viaCmd ? `"${autoClaude}"` : autoClaude, viaCmd ? args.map(winArg) : args,
+      { cwd: (fork && claudeSession.cwd) || projectRoot, stdio: ['pipe', 'pipe', 'pipe'], shell: viaCmd });
   } catch (e) {
     return finish(`⚠ Claude не запустился: ${e.message}`);
   }
-  const timer = setTimeout(() => {
-    child.kill();
+  child.stdout.setEncoding('utf8'); // Cyrillic split between two chunks must not turn into �
+  child.stderr.setEncoding('utf8');
+  timer = setTimeout(() => {
+    killTree(child);
     finish(`⚠ Claude не ответил за ${ANSWER_LIMIT / 60000} минут. Проверьте в терминале: echo test | claude -p`);
   }, ANSWER_LIMIT);
   child.stdout.on('data', (d) => {
@@ -546,7 +566,10 @@ function serveFile(res, file, { page = false, userFile = false } = {}) {
 
 // Attachments removed on the page keep their files until the end; then media/ keeps only what the results point to.
 function dropRemovedMedia(data) {
-  const lists = [data.noteMedia, ...Object.values(data.steps || {}).map((s) => s?.media)];
+  // The owner's results and every guest's: guests attach into the same media/.
+  const all = [data];
+  try { for (const n of fs.readdirSync(reviewsDir)) if (n.endsWith('.json')) all.push(JSON.parse(fs.readFileSync(path.join(reviewsDir, n), 'utf8'))); } catch {}
+  const lists = all.flatMap((d) => [d?.noteMedia, ...Object.values(d?.steps || {}).map((s) => s?.media)]);
   const kept = new Set(lists.flatMap((m) => (Array.isArray(m) ? m : [])));
   const dir = path.join(runDir, 'media');
   try {
@@ -556,9 +579,13 @@ function dropRemovedMedia(data) {
   }
 }
 
-async function readBody(req) {
+async function readBody(req, limit = 5 * 1024 * 1024) {
   const chunks = [];
-  for await (const c of req) chunks.push(c);
+  let size = 0;
+  for await (const c of req) {
+    if ((size += c.length) > limit) (req.destroy(), (() => { throw new Error('body too large'); })());
+    chunks.push(c);
+  }
   return Buffer.concat(chunks).toString('utf8');
 }
 
@@ -634,7 +661,7 @@ async function handle(req, res) {
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
     presence.set(d.id, {
       id: d.id, owner: !guest, name: guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName,
-      step: typeof d.step === 'string' && /^[\w-]{1,80}$/.test(d.step) ? d.step : null, active: typeof d.active === 'string' && /^[\w-]{1,80}$/.test(d.active) ? d.active : null,
+      anchor: typeof d.anchor === 'string' && /^[\w-]{1,90}$/.test(d.anchor) ? d.anchor : null, active: typeof d.active === 'string' && /^[\w-]{1,80}$/.test(d.active) ? d.active : null,
       rx: num(d.rx), ry: num(d.ry), at: Date.now(),
     });
     emitPresence();
@@ -900,8 +927,10 @@ async function setLan(on) {
 
 // HTTPS: Cloudflare quick tunnels, one for the page and one for the app proxy. No account; the address changes every time.
 const tunnels = [];
+let httpsGen = 0; // a later toggle wins over a start still in flight
 async function setHttps(on) {
   const h = shareState.https;
+  const gen = ++httpsGen;
   if (!on) {
     for (const t of tunnels.splice(0)) t.kill();
     shareState.routes = shareState.routes.filter((r) => !r.tunnel || r.permanent);
@@ -915,13 +944,16 @@ async function setHttps(on) {
     getToken();
     await startProxy();
     bin = await share.cloudflared((msg) => (shareState.https.note = msg));
+    if (gen !== httpsGen) return;
     const page = await share.quickTunnel(bin, port, tunnels);
+    if (gen !== httpsGen) return;
     const route = { page, app: null, tunnel: true };
     shareState.routes.push(route); // guests may come in as soon as the page's address exists
     if (appPort) route.app = await share.quickTunnel(bin, appPort, tunnels);
     shareState.https = { status: 'on', page, app: route.app };
     console.log(`bugless: share https://${page}/?t=${token}`);
   } catch (e) {
+    if (gen !== httpsGen) return; // turned off meanwhile: its kill is what failed here
     for (const t of tunnels.splice(0)) t.kill();
     shareState.routes = shareState.routes.filter((r) => !r.tunnel || r.permanent);
     shareState.https = { status: 'error', error: e.message, install: bin ? null : share.cloudflaredInstall() }; // with cloudflared there, it is the network
@@ -992,7 +1024,7 @@ async function setPermanent(on) {
     console.error('bugless: share permanent: ' + e.message);
   }
 }
-process.on('exit', () => [...tunnels, ...dtProcs].forEach((t) => t.kill()));
+process.on('exit', () => [...tunnels, ...dtProcs, ...(answerChild ? [answerChild] : [])].forEach((t) => killTree(t)));
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));
 
 // What the Share dialog shows the owner: the links with the token, and the state of each way.

@@ -43,9 +43,7 @@ function standCompose(config, standDir) {
       v.source = './' + posix;
       mounts.add(posix.split('/')[0]);
     }
-    for (const p of svc.ports || []) {
-      if (typeof p === 'object' && (!p.host_ip || p.host_ip === '0.0.0.0')) p.host_ip = '127.0.0.1';
-    }
+    for (const p of svc.ports || []) if (typeof p === 'object' && (!p.host_ip || p.host_ip === '0.0.0.0')) p.host_ip = '127.0.0.1';
     delete svc.env_file; // `config` already put its values into environment
   }
   return { compose: out, problems, mounts: [...mounts] };
@@ -57,6 +55,7 @@ function sh(cmd, args, opts = {}) {
   if (r.status !== 0) fail(`${cmd} ${args.join(' ')} failed:\n${(r.stderr || r.stdout || '').trim()}`);
   return r.stdout;
 }
+const npm = (args) => sh('npm', args, { shell: process.platform === 'win32' });
 
 function readJson(file, what) {
   try {
@@ -99,11 +98,12 @@ async function pack(root, engine) {
 }
 
 function packContainers(standDir, composeFile, meta, bundle, engine) {
-  const compose = [engine, 'compose', '-f', composeFile, '-p', 'bugless-' + meta.name];
+  const compose = (args, opts) => sh(engine, ['compose', '-f', composeFile, '-p', 'bugless-' + meta.name, ...args], opts);
+  const shown = { stdio: ['ignore', 'inherit', 'inherit'] };
   console.log(`bugless stand: building with ${engine}`);
-  sh(compose[0], [...compose.slice(1), 'build'], { stdio: ['ignore', 'inherit', 'inherit'] });
-  sh(compose[0], [...compose.slice(1), 'pull', '--ignore-buildable', '--quiet'], { stdio: ['ignore', 'inherit', 'inherit'] });
-  const config = JSON.parse(sh(compose[0], [...compose.slice(1), 'config', '--format', 'json']));
+  compose(['build'], shown);
+  compose(['pull', '--ignore-buildable', '--quiet'], shown);
+  const config = JSON.parse(compose(['config', '--format', 'json']));
   const { compose: out, problems, mounts } = standCompose(config, standDir);
   if (problems.length) fail(problems.join('\n'));
   const images = [...new Set(Object.values(out.services).map((s) => s.image).filter(Boolean))];
@@ -175,9 +175,10 @@ async function packPortable(root, standDir, cfg, bundle) {
   let dumps = [];
   if (cfg.db) {
     const dbDir = path.join(standDir, 'db');
-    dumps = fs.existsSync(dbDir) ? fs.readdirSync(dbDir).filter((f) => f.endsWith('.sql')).sort() : [];
+    const files = fs.existsSync(dbDir) ? fs.readdirSync(dbDir) : [];
+    dumps = files.filter((f) => f.endsWith('.sql')).sort();
     if (!dumps.length) console.log('bugless stand: warning: no .bugless/stand/db/*.sql: the portable database starts empty');
-    for (const f of fs.existsSync(dbDir) ? fs.readdirSync(dbDir).filter((f) => !f.endsWith('.sql')) : []) console.log(`bugless stand: warning: db/${f} is skipped in the portable stand (plain .sql only)`);
+    for (const f of files.filter((f) => !f.endsWith('.sql'))) console.log(`bugless stand: warning: db/${f} is skipped in the portable stand (plain .sql only)`);
     fs.mkdirSync(path.join(common, 'db'));
     for (const f of dumps) {
       const text = fs.readFileSync(path.join(dbDir, f), 'utf8');
@@ -186,7 +187,7 @@ async function packPortable(root, standDir, cfg, bundle) {
     }
     fs.copyFileSync(path.join(__dirname, 'seed.js'), path.join(common, 'seed.js'));
     // node-postgres loads the dump on the reviewer's side (pure JavaScript: the same files on every platform).
-    sh('npm', ['install', '--prefix', path.join(common, 'tools'), '--no-save', '--no-package-lock', '--no-audit', '--no-fund', '--silent', 'pg@8'], { shell: process.platform === 'win32' });
+    npm(['install', '--prefix', path.join(common, 'tools'), '--no-save', '--no-package-lock', '--no-audit', '--no-fund', '--silent', 'pg@8']);
   }
   fs.copyFileSync(path.join(__dirname, 'stand-run.js'), path.join(common, 'stand-run.js'));
   // The app: copied as is; with "install", its node_modules are made on the reviewer's computer instead.
@@ -210,11 +211,10 @@ async function packPortable(root, standDir, cfg, bundle) {
     if (cfg.db) {
       const pkg = `@embedded-postgres/${P.pg}`;
       const want = String(cfg.db.postgres || 16);
-      const versions = JSON.parse(sh('npm', ['view', pkg, 'versions', '--json'], { shell: process.platform === 'win32' }));
-      const version = versions.filter((v) => v.startsWith(want + '.')).pop();
+      const version = JSON.parse(npm(['view', pkg, 'versions', '--json'])).filter((v) => v.startsWith(want + '.')).pop();
       if (!version) fail(`no portable PostgreSQL ${want} in ${pkg}`);
       const tgz = path.join(cache, `embedded-postgres-${P.pg}-${version}.tgz`);
-      if (!fs.existsSync(tgz)) sh('npm', ['pack', `${pkg}@${version}`, '--pack-destination', cache, '--silent'], { shell: process.platform === 'win32' });
+      if (!fs.existsSync(tgz)) npm(['pack', `${pkg}@${version}`, '--pack-destination', cache, '--silent']);
       fs.copyFileSync(tgz, path.join(work, 'pg.tgz'));
       out.postgres = version;
     }
@@ -235,7 +235,6 @@ const quoteCmd = (s) => String(s).replace(/[%^&|<>"]/g, '');
 // no admin rights, no reboot); only with neither it offers to install Podman (WSL may then ask for a reboot).
 // `take-stand.cmd reset` starts again with a fresh database; `take-stand.cmd stop` stops it; `portable` forces it.
 function windowsScript({ base, token, name, url, containers = true, portable = [] }) {
-  if (portable === true) portable = ['win-x64'];
   const lines = String.raw`@echo off
 chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
@@ -369,7 +368,6 @@ const quoteSh = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
 
 // macOS and Linux: containers when Docker or Podman answer; otherwise the portable stand for this platform, if packed.
 function unixScript({ base, token, name, url, containers = true, portable = [] }) {
-  if (portable === true) portable = ['win-x64'];
   const unix = portable.filter((p) => !p.startsWith('win'));
   return `#!/bin/sh
 # bugless: take the stand "${name}" onto this computer. sh take-stand.sh [reset|stop|portable]
@@ -444,7 +442,7 @@ echo "Сбросить базу: sh $0 reset    Остановить: sh $0 stop
 `;
 }
 
-module.exports = { standCompose, checkPortable, windowsScript, unixScript, PLATFORMS };
+module.exports = { standCompose, checkPortable, windowsScript, unixScript };
 
 if (require.main === module) {
   const [cmd, root] = process.argv.slice(2);

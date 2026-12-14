@@ -315,7 +315,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .others .om { display: inline-flex; align-items: center; gap: .3rem; padding: .0625rem .5rem; border-radius: 999px; background: var(--muted); }
 .others .om i { width: .5rem; height: .5rem; border-radius: 50%; }
 .cursors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 60; }
-.cursor { position: absolute; left: 0; top: 0; transition: transform .12s linear; will-change: transform; }
+.cursor { position: absolute; left: -2px; top: -1.5px; will-change: transform; } /* the arrow's tip is the point */
 .cursor svg { width: 20px; height: 20px; display: block; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .35)); }
 .cursor b { position: absolute; left: 15px; top: 16px; padding: 1px 7px; border-radius: 7px; font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; }
 .reviewers .who { cursor: default; }
@@ -1665,14 +1665,33 @@ async function loadReviews() {
 
 // Where my cursor is, relative to the step under it: everyone's steps open differently, so page coordinates would not match.
 let pointer = {}, lastSent = 0, sendTimer = null;
+// A cursor is sent as "which block of the page, and where in it", not as page pixels: windows differ in width, and
+// steps open differently for each person, so the same pixel is a different thing on another screen (the way Cord and
+// Liveblocks do it for documents). Across: a share of the content column, so a pointer on the empty margin stays on that
+// margin at the same distance from the content. Down: pixels from the top of the block under the pointer.
+function anchors() {
+  const list = [['top', document.querySelector('.topbar')], ['rev', $('reviewers')], ['head', document.querySelector('.page-head-wrap')], ['prep', $('prepared')]];
+  scenarios.forEach((sc, i) => list.push(['sc' + i, sc.root.querySelector('.scenario-head')]));
+  for (const id of order) list.push(['step-' + id, els[id].root]);
+  document.querySelectorAll('.general').forEach((g, i) => list.push(['gen' + i, g]));
+  return list.filter(([, n]) => n && n.offsetParent !== null || (n && getComputedStyle(n).position === 'sticky'));
+}
+const column = () => $('main').getBoundingClientRect();
 document.addEventListener('pointermove', (e) => {
-  const step = e.target.closest?.('.step');
-  if (step && step.id.startsWith('step-')) {
-    const r = step.getBoundingClientRect();
-    pointer = { step: step.id.slice(5), rx: (e.clientX - r.left) / r.width, ry: e.clientY - r.top };
-  } else pointer = { step: null, rx: e.pageX / document.documentElement.scrollWidth, ry: e.pageY };
+  const col = column();
+  let best = null; // the block whose top is the nearest above the pointer: steps first, they are the smallest
+  for (const [key, n] of anchors()) {
+    const r = n.getBoundingClientRect();
+    if (r.top <= e.clientY && e.clientY < r.bottom && (!best || r.height < best.r.height)) best = { key, r };
+  }
+  if (!best) for (const [key, n] of anchors()) {
+    const r = n.getBoundingClientRect();
+    if (r.top <= e.clientY && (!best || r.top > best.r.top)) best = { key, r };
+  }
+  pointer = best ? { anchor: best.key, rx: (e.clientX - col.left) / col.width, ry: e.clientY - best.r.top } : { rx: null };
   sendPresence();
 }, { passive: true });
+addEventListener('scroll', () => paintCursors(), { passive: true }); // the sticky top bar moves with the screen
 document.documentElement.addEventListener('pointerleave', () => { pointer = { rx: null }; sendPresence(); });
 
 function sendPresence(force) {
@@ -1685,14 +1704,11 @@ function sendPresence(force) {
 }
 
 function placeOf(p) {
-  if (p.rx === null || p.rx === undefined) return null;
-  if (p.step) {
-    const e = els[p.step];
-    if (!e) return null;
-    const r = e.root.getBoundingClientRect();
-    return [r.left + scrollX + p.rx * r.width, r.top + scrollY + Math.min(p.ry, r.height - 6)];
-  }
-  return [p.rx * document.documentElement.scrollWidth, p.ry];
+  if (p.rx === null || p.rx === undefined || !p.anchor) return null;
+  const a = anchors().find(([key]) => key === p.anchor);
+  if (!a) return null; // that block is hidden here (one-step mode): no cursor rather than a wrong one
+  const r = a[1].getBoundingClientRect(), col = column();
+  return [col.left + scrollX + p.rx * col.width, r.top + scrollY + Math.max(0, Math.min(p.ry, r.height - 4))];
 }
 
 const cursorEls = new Map();
@@ -1720,9 +1736,27 @@ function paintCursors() {
     c.querySelector('path').setAttribute('fill', color);
     c.querySelector('b').style.background = color;
     c.querySelector('b').textContent = p.name;
-    c.style.transform = `translate(${Math.round(at[0])}px, ${Math.round(at[1])}px)`;
+    if (!c.pos) c.pos = [...at];
+    c.target = at;
   }
   for (const [id, c] of cursorEls) if (!seen.has(id)) (c.remove(), cursorEls.delete(id));
+  if (cursorEls.size && !glideFrame) glideFrame = requestAnimationFrame(glide);
+}
+// Updates come ~15 times a second: each frame the cursor covers a share of the way to the last one, so it glides
+// instead of jumping, without waiting for the next point (the "lerp" way; perfect-cursors' splines would add a delay).
+let glideFrame = 0, glideLast = 0;
+function glide(now) {
+  const k = 1 - Math.exp(-Math.min(now - (glideLast || now), 100) / 60);
+  glideLast = now;
+  let moving = false;
+  for (const c of cursorEls.values()) {
+    if (!c.target) continue;
+    const dx = c.target[0] - c.pos[0], dy = c.target[1] - c.pos[1];
+    if (Math.abs(dx) + Math.abs(dy) > 0.5) (moving = true, (c.pos[0] += dx * k), (c.pos[1] += dy * k));
+    else c.pos = [...c.target];
+    c.style.transform = `translate(${c.pos[0].toFixed(1)}px, ${c.pos[1].toFixed(1)}px)`;
+  }
+  glideFrame = moving ? requestAnimationFrame(glide) : ((glideLast = 0), 0);
 }
 
 // The strip on top (who, online, how far, which step), avatars on the step each of them has open, and their marks on it.

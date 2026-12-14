@@ -68,4 +68,5 @@ page.on('exit', () => {
   console.log(`\nresults: ${runDir}/results.json and ${runDir}/reviews/`);
   kids.forEach((k) => k.kill());
 });
-process.on('SIGINT', () => { kids.forEach((k) => k.kill()); process.exit(0); });
+// Ctrl+C, a closed terminal or kill: the shop and the page go with it, never left running on their ports.
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { kids.forEach((k) => k.kill()); process.exit(0); });

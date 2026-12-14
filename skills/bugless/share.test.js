@@ -319,12 +319,12 @@ test('presence: everyone with the page open sees the others, named, on the step 
   t.after(() => stream.destroy());
   await new Promise((r) => setTimeout(r, 200));
   const guest = { cookie: 'bugless_t=' + s.token, 'x-bugless-reviewer': encodeURIComponent('Аня'), origin: 'https://' + PUBLIC };
-  const r = await req(s.port, '/presence', { method: 'PUT', host: PUBLIC, body: JSON.stringify({ id: 'guesttab1', name: 'Boss', step: 's1-2', rx: 0.5, ry: 40, active: 's1-2' }), headers: { 'x-bugless-run': RUN, ...guest } });
+  const r = await req(s.port, '/presence', { method: 'PUT', host: PUBLIC, body: JSON.stringify({ id: 'guesttab1', name: 'Boss', anchor: 'step-s1-2', rx: 0.5, ry: 40, active: 's1-2' }), headers: { 'x-bugless-run': RUN, ...guest } });
   assert.equal(r.status, 204);
   await new Promise((r) => setTimeout(r, 200));
   const last = events.join('').split('\n\n').filter((e) => e.startsWith('event: presence')).pop();
   const list = JSON.parse(last.split('data: ')[1]);
-  assert.deepEqual(list.map((p) => [p.name, p.owner, p.step, p.active]), [['Аня', false, 's1-2', 's1-2']]); // a guest cannot pick another name
+  assert.deepEqual(list.map((p) => [p.name, p.owner, p.anchor, p.active]), [['Аня', false, 'step-s1-2', 's1-2']]); // a guest cannot pick another name
 });
 
 test('the page says whether Claude listens: a session waiting with --wait, or nobody', async (t) => {

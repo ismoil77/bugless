@@ -14,7 +14,8 @@ const here = __dirname;
 const win = process.platform === 'win32';
 const conf = JSON.parse(fs.readFileSync(path.join(here, 'portable.json'), 'utf8'));
 const stateFile = path.join(here, 'state.json');
-const pgRoot = path.join(here, 'pg', 'package', 'native');
+const pgPkg = path.join(here, 'pg', 'package');
+const pgRoot = path.join(pgPkg, 'native');
 const bin = (name) => path.join(pgRoot, 'bin', name + (win ? '.exe' : ''));
 const pgdata = path.join(here, 'pgdata');
 const say = (msg) => console.log(msg);
@@ -27,6 +28,7 @@ const run = (cmd, args, what) => {
   if (r.status !== 0) fail(`${what}\n${(r.stderr || r.stdout || (r.error && r.error.message) || '').trim()}`);
   return r.stdout;
 };
+const stopPostgres = () => spawnSync(bin('pg_ctl'), ['-D', pgdata, '-m', 'fast', '-w', 'stop'], { stdio: 'ignore' });
 
 function readState() {
   try { return JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { return {}; }
@@ -34,12 +36,14 @@ function readState() {
 
 function stop() {
   const st = readState();
-  if (st.appPid) {
+  // A pid from before a reboot may belong to another program now: only one recorded since this boot is ours.
+  const bootedAt = Date.now() - require('node:os').uptime() * 1000;
+  if (st.appPid && Date.parse(st.at) > bootedAt) {
     // The app runs in its own process group (Unix) or under its own cmd window (Windows): stop all of it.
     if (win) spawnSync('taskkill', ['/pid', String(st.appPid), '/t', '/f'], { stdio: 'ignore' });
     else try { process.kill(-st.appPid, 'SIGTERM'); } catch {}
   }
-  if (fs.existsSync(path.join(pgdata, 'postmaster.pid'))) spawnSync(bin('pg_ctl'), ['-D', pgdata, '-m', 'fast', '-w', 'stop'], { stdio: 'ignore' });
+  if (fs.existsSync(path.join(pgdata, 'postmaster.pid'))) stopPostgres();
   fs.rmSync(stateFile, { force: true });
 }
 
@@ -49,12 +53,10 @@ function unpackPostgres() {
   say('Распаковываю PostgreSQL...');
   fs.mkdirSync(path.join(here, 'pg'), { recursive: true });
   run('tar', ['-xzf', path.join(here, 'pg.tgz'), '-C', path.join(here, 'pg')], 'не распаковался pg.tgz');
-  const links = path.join(here, 'pg', 'package', 'native', 'pg-symlinks.json');
-  const list = fs.existsSync(links) ? JSON.parse(fs.readFileSync(links, 'utf8')) : [];
-  for (const { source, target } of list) {
-    const to = path.join(here, 'pg', 'package', target);
-    if (fs.existsSync(to)) continue;
-    fs.symlinkSync(path.relative(path.dirname(to), path.join(here, 'pg', 'package', source)), to);
+  const links = path.join(pgRoot, 'pg-symlinks.json');
+  for (const { source, target } of fs.existsSync(links) ? JSON.parse(fs.readFileSync(links, 'utf8')) : []) {
+    const to = path.join(pgPkg, target);
+    if (!fs.existsSync(to)) fs.symlinkSync(path.relative(path.dirname(to), path.join(pgPkg, source)), to);
   }
   if (!win) for (const f of fs.readdirSync(path.join(pgRoot, 'bin'))) fs.chmodSync(path.join(pgRoot, 'bin', f), 0o755);
 }
@@ -68,31 +70,31 @@ function startPostgres() {
     fresh = true;
   }
   const opts = `-p ${conf.pgport} -c listen_addresses=127.0.0.1` + (win ? '' : ` -c unix_socket_directories=${pgdata}`);
-  run(bin('pg_ctl'), ['-D', pgdata, '-l', path.join(here, 'pg.log'), '-o', opts, '-w', 'start'], `PostgreSQL не запустился (порт ${conf.pgport} занят?). Лог: ${path.join(here, 'pg.log')}`);
+  const started = spawnSync(bin('pg_ctl'), ['-D', pgdata, '-l', path.join(here, 'pg.log'), '-o', opts, '-w', 'start'], { stdio: 'inherit' });
+  if (started.status !== 0) {
+    if (fresh) fs.rmSync(pgdata, { recursive: true, force: true }); // never seeded: the next start must make it again
+    fail(`PostgreSQL не запустился (порт ${conf.pgport} занят?). Лог: ${path.join(here, 'pg.log')}`);
+  }
   if (fresh) {
-    const dumps = fs.existsSync(path.join(here, 'db')) ? fs.readdirSync(path.join(here, 'db')).filter((f) => f.endsWith('.sql')).sort() : [];
+    const dbDir = path.join(here, 'db');
+    const dumps = fs.existsSync(dbDir) ? fs.readdirSync(dbDir).filter((f) => f.endsWith('.sql')).sort() : [];
     say(`Заливаю тестовые данные (${dumps.length} файл.)...`);
-    const r = spawnSync(process.execPath, [path.join(here, 'seed.js'), String(conf.pgport), conf.db, ...dumps.map((f) => path.join(here, 'db', f))], { stdio: 'inherit' });
+    const r = spawnSync(process.execPath, [path.join(here, 'seed.js'), String(conf.pgport), conf.db, ...dumps.map((f) => path.join(dbDir, f))], { stdio: 'inherit' });
     if (r.status !== 0) {
-      spawnSync(bin('pg_ctl'), ['-D', pgdata, '-m', 'fast', '-w', 'stop'], { stdio: 'ignore' });
+      stopPostgres();
       fs.rmSync(pgdata, { recursive: true, force: true }); // the next start tries again from scratch
       fail('тестовые данные не загрузились (сообщение выше)');
     }
   }
 }
 
-function appEnv() {
-  const nodeDir = path.dirname(process.execPath);
-  const env = { ...process.env };
-  const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
-  env[key] = nodeDir + path.delimiter + (env[key] || '');
-  for (const [k, v] of Object.entries(conf.env || {})) env[k] = String(v).replace(/\{pgport\}/g, conf.pgport);
-  return env;
-}
-
 function startApp() {
   const appDir = path.join(here, 'app');
-  const env = appEnv();
+  // The bundled Node.js first on PATH (whatever its case on Windows), then the stand's own variables.
+  const env = { ...process.env };
+  const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+  env[key] = path.dirname(process.execPath) + path.delimiter + (env[key] || '');
+  for (const [k, v] of Object.entries(conf.env || {})) env[k] = String(v).replace(/\{pgport\}/g, conf.pgport);
   if (conf.install && !fs.existsSync(path.join(appDir, '.installed'))) {
     say('Ставлю зависимости приложения (один раз)...');
     const r = spawnSync(conf.install, { cwd: appDir, env, shell: true, stdio: 'inherit' });
