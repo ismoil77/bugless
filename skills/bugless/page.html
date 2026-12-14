@@ -229,6 +229,7 @@ body.focus .general { display: none; }
   .top-btn span, .topbar .run, .brand-name { display: none; }
   .top-progress { margin-right: 0; }
   .top-progress .strip { width: 4rem; }
+  @media (max-width: 30rem) { #finish { padding: 0 .75rem; } #finish span { display: none; } .topbar .brand { display: none; } }
   .top-progress .tabular { white-space: nowrap; }
 }
 
@@ -288,6 +289,106 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .dlg li .n { color: var(--faint); min-width: 2.25rem; font-variant-numeric: tabular-nums; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: .5rem; }
 .marker { max-width: 96vw; }
+/* Dialogs: a close cross in the corner, actions pinned at the bottom, a click outside closes. */
+dialog { max-height: min(88vh, 52rem); overflow: auto; overscroll-behavior: contain; }
+dialog .dlg { position: relative; padding: 1.5rem 1.75rem 1.25rem; }
+dialog .dlg > h2:first-of-type, dialog .dlg > h2:first-child { padding-right: 2.5rem; font-size: 1.1875rem; letter-spacing: -.01em; }
+.dlg-x { position: sticky; top: .75rem; float: right; margin: .75rem .75rem -2.75rem 0; z-index: 2; width: 2rem; height: 2rem; border-radius: 8px; border: 0;
+  background: transparent; color: var(--muted-foreground); display: grid; place-items: center; cursor: pointer; }
+.dlg-x:hover { background: var(--muted); color: var(--heading); }
+.dlg-x .i { width: 1.125rem; height: 1.125rem; }
+.dlg-actions { position: sticky; bottom: 0; margin: 1rem -1.75rem -1.25rem; padding: .75rem 1.75rem; background: var(--card); border-top: 1px solid var(--border); }
+dialog[open] { animation: dlg-in .14s ease-out; }
+@keyframes dlg-in { from { opacity: 0; transform: translateY(6px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+/* Side panels: steps on the left, people and the chat on the right. Wide screens keep them open; narrow ones slide them in. */
+.icon-btn { position: relative; flex: none; width: 2.25rem; height: 2.25rem; display: none; place-items: center; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--card); color: var(--foreground); cursor: pointer; }
+.icon-btn:hover { background: var(--muted); }
+.icon-btn .badge[hidden] { display: none; }
+.icon-btn .badge { position: absolute; top: -5px; right: -5px; min-width: 1.125rem; height: 1.125rem; padding: 0 4px; border-radius: 99px; background: var(--accent);
+  color: var(--accent-foreground); font-size: .6875rem; font-weight: 700; line-height: 1.125rem; text-align: center; }
+.side { position: fixed; top: 3.5rem; bottom: 2.6rem; z-index: 9; display: flex; flex-direction: column; background: var(--card); min-height: 0; }
+.side-left { left: 0; width: 16.5rem; border-right: 1px solid var(--border); }
+.side-right { right: 0; width: 22rem; border-left: 1px solid var(--border); }
+.side-head { display: flex; align-items: baseline; gap: .5rem; padding: .875rem 1rem .5rem; color: var(--heading); font-size: .875rem; }
+.side-sub { margin-left: auto; color: var(--faint); font-size: .75rem; }
+.side-body { overflow: auto; padding: 0 .5rem 1rem; flex: 1; }
+.side-scrim { display: none; }
+html { overflow-x: clip; } /* a closed drawer sits just off the right edge: no sideways scroll because of it */
+@media (min-width: 84rem) {
+  body.sides .page-head-wrap, body.sides main { margin-left: calc(16.5rem + max(1.5rem, (100vw - 38.5rem - 54rem) / 2)); margin-right: auto; }
+}
+@media (max-width: 83.99rem) {
+  .icon-btn { display: grid; }
+  .side { z-index: 70; box-shadow: 0 10px 40px -10px rgb(var(--shadow-color) / .45); transition: transform .2s ease, visibility 0s linear .2s; bottom: 0; visibility: hidden; }
+  .side-left { transform: translateX(-102%); }
+  .side-right { transform: translateX(102%); width: min(22rem, 92vw); }
+  body.nav-open .side-left, body.chat-open .side-right { transform: none; visibility: visible; transition: transform .2s ease; }
+  body.nav-open .side-scrim, body.chat-open .side-scrim { display: block; position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .25); }
+}
+body.focus .side-left { display: none; }
+.nav-sc { margin-top: .25rem; border-radius: 8px; }
+.nav-sc-head { display: flex; align-items: center; gap: .5rem; padding: .375rem .5rem; border-radius: 8px; cursor: grab; font-weight: 600; color: var(--heading); font-size: .8125rem; }
+.nav-sc-head:hover { background: var(--muted); }
+.nav-sc-head .n { color: var(--faint); font-variant-numeric: tabular-nums; }
+.nav-sc-head .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-sc-head .c { color: var(--faint); font-weight: 500; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.nav-sc.dragging { opacity: .45; }
+.avs { display: inline-flex; }
+.avs i { width: 1.125rem; height: 1.125rem; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .5625rem; font-weight: 700; color: #fff;
+  margin-left: -4px; box-shadow: 0 0 0 2px var(--card); }
+.nav-step { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .3125rem .5rem .3125rem 1.25rem; border: 0; background: none; border-radius: 6px;
+  color: var(--foreground); font: inherit; font-size: .8125rem; text-align: left; cursor: pointer; }
+.nav-step:hover { background: var(--muted); }
+.nav-step.on { background: var(--active); color: var(--heading); font-weight: 500; }
+.nav-step .d { flex: none; width: .5rem; height: .5rem; border-radius: 50%; background: var(--border-strong); }
+.nav-step .d.pass { background: var(--success); } .nav-step .d.issue { background: var(--warning); } .nav-step .d.fail { background: var(--error); } .nav-step .d.skip { background: var(--faint); }
+.nav-step .x { color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
+.nav-step .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-hint { margin: .75rem .5rem 0; font-size: .75rem; color: var(--faint); line-height: 1.35; }
+.people { display: flex; flex-direction: column; gap: 2px; padding: 0 .5rem .5rem; border-bottom: 1px solid var(--border); max-height: 34%; overflow: auto; }
+.person { display: flex; align-items: center; gap: .5rem; padding: .375rem .5rem; border-radius: 8px; font-size: .8125rem; cursor: pointer; border: 1px dashed transparent; }
+.person:hover { background: var(--muted); }
+.person.drop { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.person .av { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .625rem; font-weight: 700; flex: none; position: relative; }
+.person .av.on::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: .5rem; height: .5rem; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 2px var(--card); }
+.person .nm { font-weight: 500; color: var(--heading); }
+.person .sub { color: var(--faint); font-size: .75rem; margin-left: auto; white-space: nowrap; }
+.person .sc { color: var(--muted-foreground); font-size: .6875rem; }
+.feed { flex: 1; overflow: auto; padding: .75rem 1rem; display: flex; flex-direction: column; gap: .625rem; min-height: 0; }
+.feed .empty { color: var(--faint); font-size: .8125rem; line-height: 1.45; margin: auto 0; }
+.msg { display: flex; gap: .5rem; font-size: .8125rem; line-height: 1.4; }
+.msg .av { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .625rem; font-weight: 700; flex: none; }
+.msg .b { min-width: 0; flex: 1; }
+.msg .h { display: flex; gap: .375rem; align-items: baseline; }
+.msg .h b { color: var(--heading); font-weight: 600; }
+.msg .h time { color: var(--faint); font-size: .6875rem; }
+.msg .h .dm { font-size: .6875rem; color: var(--accent); font-weight: 600; }
+.msg .tx { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--foreground); }
+.msg .tx code { font: .75rem ui-monospace, monospace; background: var(--muted); padding: 0 .25rem; border-radius: 4px; }
+.msg.claude .tx { background: var(--muted); border-radius: 0 10px 10px 10px; padding: .5rem .625rem; }
+.msg.mine .tx { color: var(--heading); }
+.msg .re { color: var(--faint); font-size: .75rem; margin-bottom: .125rem; }
+.ref { border: 0; padding: 0 .25rem; border-radius: 4px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--heading); font: inherit; font-weight: 600; cursor: pointer; }
+.mention { color: var(--accent); font-weight: 600; }
+.ev { font-size: .75rem; color: var(--muted-foreground); display: flex; gap: .375rem; align-items: center; flex-wrap: wrap; padding-left: 2rem; }
+.ev .pill { font-size: .6875rem; padding: 0 .4rem; }
+.composer { position: relative; display: flex; align-items: flex-end; gap: .375rem; margin: 0 .75rem; padding: .375rem .375rem .375rem .75rem;
+  border: 1px solid var(--input); border-radius: 12px; background: var(--card); }
+.composer:focus-within { border-color: var(--ring, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.composer textarea { flex: 1; border: 0; outline: 0; resize: none; background: none; color: var(--foreground); font: inherit; font-size: .8125rem; line-height: 1.25rem; max-height: 8rem; padding: .25rem 0; }
+.composer .send { width: 2rem; height: 2rem; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-foreground); display: grid; place-items: center; cursor: pointer; flex: none; }
+.composer .to { position: absolute; left: .5rem; top: -1.6rem; font-size: .6875rem; color: var(--accent); font-weight: 600; }
+.composer-hint { margin: .375rem 1rem .75rem; font-size: .6875rem; color: var(--faint); }
+.suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 10px 30px -10px rgb(var(--shadow-color) / .35); padding: .25rem; max-height: 16rem; overflow: auto; z-index: 3; }
+.suggest button { display: flex; gap: .5rem; align-items: baseline; width: 100%; border: 0; background: none; padding: .375rem .5rem; border-radius: 6px; font: inherit; font-size: .8125rem;
+  color: var(--foreground); text-align: left; cursor: pointer; }
+.suggest button.on, .suggest button:hover { background: var(--muted); }
+.suggest b { color: var(--heading); font-weight: 600; white-space: nowrap; }
+.suggest span { color: var(--faint); font-size: .75rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scenario-head.drop { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 8px; }
 /* Shared runs: who else checks, the reviewer's name, taking the stand. */
 .reviewers { border-bottom: 1px solid var(--border); background: var(--card); }
 .reviewers .container { min-height: 2.6875rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .5rem; padding-bottom: .5rem; font-size: .8125rem; color: var(--muted-foreground); }
@@ -452,6 +553,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
 .toast.success .toast-icon { background: var(--success-soft); color: var(--success-text); }
 .toast.error .toast-icon { background: var(--error-soft); color: var(--error-text); }
 .toast.warning .toast-icon { background: var(--warning-soft); color: var(--warning-text); }
+.toast.info .toast-icon { background: var(--muted); color: var(--accent); }
 .toast-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .toast-title, .toast-desc { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .toast-title { color: var(--heading); font-weight: 600; line-height: 1.25rem; }
@@ -520,11 +622,15 @@ body.finished .top-progress, body.finished #finish { display: none; }
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></symbol>
   <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m5 12 14-7-4 14-3-6z"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
 </svg>
 <header class="topbar">
   <div class="container">
+    <button class="icon-btn" id="nav-btn" type="button"><svg class="i"><use href="#i-menu"/></svg></button>
     <span class="brand"><svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true"><rect class="tile" x="1.5" y="1.5" width="21" height="21" rx="6"/><text x="5.6" y="16.6">bl</text><circle class="dot" cx="18" cy="15.6" r="1.7"/></svg><span class="brand-name">bugless</span></span>
     <span class="run" id="run-name"></span>
     <span class="spacer"></span>
@@ -533,6 +639,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
     <button class="btn btn-outline btn-sm top-btn" id="stand-btn" type="button" hidden><svg class="i"><use href="#i-server"/></svg><span id="stand-btn-text"></span></button>
     <button class="btn btn-outline btn-sm top-btn" id="general-btn" type="button" title="g"><svg class="i"><use href="#i-note"/></svg><span id="general-btn-text"></span></button>
     <button class="btn btn-outline btn-sm top-btn" id="focus" type="button" title="f"><svg class="i"><use href="#i-target"/></svg><span id="focus-text"></span></button>
+    <button class="icon-btn" id="chat-btn" type="button"><svg class="i"><use href="#i-chat"/></svg><span class="badge" id="chat-badge" hidden></span></button>
     <button class="btn btn-primary" id="finish" type="button"><svg class="i"><use href="#i-flag"/></svg><span id="finish-text"></span></button>
   </div>
 </header>
@@ -545,6 +652,14 @@ body.finished .top-progress, body.finished #finish { display: none; }
     <div class="legend" id="counts"></div>
   </div>
 </div>
+<aside class="side side-left" id="nav"><div class="side-head"><b id="nav-title"></b><span class="tabular side-sub" id="nav-sub"></span></div><div class="side-body" id="nav-body"></div></aside>
+<aside class="side side-right" id="chatp"><div class="side-head"><b id="chat-title"></b></div>
+  <div class="people" id="people"></div>
+  <div class="feed" id="feed" aria-live="polite"></div>
+  <form class="composer" id="composer"><div class="suggest" id="suggest" role="listbox" hidden></div><div class="to" id="chat-to" hidden></div>
+    <textarea id="chat-input" rows="1" maxlength="4000"></textarea><button class="send" type="submit" id="chat-send"><svg class="i"><use href="#i-send"/></svg></button></form>
+  <p class="composer-hint" id="chat-hint"></p></aside>
+<div class="side-scrim" id="side-scrim"></div>
 <main class="container" id="main"><section class="prepared" id="prepared" hidden><h2 class="prepared-title" id="prepared-title"></h2><div class="steps" id="prepared-list"></div></section></main>
 <footer><div class="container">
   <div class="keys" id="keys"></div>
@@ -692,6 +807,36 @@ const STRINGS = {
     keys: [['j k', 'step'], ['f', 'one step'], ['g', 'general notes'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
   },
 };
+Object.assign(STRINGS.ru, {
+  navTitle: 'Сценарии', navHint: 'Перетащите сценарий на человека справа, чтобы поручить ему. Клик по шагу открывает его.', navBtn: 'Шаги',
+  chatTitle: 'Проверяющие и чат', chatBtn: 'Чат', chatEmpty: 'Здесь чат проверяющих и что происходит: кто что отметил, ответы Claude. Напишите / чтобы увидеть команды, @ чтобы обратиться к человеку, # чтобы сослаться на шаг.',
+  chatPlaceholder: 'Сообщение, / команды, @ человек, # шаг', chatHint: 'Enter отправить · Shift+Enter новая строка · / все команды',
+  dmTo: (n) => `лично → ${n}`, dmLabel: 'лично', evMark: (n, st) => `${n} отметил(а) ${st}:`, evAnswer: (st) => `Claude ответил на вопрос к шагу ${st}`,
+  evAnswerGeneral: 'Claude ответил на вопрос о фиче', evAssign: (by, who, sc) => `${by} поручил(а) сценарий ${sc}: ${who}`, claudeName: 'Claude',
+  mentioned: (n) => `${n} упомянул(а) вас в чате`, dmGot: (n) => `${n} пишет вам лично`, assignedTo: (sc, n) => `Сценарий ${sc} поручен: ${n}`,
+  noStep: (r) => `Нет шага ${r}`, cmdUsage: (u) => `Напишите так: ${u}`, nameWord: 'Имя', textWord: 'текст', refScenario: 'сценарий', onlyOwnerGive: 'Поручать сценарии может только разработчик. Возьмите сами: /беру N', youAssigned: (sc) => `Вам поручен сценарий ${sc}`,
+  cmd: {
+    claude: ['Спросить Claude', 'вопрос о фиче, ответ придёт в чат'], why: ['Почему так?', '#1.2 вопрос: Claude объяснит шаг'], bug: ['Это баг?', '#1.2: Claude проверит по коду'],
+    fix: ['Почини', '#1.2: разработчик: Claude правит код; гость: подскажет как'], idea: ['Как лучше?', '#1.2: идеи по шагу'],
+    go: ['К шагу', '#1.2: открыть шаг'], take: ['Беру', 'N: взять сценарий себе'], give: ['Поручить', 'N @имя: дать сценарий человеку'], dm: ['Лично', '@имя текст: видят только двое'],
+  },
+  peopleNone: 'Пока вы один. «Поделиться» вверху даёт ссылку второму проверяющему.', progressOf: (d, t) => `${d}/${t}`, nowAt: (st) => `шаг ${st}`,
+});
+Object.assign(STRINGS.en, {
+  navTitle: 'Scenarios', navHint: 'Drag a scenario onto a person on the right to give it to them. Click a step to open it.', navBtn: 'Steps',
+  chatTitle: 'Reviewers and chat', chatBtn: 'Chat', chatEmpty: 'The reviewers\' chat and what happens: who marked what, Claude\'s answers. Type / for commands, @ to address someone, # to point to a step.',
+  chatPlaceholder: 'Message, / commands, @ person, # step', chatHint: 'Enter sends · Shift+Enter new line · / all commands',
+  dmTo: (n) => `direct → ${n}`, dmLabel: 'direct', evMark: (n, st) => `${n} marked ${st}:`, evAnswer: (st) => `Claude answered a question on step ${st}`,
+  evAnswerGeneral: 'Claude answered a question about the feature', evAssign: (by, who, sc) => `${by} gave scenario ${sc} to ${who}`, claudeName: 'Claude',
+  mentioned: (n) => `${n} mentioned you in the chat`, dmGot: (n) => `${n} writes to you directly`, assignedTo: (sc, n) => `Scenario ${sc} given to ${n}`,
+  noStep: (r) => `No step ${r}`, cmdUsage: (u) => `Write it like this: ${u}`, nameWord: 'Name', textWord: 'text', refScenario: 'scenario', onlyOwnerGive: 'Only the developer gives scenarios out. Take one yourself: /take N', youAssigned: (sc) => `Scenario ${sc} is yours now`,
+  cmd: {
+    claude: ['Ask Claude', 'a question about the feature, answered in the chat'], why: ['Why?', '#1.2 question: Claude explains the step'], bug: ['Is it a bug?', '#1.2: Claude checks the code'],
+    fix: ['Fix it', '#1.2: developer: Claude edits the code; guest: says how'], idea: ['Better way?', '#1.2: ideas for the step'],
+    go: ['Go to step', '#1.2: open the step'], take: ['Take', 'N: take the scenario'], give: ['Give', 'N @name: give the scenario to someone'], dm: ['Direct', '@name text: only the two of you see it'],
+  },
+  peopleNone: 'You are alone so far. Share (top) gives a link to a second reviewer.', progressOf: (d, t) => `${d}/${t}`, nowAt: (st) => `step ${st}`,
+});
 const LANG = localStorage.getItem('bugless:lang') || 'ru'; // Russian first; EN stays one click away
 const T = STRINGS[LANG];
 const STATUSES = ['pass', 'issue', 'fail', 'skip'];
@@ -767,7 +912,7 @@ function richLines(text) {
 }
 
 // --- toasts: same id updates in place (upload progress), newest first, at most three, paused while hovered
-const TOAST_ICONS = { default: 'upload', success: 'check', error: 'x', warning: 'alert' };
+const TOAST_ICONS = { default: 'upload', success: 'check', error: 'x', warning: 'alert', info: 'chat' };
 const toastItems = new Map(); // id -> { node, timer, remaining, started }
 let toastSerial = 0, toastsHovered = false;
 
@@ -1267,7 +1412,7 @@ function paintHeader() {
     sc.count.textContent = `${done} / ${sc.ids.length}`;
     sc.root.classList.toggle('complete', done === sc.ids.length);
   }
-  if (!finishArmed) $('finish-text').textContent = T.finish;
+  if (!finishArmed) $('finish-text').textContent = $('finish').title = T.finish;
 }
 
 function paintTheme() {
@@ -1418,6 +1563,7 @@ function toggleTheme() {
 }
 
 document.addEventListener('keydown', (e) => {
+  if (e.target.closest?.('#chatp')) return; // the chat has its own keys
   if (!activeId || document.body.classList.contains('finished') || document.querySelector('dialog[open]')) return;
   const inField = e.target.matches('textarea, input');
   if (inField) {
@@ -1498,6 +1644,8 @@ const findStep = (id) => steps.scenarios.flatMap((s) => s.steps).find((s) => s.i
   if (localNewer) flush(); // edits made while the server was down
   refreshAsks();
   setupShared();
+  enhanceDialogs();
+  setupSides();
   connectLive();
 })();
 
@@ -1545,7 +1693,7 @@ function setupShared() {
 
 const present = (...a) => a.filter((x) => x !== null && x !== undefined && x !== false); // replaceChildren would print null
 const dlgHead = (title, text) => [el('h2', {}, title), text ? el('p', { class: 'hint' }, text) : null];
-const closeBtn = (id) => el('div', { class: 'dlg-actions' }, el('button', { class: 'btn btn-outline', type: 'button', onclick: () => $(id).close() }, T.close));
+const closeBtn = () => null; // every dialog has the cross in its corner and closes on a click outside
 function linkRow(label, url) {
   const input = el('input', { type: 'text', readonly: true, value: url, onfocus: (e) => e.target.select() });
   const copy = () => (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).catch(() => { input.select(); document.execCommand('copy'); })
@@ -1578,14 +1726,14 @@ async function openStand() {
   }
   let st;
   try { st = await (await fetch('stand-state', { cache: 'no-store' })).json(); } catch { return; }
-  const pack = el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: async () => { await put('stand-pack', '{}'); openStand(); } }, icon('server'), st.ready ? T.standRepack : T.standPack);
+  const pack = el('button', { class: st.ready ? 'btn btn-outline btn-sm' : 'btn btn-primary btn-sm', type: 'button', onclick: async () => { await put('stand-pack', '{}'); openStand(); } }, icon('server'), st.ready ? T.standRepack : T.standPack);
   const log = st.pack.log ? el('pre', { class: 'log' }, st.pack.log.trim().split('\n').slice(-14).join('\n')) : null;
   let body;
   if (st.pack.running) {
     body = [el('p', { class: 'hint' }, T.standPacking), log];
     standPoll = setTimeout(openStand, 1500);
   } else if (st.ready) {
-    const made = runInfo.standMade ? new Date(runInfo.standMade).toLocaleString() : '';
+    const made = runInfo.standMade ? new Date(runInfo.standMade).toLocaleString(LANG) : '';
     body = [el('p', { class: 'hint' }, T.standReady(made)), st.pack.ok === false ? el('p', { class: 'err' }, T.standPackFailed) : null, st.pack.ok === false ? log : null,
       el('p', { class: 'hint' }, T.standTry), links, el('div', { class: 'links' }, pack)];
   } else if (st.config) {
@@ -1641,7 +1789,9 @@ const colorOf = (name) => { let h = 7; for (const c of String(name)) h = (h * 31
 const initials = (n) => String(n).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 
 function connectLive() {
-  const es = new EventSource('events?id=' + TAB);
+  const es = new EventSource('events?id=' + TAB + (runInfo.guest ? '' : '&name=' + encodeURIComponent(myName())));
+  es.addEventListener('chat', (e) => addFeed(JSON.parse(e.data), true));
+  es.addEventListener('assign', (e) => { assignMap = JSON.parse(e.data); paintTakes(); paintSides(); });
   es.onopen = () => { live = true; sendPresence(true); };
   es.onerror = () => { live = false; };
   es.addEventListener('presence', (e) => { people = JSON.parse(e.data).filter((p) => p.id !== TAB); paintPeople(); });
@@ -1678,6 +1828,11 @@ function anchors() {
 }
 const column = () => $('main').getBoundingClientRect();
 document.addEventListener('pointermove', (e) => {
+  // Over the side panels, the top bar or a window the pointer is not on the checklist: the others see no cursor then.
+  if (e.target.closest?.('.side, .topbar, dialog, .toasts, .side-scrim')) {
+    if (pointer.rx !== null) (pointer = { rx: null }), sendPresence();
+    return;
+  }
   const col = column();
   let best = null; // the block whose top is the nearest above the pointer: steps first, they are the smallest
   for (const [key, n] of anchors()) {
@@ -1760,19 +1915,22 @@ function glide(now) {
 }
 
 // The strip on top (who, online, how far, which step), avatars on the step each of them has open, and their marks on it.
+// Who checks which scenario: the server's assign.json, the same for everyone. Taking one is "/take"; the developer also
+// drags a scenario onto a person.
+let assignMap = {};
+const takersOf = (id) => assignMap[id] || [];
+const isMe = (n) => String(n || '').toLowerCase() === myName().toLowerCase();
+function assign(scenario, name, on) {
+  return put('assign', JSON.stringify({ scenario, name, on, by: myName() }));
+}
 function toggleTake(id) {
-  const mine = new Set(results.claimed || []);
-  if (mine.has(id)) mine.delete(id);
-  else mine.add(id);
-  results.claimed = [...mine];
-  changed();
-  paintTakes();
+  return assign(id, myName(), !takersOf(id).some(isMe));
 }
 function paintTakes() {
-  const me = myName().toLowerCase(), mine = new Set(results.claimed || []);
+  const mine = new Set(Object.keys(assignMap).filter((id) => takersOf(id).some(isMe)));
   for (const sc of scenarios) {
     if (!sc.take) continue;
-    const others = reviewsList.filter((r) => r.name.toLowerCase() !== me && r.claimed?.includes(sc.id));
+    const others = takersOf(sc.id).filter((n) => !isMe(n)).map((name) => ({ name }));
     sc.takers.replaceChildren(...others.map((r) => el('span', { class: 'taker', title: T.takenBy(r.name) },
       el('i', { style: `background:${colorOf(r.name)}` }), r.name)));
     sc.take.classList.toggle('on', mine.has(sc.id));
@@ -1784,6 +1942,7 @@ function paintTakes() {
 function paintPeople() {
   paintCursors();
   paintTakes();
+  paintSides();
   const me = myName();
   const online = new Map();
   for (const p of people) online.set(p.name.toLowerCase(), p);
@@ -1806,7 +1965,7 @@ function paintPeople() {
     const done = Object.values(r.counts || {}).reduce((a, b) => a + b, 0);
     const where = cur && els[cur] && !r.finished ? ' · ' + T.step + ' ' + els[cur].index : '';
     return el('span', { class: 'who' + (mine ? ' me' : '') + (on ? ' online' : '') + (r.finished ? ' done' : ''), style: mine ? '' : `background:${colorOf(r.name)}1a`,
-      title: (on ? T.online : '') + (r.updatedAt ? ' · ' + new Date(r.updatedAt).toLocaleString() : ''), onclick: mine && !runInfo.guest ? rename : null },
+      title: (on ? T.online : '') + (r.updatedAt ? ' · ' + new Date(r.updatedAt).toLocaleString(LANG) : ''), onclick: mine && !runInfo.guest ? rename : null },
       el('span', { class: 'dot' }), `${r.name}${mine ? ' (' + T.you + ')' : ''}${r.owner && !mine ? ' · ' + T.owner : ''}: ${done}/${r.total}${r.finished ? ' · ' + T.doneMark : where}`);
   });
   $('reviewers-list').replaceChildren(...present(el('span', {}, T.reviewers), ...chips,
@@ -1840,6 +1999,288 @@ function setClaude(state) {
   claudeNow = state;
   for (const n of document.querySelectorAll('.claude-state')) (n.className = 'claude-state ' + state, (n.lastChild.textContent = claudeText()));
   if (changedNow) refreshAsks();
+}
+
+// --- Dialogs: a cross in the corner of each, a click on the dimmed backdrop closes it, Esc too (the browser's own).
+function enhanceDialogs() {
+  for (const d of document.querySelectorAll('dialog')) {
+    if (d.id === 'viewer' || d.id === 'marker') continue; // they have their own bars
+    const x = el('button', { class: 'dlg-x', type: 'button', title: T.close, 'aria-label': T.close, onclick: () => d.close() }, icon('x'));
+    d.prepend(x);
+    d.addEventListener('click', (e) => {
+      if (e.target !== d || (d.id === 'who' && !myName())) return; // a guest without a name must give one
+      const r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+    });
+    if (d.id === 'who') new MutationObserver(() => (x.hidden = !myName())).observe(d, { attributes: true });
+  }
+}
+
+// --- Side panels. Left: scenarios and steps with marks and who took them (drag a scenario onto a person to give it).
+// Right: who checks (drop targets) and the chat with the activity feed.
+const scNum = (id) => scenarios.findIndex((sc) => sc.id === id) + 1;
+const stepByRef = (ref) => order.find((id) => els[id]?.index === ref);
+function setupSides() {
+  document.body.classList.add('sides');
+  $('nav-title').textContent = T.navTitle;
+  $('chat-title').textContent = T.chatTitle;
+  $('nav-btn').title = T.navBtn;
+  $('chat-btn').title = T.chatBtn;
+  $('chat-input').placeholder = T.chatPlaceholder;
+  $('chat-hint').textContent = T.chatHint;
+  const toggle = (cls) => { document.body.classList.toggle(cls); if (cls === 'chat-open' && document.body.classList.contains(cls)) (unread = 0, paintBadge(), $('chat-input').focus()); };
+  $('nav-btn').onclick = () => (document.body.classList.remove('chat-open'), toggle('nav-open'));
+  $('chat-btn').onclick = () => (document.body.classList.remove('nav-open'), toggle('chat-open'));
+  $('side-scrim').onclick = () => document.body.classList.remove('nav-open', 'chat-open');
+  setupComposer();
+  loadChat();
+  fetch('assign', { cache: 'no-store' }).then((r) => r.json()).then((a) => { assignMap = a; paintTakes(); paintSides(); }).catch(() => {});
+  // Scenario headers in the page take a drop too: a person chip dragged onto them (from the right panel).
+  scenarios.forEach((sc) => sc.take && dropZone(sc.root.querySelector('.scenario-head'), (d) => d.person && giveScenario(sc.id, d.person)));
+  paintSides();
+}
+const narrow = () => matchMedia('(max-width: 83.99rem)').matches;
+
+function dragData(e, data) { e.dataTransfer.setData('application/x-bugless', JSON.stringify(data)); e.dataTransfer.effectAllowed = 'link'; }
+function dropZone(node, onDrop) {
+  node.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('application/x-bugless')) (e.preventDefault(), node.classList.add('drop')); });
+  node.addEventListener('dragleave', () => node.classList.remove('drop'));
+  node.addEventListener('drop', (e) => {
+    node.classList.remove('drop');
+    let d;
+    try { d = JSON.parse(e.dataTransfer.getData('application/x-bugless')); } catch { return; }
+    e.preventDefault();
+    onDrop(d);
+  });
+}
+function giveScenario(id, name) {
+  if (runInfo.guest && !isMe(name)) return toast('info', T.onlyOwnerGive);
+  assign(id, name, true);
+  if (!isMe(name)) toast('success', T.assignedTo(scNum(id), name), { duration: 2500 });
+}
+
+function paintSides() {
+  if (!scenarios.length) return;
+  // left
+  const done = order.filter((id) => statusOf(id)).length;
+  $('nav-sub').textContent = `${done}/${order.length}`;
+  $('nav-body').replaceChildren(...steps.scenarios.map((sc, si) => {
+    const ids = sc.steps.map((x) => x.id);
+    const head = el('div', { class: 'nav-sc-head', draggable: 'true', title: T.navHint },
+      el('span', { class: 'n' }, String(si + 1)), el('span', { class: 't' }, sc.title),
+      el('span', { class: 'avs' }, ...takersOf(sc.id).map((n) => el('i', { style: `background:${colorOf(n)}`, title: T.takenBy(n) }, initials(n)))),
+      el('span', { class: 'c' }, `${ids.filter((id) => statusOf(id)).length}/${ids.length}`));
+    const box = el('div', { class: 'nav-sc' }, head, ...sc.steps.map((st) => el('button', {
+      class: 'nav-step' + (st.id === activeId ? ' on' : ''), type: 'button', title: st.do,
+      onclick: () => { activate(st.id); els[st.id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (narrow()) document.body.classList.remove('nav-open'); },
+    }, el('span', { class: 'd ' + (statusOf(st.id) || '') }), el('span', { class: 'x' }, els[st.id].index), el('span', { class: 't' }, String(st.do).replace(/`/g, '')))));
+    head.addEventListener('dragstart', (e) => (dragData(e, { scenario: sc.id }), box.classList.add('dragging')));
+    head.addEventListener('dragend', () => box.classList.remove('dragging'));
+    return box;
+  }), el('p', { class: 'nav-hint' }, T.navHint));
+  // right: people
+  const names = new Map();
+  const add = (name, extra) => name && !names.has(name.toLowerCase()) && names.set(name.toLowerCase(), { name, ...extra });
+  add(myName(), { me: true, online: true, owner: !runInfo.guest });
+  for (const p of people) add(p.name, { online: true, owner: p.owner, active: p.active });
+  for (const r of reviewsList) add(r.name, { owner: r.owner });
+  for (const r of reviewsList) Object.assign(names.get(r.name.toLowerCase()) || {}, { review: r });
+  for (const p of people) Object.assign(names.get(p.name.toLowerCase()) || {}, { online: true, active: p.active });
+  $('people').replaceChildren(...[...names.values()].map((p) => {
+    const d = p.me ? done : Object.values(p.review?.counts || {}).reduce((a, b) => a + b, 0);
+    const at = p.me ? activeId : p.active;
+    const mine = Object.keys(assignMap).filter((id) => takersOf(id).some((n) => n.toLowerCase() === p.name.toLowerCase())).map(scNum).filter(Boolean);
+    const row = el('div', { class: 'person', draggable: 'true', title: p.me ? '' : '@' + p.name,
+      onclick: () => { if (!p.me) mentionInto('@' + p.name + ' '); } },
+      el('span', { class: 'av' + (p.online ? ' on' : ''), style: `background:${colorOf(p.name)}` }, initials(p.name)),
+      el('span', {}, el('span', { class: 'nm' }, p.name + (p.me ? ` (${T.you})` : p.owner ? ` · ${T.owner}` : '')),
+        mine.length ? el('div', { class: 'sc' }, mine.map((n) => '#' + n).join(' ')) : null),
+      el('span', { class: 'sub' }, T.progressOf(d, order.length) + (at && els[at] ? ' · ' + T.nowAt(els[at].index) : '')));
+    row.addEventListener('dragstart', (e) => dragData(e, { person: p.name }));
+    dropZone(row, (dd) => dd.scenario && giveScenario(dd.scenario, p.name));
+    return row;
+  }), ...(names.size < 2 ? [el('p', { class: 'nav-hint' }, T.peopleNone)] : []));
+}
+
+// --- Chat
+let unread = 0;
+const feedIds = new Set();
+function paintBadge() { const b = $('chat-badge'); b.hidden = !unread; b.textContent = unread > 9 ? '9+' : String(unread); }
+async function loadChat() {
+  let list = [];
+  try { list = await (await fetch('chat' + (runInfo.guest ? '' : '?name=' + encodeURIComponent(myName())), { cache: 'no-store' })).json(); } catch {}
+  $('feed').replaceChildren();
+  feedIds.clear();
+  for (const m of list) addFeed(m, false);
+  if (!list.length) $('feed').append(el('p', { class: 'empty' }, T.chatEmpty));
+}
+const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+// Message text: `code`, **bold**, #1.2 (a step: click opens it), #2 (a scenario), @Name.
+function chatText(text) {
+  const out = [];
+  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|#(\d+(?:\.\d+)?)\b|@([\p{L}\p{N}_.-]+)/gu;
+  let last = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
+    if (m[1]) out.push(el('code', {}, m[1].slice(1, -1)));
+    else if (m[2]) out.push(el('b', {}, m[2].slice(2, -2)));
+    else if (m[3]) {
+      const ref = m[3], step = stepByRef(ref), sc = !ref.includes('.') && scenarios[Number(ref) - 1];
+      out.push(step || sc ? el('button', { class: 'ref', type: 'button', onclick: () => goRef(ref) }, '#' + ref) : document.createTextNode('#' + ref));
+    } else out.push(el('span', { class: 'mention' }, '@' + m[4]));
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(document.createTextNode(text.slice(last)));
+  return out;
+}
+function goRef(ref) {
+  const step = stepByRef(ref);
+  const target = step ? els[step].root : scenarios[Number(ref) - 1]?.root;
+  if (!target) return toast('info', T.noStep(ref));
+  if (step) activate(step);
+  target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (narrow()) document.body.classList.remove('chat-open');
+}
+function addFeed(m, live) {
+  if (feedIds.has(m.id)) return;
+  feedIds.add(m.id);
+  $('feed').querySelector('.empty')?.remove();
+  let node;
+  if (m.kind === 'event') {
+    if (m.status && els[m.step]) node = el('div', { class: 'ev' }, el('span', {}, T.evMark(m.from, '')), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index), el('span', { class: 'pill ' + m.status }, T.tag[m.status]));
+    else if (m.answer) node = el('div', { class: 'ev' }, ...(els[m.step] ? [el('span', {}, T.evAnswer('')), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index)] : [el('span', {}, T.evAnswerGeneral)]));
+    else if (m.assign) node = el('div', { class: 'ev' }, el('span', {}, T.evAssign(m.from, m.who, scNum(m.assign))));
+    else return;
+    if (live && m.assign && isMe(m.who)) toast('info', T.youAssigned(scNum(m.assign)));
+  } else {
+    const mine = isMe(m.from) && !m.claude;
+    node = el('div', { class: 'msg' + (m.claude ? ' claude' : '') + (mine ? ' mine' : '') },
+      el('span', { class: 'av', style: `background:${m.claude ? 'var(--accent)' : colorOf(m.from)}` }, m.claude ? 'C' : initials(m.from)),
+      el('div', { class: 'b' },
+        el('div', { class: 'h' }, el('b', {}, m.claude ? T.claudeName : m.from), m.to ? el('span', { class: 'dm' }, isMe(m.to) ? T.dmLabel : T.dmTo(m.to)) : null, el('time', {}, timeOf(m.at))),
+        m.claude && m.re ? el('div', { class: 're' }, '↳ ' + (m.asker ? m.asker + ': ' : '') + m.re.slice(0, 140)) : null,
+        el('div', { class: 'tx' }, ...chatText(m.text))));
+    if (live && !mine) {
+      if (m.to && isMe(m.to)) toast('info', T.dmGot(m.from), { description: m.text.slice(0, 120) });
+      else if (new RegExp('@' + myName().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(m.text)) toast('info', T.mentioned(m.from), { description: m.text.slice(0, 120) });
+    }
+  }
+  const feed = $('feed');
+  const atEnd = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+  feed.append(node);
+  if (atEnd || !live || isMe(m.from)) feed.scrollTop = feed.scrollHeight;
+  if (live && !isMe(m.from) && narrow() && !document.body.classList.contains('chat-open')) (unread++, paintBadge());
+}
+
+// The composer: commands, @people, #steps, each with a menu as you type (like Slack and Discord: the menu filters
+// by what follows the sign, arrows pick, Enter or Tab puts it in).
+const CMDS = [
+  ['claude', ['клод']], ['why', ['почему']], ['bug', ['баг']], ['fix', ['почини']], ['idea', ['лучше']],
+  ['go', ['шаг']], ['take', ['беру']], ['give', ['поручить']], ['dm', ['лс', 'лично']],
+];
+const cmdOf = (word) => CMDS.find(([c, al]) => c === word || al.includes(word))?.[0];
+let sugg = { items: [], at: 0, from: 0 };
+function mentionInto(text) {
+  const t = $('chat-input');
+  t.value = (t.value && !/\s$/.test(t.value) ? t.value + ' ' : t.value) + text;
+  if (narrow()) document.body.classList.add('chat-open');
+  t.focus();
+}
+function suggestions(t) {
+  const pos = t.selectionStart, before = t.value.slice(0, pos);
+  let m = before.match(/^\/([\p{L}]*)$/u);
+  if (m) return { from: 0, list: CMDS.filter(([c, al]) => [c, ...al].some((w) => w.startsWith(m[1].toLowerCase())))
+    .map(([c, al]) => ({ label: '/' + (LANG === 'ru' ? al[0] : c), hint: T.cmd[c][0] + ' · ' + T.cmd[c][1], put: '/' + (LANG === 'ru' ? al[0] : c) + ' ' })) };
+  m = before.match(/(^|\s)@([\p{L}\p{N}_.-]*)$/u);
+  if (m) {
+    const who = ['Claude', ...new Set([...people.map((p) => p.name), ...reviewsList.map((r) => r.name)].filter((n) => !isMe(n)))];
+    return { from: pos - m[2].length - 1, list: who.filter((n) => n.toLowerCase().startsWith(m[2].toLowerCase())).map((n) => ({ label: '@' + n, hint: n === 'Claude' ? T.cmd.claude[1] : '', put: '@' + n + ' ' })) };
+  }
+  m = before.match(/(^|\s)#([\d.]*)$/u);
+  if (m) {
+    const scs = steps.scenarios.map((sc, i) => ({ ref: String(i + 1), hint: T.refScenario + ': ' + sc.title }));
+    const sts = order.map((id) => ({ ref: els[id].index, hint: String(findStep(id)?.do || '').replace(/`/g, '') }));
+    return { from: pos - m[2].length - 1, list: [...scs, ...sts].filter((x) => x.ref.startsWith(m[2]))
+      .map((x) => ({ label: '#' + x.ref, hint: x.hint, put: '#' + x.ref + ' ' })).slice(0, 30) };
+  }
+  return null;
+}
+function paintSuggest() {
+  const box = $('suggest');
+  box.hidden = !sugg.items.length;
+  box.replaceChildren(...sugg.items.map((it, i) => el('button', { type: 'button', class: i === sugg.at ? 'on' : '', role: 'option',
+    onmousedown: (e) => { e.preventDefault(); pick(i); } }, el('b', {}, it.label), it.hint ? el('span', {}, it.hint) : null)));
+  box.children[sugg.at]?.scrollIntoView({ block: 'nearest' });
+}
+function pick(i) {
+  const t = $('chat-input'), it = sugg.items[i];
+  if (!it) return;
+  t.value = t.value.slice(0, sugg.from) + it.put + t.value.slice(t.selectionStart);
+  t.selectionStart = t.selectionEnd = sugg.from + it.put.length;
+  sugg.items = [];
+  paintSuggest();
+  t.focus();
+  t.dispatchEvent(new Event('input'));
+}
+function setupComposer() {
+  const t = $('chat-input');
+  const grow = () => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 128) + 'px'; };
+  const refresh = () => { const s = suggestions(t); sugg = s ? { items: s.list, at: 0, from: s.from } : { items: [] }; paintSuggest(); };
+  t.addEventListener('input', () => (grow(), refresh()));
+  t.addEventListener('click', refresh);
+  t.addEventListener('blur', () => setTimeout(() => ((sugg.items = []), paintSuggest()), 120));
+  t.addEventListener('keydown', (e) => {
+    if (sugg.items.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugg.at = (sugg.at + (e.key === 'ArrowDown' ? 1 : -1) + sugg.items.length) % sugg.items.length; return paintSuggest(); }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); return pick(sugg.at); }
+      if (e.key === 'Escape') { e.preventDefault(); sugg.items = []; return paintSuggest(); }
+    }
+    if (e.key === 'Escape') { t.blur(); document.body.classList.remove('chat-open'); }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('composer').requestSubmit(); }
+  });
+  $('composer').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = t.value.trim();
+    if (!text) return;
+    const body = parseCommand(text);
+    if (!body) return; // a local command (go, take, give), already done
+    const r = await fetch('chat', { method: 'PUT', headers: { 'X-Bugless-Run': runName }, body: JSON.stringify({ name: myName(), ...body }) }).catch(() => null);
+    if (!r || !r.ok) return toast('error', T.saveFailed);
+    t.value = '';
+    grow();
+  });
+}
+// What a line means: a message, a direct message, a question to Claude (with a step), or a local action.
+function parseCommand(text) {
+  const t = $('chat-input');
+  const m = text.match(/^\/([\p{L}]+)\s*([\s\S]*)$/u);
+  const claudeAt = /^@claude\b\s*/i;
+  if (!m) return claudeAt.test(text) ? { text, ask: { step: GENERAL, kind: 'free', text: text.replace(claudeAt, '') } } : { text };
+  const cmd = cmdOf(m[1].toLowerCase()), rest = m[2].trim();
+  const ref = rest.match(/^#?(\d+(?:\.\d+)?)\b\s*/), step = ref && stepByRef(ref[1]);
+  const done = () => { t.value = ''; t.dispatchEvent(new Event('input')); return null; };
+  switch (cmd) {
+    case 'claude': return { text: '@Claude ' + rest, ask: { step: GENERAL, kind: 'free', text: rest } };
+    case 'why': case 'bug': case 'fix': case 'idea': {
+      if (ref && !step) return toast('info', T.noStep(ref[1])), null;
+      const q = (step ? rest.slice(ref[0].length) : rest) || T.askKinds[cmd];
+      return { text: `@Claude ${step ? '#' + els[step].index + ' ' : ''}${T.askKinds[cmd]} ${q === T.askKinds[cmd] ? '' : q}`.trim(), ask: { step: step || GENERAL, kind: cmd, text: q } };
+    }
+    case 'go': return ref ? (goRef(ref[1]), done()) : null;
+    case 'take': {
+      const sc = ref && scenarios[parseInt(ref[1], 10) - 1];
+      return sc ? (assign(sc.id, myName(), true), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' #1')), null);
+    }
+    case 'give': {
+      const sc = ref && scenarios[parseInt(ref[1], 10) - 1], who = rest.match(/@?([\p{L}\p{N}_.-]+)\s*$/u);
+      return sc && who ? (giveScenario(sc.id, who[1]), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' #1 @' + T.nameWord)), null);
+    }
+    case 'dm': {
+      const who = rest.match(/^@?([\p{L}\p{N}_.-]+)\s*([\s\S]*)$/u);
+      return who && who[2] ? { text: who[2], to: who[1] } : (toast('info', T.cmdUsage('/' + m[1] + ' @' + T.nameWord + ' ' + T.textWord)), null);
+    }
+    default: return { text };
+  }
 }
 </script>
 </body>

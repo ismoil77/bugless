@@ -297,32 +297,69 @@ function appLinkFor(req) {
 // --- Live: one event stream per open page. Who is where (presence: step, cursor), results and answers as they change.
 const streams = new Set(); // { res, id }
 const presence = new Map(); // tab id -> { id, name, owner, step, rx, ry, view, at }
-function emit(event, data) {
+function emit(event, data, only) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const s of streams) s.res.write(msg);
+  for (const s of streams) if (!only || only(s)) s.res.write(msg);
 }
+
+// --- Chat: messages, direct messages and the activity feed (who marked what, Claude's answers), in chat.jsonl of the run.
+const chatFile = path.join(runDir, 'chat.jsonl');
+const sameName = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+const canSee = (m, name) => !m.to || sameName(m.to, name) || sameName(m.from, name); // a direct message: only its two people
+function readChat() {
+  try { return fs.readFileSync(chatFile, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }); } catch { return []; }
+}
+function addChat(m) {
+  const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), ...m };
+  fs.appendFileSync(chatFile, JSON.stringify(item) + '\n');
+  emit('chat', item, (st) => canSee(item, st.name));
+  return item;
+}
+// Marks as they change, for the feed: compared with what each reviewer had a moment ago.
+const lastMarks = new Map();
+function feedMarks() {
+  for (const r of listReviews()) {
+    const before = lastMarks.get(r.name) || {}; // someone new: all their marks are news
+    lastMarks.set(r.name, r.marks);
+    for (const [step, status] of Object.entries(r.marks)) if (before[step] !== status) addChat({ kind: 'event', from: r.name, step, status });
+  }
+}
+// Scenarios given to people: { scenario id: [names] }. Anyone takes one for themselves; the developer gives them out.
+const assignFile = path.join(runDir, 'assign.json');
+function readAssign() { try { return JSON.parse(fs.readFileSync(assignFile, 'utf8')); } catch { return {}; } }
 let presenceTimer = null;
 const emitPresence = () => presenceTimer || (presenceTimer = setTimeout(() => { presenceTimer = null; emit('presence', [...presence.values()]); }, 40));
 let reviewsTimer = null;
-const emitReviews = () => reviewsTimer || (reviewsTimer = setTimeout(() => { reviewsTimer = null; emit('reviews', sharing() ? listReviews() : []); }, 150));
+const emitReviews = () => reviewsTimer || (reviewsTimer = setTimeout(() => { reviewsTimer = null; emit('reviews', sharing() ? listReviews() : []); feedMarks(); }, 150));
 let lastAsks = '', lastStatus = '';
+// A question answered: into the chat. From the chat (/claude): the answer itself; from a step: a line that points to it.
+const answered = new Set(listAsks().filter((a) => a.answer).map((a) => a.id));
+function feedAnswers(asks) {
+  for (const a of asks) {
+    if (!a.answer || answered.has(a.id)) continue;
+    answered.add(a.id);
+    addChat(a.chat ? { kind: 'msg', from: 'Claude', claude: true, text: a.answer.trim(), re: a.text, asker: a.from || ownerName }
+      : { kind: 'event', from: 'Claude', step: a.step, answer: true, asker: a.from || ownerName });
+  }
+}
 setInterval(() => {
   const now = Date.now();
   let gone = false;
   for (const [k, v] of presence) if (now - v.at > 30000) (presence.delete(k), (gone = true));
   if (gone) emitPresence();
   if (!streams.size) return;
-  const sig = JSON.stringify(listAsks().map((a) => [a.id, !!a.answer, a.progress && a.progress.note]));
-  if (sig !== lastAsks) (lastAsks = sig, emit('asks', {}));
+  const asks = listAsks();
+  const sig = JSON.stringify(asks.map((a) => [a.id, !!a.answer, a.progress && a.progress.note]));
+  if (sig !== lastAsks) (lastAsks = sig, emit('asks', {}), feedAnswers(asks));
   const st = JSON.stringify(statusInfo());
   if (st !== lastStatus) (lastStatus = st, emit('status', statusInfo()));
 }, 1500).unref();
 setInterval(() => { for (const s of streams) s.res.write(': ping\n\n'); }, 15000).unref(); // proxies drop a silent stream
 
-function openStream(req, res, url) {
+function openStream(req, res, url, viewerName) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
   const id = String(url.searchParams.get('id') || '');
-  const s = { res, id };
+  const s = { res, id, name: viewerName };
   streams.add(s);
   res.write(`retry: 2000\nevent: presence\ndata: ${JSON.stringify([...presence.values()])}\n\n`);
   res.write(`event: status\ndata: ${JSON.stringify(statusInfo())}\n\n`);
@@ -417,6 +454,7 @@ function answerNext() {
     `Question (kind: ${next.kind || 'free'}${next.from ? ', from reviewer ' + next.from : ''}):`,
     next.text,
     '',
+    ...(next.chat ? [`It was asked in the reviewers' chat. Point to steps as #N.M, which the chat turns into links: ${steps.scenarios.map((sc, i) => sc.steps.map((st, j) => `${st.id} = #${i + 1}.${j + 1}`).join(', ')).join('; ')}.`] : []),
     'Answer in the language of steps.json, in at most 8 lines of plain Markdown. Your reply is shown under the step as is: no preamble.',
     fix ? `If it is a bug, fix it in the code under ${projectRoot}, then say what you changed (file:line) and that the step can be checked again.`
       : 'Do not change any files' + (next.kind === 'fix' ? ': say what to change and that the developer will decide.' : '.'),
@@ -635,7 +673,12 @@ async function handle(req, res) {
       return resultsFile && fs.existsSync(resultsFile) ? serveFile(res, resultsFile) : send(res, 200, '{}', TYPES['.json']);
     }
     if (p === '/reviews') return send(res, 200, JSON.stringify(shared ? listReviews() : []), TYPES['.json']);
-    if (p === '/events') return openStream(req, res, url);
+    if (p === '/events') return openStream(req, res, url, guest ? reviewer && reviewer.name : cleanName(url.searchParams.get('name')) || ownerName);
+    if (p === '/chat') {
+      const me = guest ? reviewer && reviewer.name : cleanName(url.searchParams.get('name')) || ownerName;
+      return send(res, 200, JSON.stringify(readChat().filter((m) => canSee(m, me)).slice(-300)), TYPES['.json']);
+    }
+    if (p === '/assign') return send(res, 200, JSON.stringify(readAssign()), TYPES['.json']);
     if (p === '/status') return send(res, 200, JSON.stringify(statusInfo()), TYPES['.json']);
     if (p === '/share') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(shareInfo()), TYPES['.json']);
     if (p === '/stand-state') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(standState()), TYPES['.json']);
@@ -654,6 +697,42 @@ async function handle(req, res) {
   if (req.headers['x-bugless-run'] !== runName) return send(res, 409, 'another run');
   if (req.method !== 'PUT') return send(res, 404, 'not found');
 
+  // A chat message. { text, to?: name (a direct message), ask?: { step, kind } (a question to Claude, answered in the chat) }.
+  if (p === '/chat') {
+    if (guest && !reviewer) return send(res, 400, 'reviewer name needed');
+    let d;
+    try { d = JSON.parse(await readBody(req, 64 * 1024)); } catch { return send(res, 400, 'bad json'); }
+    const text = typeof d?.text === 'string' ? d.text.trim().slice(0, 4000) : '';
+    if (!text) return send(res, 400, 'empty');
+    const from = guest ? reviewer.name : cleanName(d.name) || ownerName;
+    const to = typeof d.to === 'string' ? cleanName(d.to) : null;
+    const m = addChat({ kind: 'msg', from, owner: !guest, text, ...(to ? { to } : {}) });
+    if (d.ask && !to) {
+      const step = d.ask.step === '_general' || allSteps().some((x) => x.id === d.ask.step) ? d.ask.step : '_general';
+      const kind = ['why', 'bug', 'fix', 'idea', 'free'].includes(d.ask.kind) ? d.ask.kind : 'free';
+      fs.mkdirSync(asksDir, { recursive: true });
+      const name = `${Date.now()}-${step}.json`;
+      fs.writeFileSync(path.join(asksDir, name), JSON.stringify({ step, kind, text: String(d.ask.text || text).slice(0, 4000), chat: m.id, ...(guest ? { from } : {}), at: m.at }, null, 2));
+      emit('asks', {});
+    }
+    return send(res, 204);
+  }
+  // Who checks which scenario. Anyone takes or drops one for themselves; the developer gives them to anyone.
+  if (p === '/assign') {
+    let d;
+    try { d = JSON.parse(await readBody(req, 16 * 1024)); } catch { return send(res, 400, 'bad json'); }
+    if (!d || !steps.scenarios.some((sc) => sc.id === d.scenario)) return send(res, 400, 'no such scenario');
+    const name = guest ? reviewer && reviewer.name : cleanName(d.name) || ownerName;
+    if (!name) return send(res, 400, 'reviewer name needed');
+    const all = readAssign();
+    const list = (all[d.scenario] || []).filter((n) => !sameName(n, name));
+    if (d.on) list.push(name);
+    if (list.length) all[d.scenario] = list; else delete all[d.scenario];
+    fs.writeFileSync(assignFile, JSON.stringify(all, null, 2));
+    emit('assign', all);
+    if (d.on && !guest && d.by && !sameName(d.by, name)) addChat({ kind: 'event', from: cleanName(d.by) || ownerName, assign: d.scenario, to: null, who: name });
+    return send(res, 204);
+  }
   if (p === '/presence') {
     let d;
     try { d = JSON.parse(await readBody(req)); } catch { return send(res, 400, 'bad json'); }
@@ -792,7 +871,7 @@ function listAsks() {
       const answer = fs.existsSync(base + '.answer.md') ? fs.readFileSync(base + '.answer.md', 'utf8') : null;
       let progress = null;
       try { if (!answer) progress = JSON.parse(fs.readFileSync(base + '.progress.json', 'utf8')); } catch {}
-      return [{ id: n.replace(/\.json$/, ''), step: q.step, kind: q.kind, text: q.text, from: q.from, at: q.at, seen: fs.existsSync(base + '.seen'), answer, progress }];
+      return [{ id: n.replace(/\.json$/, ''), step: q.step, kind: q.kind, text: q.text, from: q.from, at: q.at, chat: q.chat || null, seen: fs.existsSync(base + '.seen'), answer, progress }];
     } catch {
       return [];
     }
@@ -1062,4 +1141,5 @@ function listen(p, triesLeft) {
 }
 
 const TRIES = 20;
+for (const r of listReviews()) lastMarks.set(r.name, r.marks); // marks from before this start are not news
 listen(fixedPort || preferredPort(runName), TRIES);

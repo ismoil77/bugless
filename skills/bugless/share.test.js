@@ -327,6 +327,44 @@ test('presence: everyone with the page open sees the others, named, on the step 
   assert.deepEqual(list.map((p) => [p.name, p.owner, p.anchor, p.active]), [['Аня', false, 'step-s1-2', 's1-2']]); // a guest cannot pick another name
 });
 
+test('chat: messages for all, direct messages only for their two people, questions to Claude become asks; scenarios are taken and given', async (t) => {
+  const { dir } = makeRun();
+  const s = await startServer(dir, '--share', PUBLIC);
+  t.after(() => s.child.kill());
+  const g = (n) => ({ ...guestHeaders(s, name(n)), origin: 'https://' + PUBLIC });
+  const own = { 'x-bugless-run': RUN };
+  const put = (p, headers, body, host) => req(s.port, p, { method: 'PUT', host, headers, body: JSON.stringify(body) });
+  assert.equal((await put('/chat', guestHeaders(s, { origin: 'https://' + PUBLIC }), { text: 'hi' }, PUBLIC)).status, 400, 'a guest needs a name');
+  assert.equal((await put('/chat', g('Аня'), { text: '   ' }, PUBLIC)).status, 400, 'empty');
+  assert.equal((await put('/chat', g('Аня'), { text: 'всем привет #1.2', name: 'Boss' }, PUBLIC)).status, 204);
+  assert.equal((await put('/chat', g('Аня'), { text: 'только тебе', to: 'Bob' }, PUBLIC)).status, 204);
+  assert.equal((await put('/chat', g('Bob'), { text: '@Claude #1.1 почему?', ask: { step: 's1-1', kind: 'why', text: 'почему?' } }, PUBLIC)).status, 204);
+  const read = async (headers, q = '', host = PUBLIC) => JSON.parse((await req(s.port, '/chat' + q, { host, headers })).body);
+  const anya = await read(g('Аня')), bob = await read(g('bob')), dil = await read(g('Dilnoza'));
+  assert.equal(anya[0].from, 'Аня', 'a guest cannot write as someone else');
+  assert.equal(anya.length, 3);
+  assert.equal(bob.length, 3, 'names match whatever the case');
+  assert.deepEqual(dil.map((m) => m.text), ['всем привет #1.2', '@Claude #1.1 почему?'], 'a third person does not see the direct message');
+  const asks = fs.readdirSync(path.join(dir, 'asks'));
+  assert.equal(asks.length, 1);
+  const ask = JSON.parse(fs.readFileSync(path.join(dir, 'asks', asks[0]), 'utf8'));
+  assert.deepEqual([ask.step, ask.kind, ask.text, ask.from, ask.chat], ['s1-1', 'why', 'почему?', 'Bob', bob[2].id], 'the answer finds its chat message');
+  // Scenarios: a guest takes one only for themselves; the owner gives one to anyone, and the chat says so.
+  assert.equal((await put('/assign', g('Аня'), { scenario: 's1', name: 'Bob', on: true }, PUBLIC)).status, 204);
+  assert.equal((await put('/assign', g('Аня'), { scenario: 'nope', on: true }, PUBLIC)).status, 400);
+  assert.deepEqual(JSON.parse((await req(s.port, '/assign')).body), { s1: ['Аня'] });
+  assert.equal((await put('/assign', own, { scenario: 's1', name: 'Dilnoza', on: true, by: 'Boss' })).status, 204);
+  assert.equal((await put('/assign', g('Аня'), { scenario: 's1', on: false }, PUBLIC)).status, 204);
+  assert.deepEqual(JSON.parse((await req(s.port, '/assign')).body), { s1: ['Dilnoza'] });
+  const ev = (await read(own, '?name=Boss', '127.0.0.1:' + s.port)).filter((m) => m.kind === 'event');
+  assert.deepEqual(ev.map((m) => [m.from, m.assign, m.who]), [['Boss', 's1', 'Dilnoza']]);
+  // Marks show up in the feed as events.
+  assert.equal((await put('/results.json', g('Аня'), { updatedAt: '2026-12-14T17:00:00Z', steps: { 's1-1': { status: 'fail' } } }, PUBLIC)).status, 204);
+  await new Promise((r) => setTimeout(r, 300));
+  const marks = (await read(g('Dilnoza'))).filter((m) => m.kind === 'event' && m.status);
+  assert.deepEqual(marks.map((m) => [m.from, m.step, m.status]), [['Аня', 's1-1', 'fail']]);
+});
+
 test('the page says whether Claude listens: a session waiting with --wait, or nobody', async (t) => {
   const { dir } = makeRun();
   const s = await startPlain(dir);

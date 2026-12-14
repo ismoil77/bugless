@@ -12,14 +12,20 @@ const COOKIE = 'bugless_t';
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 // IPv4 addresses other computers on the same Wi-Fi can reach. Virtual adapters (Docker, WSL, VPN) come last.
+// The addresses others reach this computer by: Wi-Fi and Ethernet. Docker, VM and VPN bridges (docker0, br-…, veth…,
+// virbr…, vEthernet (WSL), …) are left out: nobody on the Wi-Fi can open them. A 172.16–31.x.1 address is a bridge's own
+// gateway whatever the name. Only when nothing else is there, the virtual ones are used.
 function lanAddresses() {
   const out = [];
   for (const [name, list] of Object.entries(os.networkInterfaces())) {
     for (const a of list || []) {
-      if ((a.family === 'IPv4' || a.family === 4) && !a.internal) out.push({ address: a.address, virtual: /docker|br-|veth|vbox|vmnet|wsl|vethernet|utun|tun|tap|zt|tailscale/i.test(name) });
+      if ((a.family !== 'IPv4' && a.family !== 4) || a.internal) continue;
+      const bridge = /^172\.(1[6-9]|2\d|3[01])\.\d+\.1$/.test(a.address);
+      out.push({ address: a.address, virtual: bridge || /docker|br-|veth|virbr|vbox|vmnet|wsl|vethernet|utun|tun|tap|zt|tailscale|podman|cni|lxc|lxd/i.test(name) });
     }
   }
-  return out.sort((x, y) => x.virtual - y.virtual).map((a) => a.address);
+  const real = out.filter((a) => !a.virtual);
+  return (real.length ? real : out).map((a) => a.address);
 }
 
 // One token per project, kept next to the runs (out of git), so a long-lived link stays the same across runs.
