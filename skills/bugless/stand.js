@@ -249,7 +249,8 @@ title bugless: стенд %NAME%
 if not exist "%DIR%" mkdir "%DIR%"
 cd /d "%DIR%" || goto :fail
 
-if /i "%~1"=="portable" goto :portable
+if "%HAS_PORTABLE%%HAS_CONTAINERS%"=="00" goto :nowin
+if /i "%~1"=="portable" if "%HAS_PORTABLE%"=="1" goto :portable
 if exist "%DIR%\portable\portable.json" if "%HAS_PORTABLE%"=="1" if not exist "%DIR%\compose.json" goto :portable
 set "CE="
 if "%HAS_CONTAINERS%"=="1" (
@@ -261,6 +262,11 @@ if "%HAS_PORTABLE%"=="1" goto :portable
 where docker >nul 2>nul && goto :dockerdown
 where podman >nul 2>nul && goto :podmanstart
 goto :install
+
+:nowin
+echo Этот стенд собран без Windows. Попросите разработчика собрать его заново: кнопка «Стенд» на его странице.
+pause
+exit /b 1
 
 :dockerdown
 echo Docker установлен, но не запущен. Запустите Docker Desktop и снова откройте этот файл.
