@@ -1,0 +1,532 @@
+{
+  "items": {
+    "view": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "s1-2 lines Чай зелёный 45 000 ×1 = 45 000, Кружка 25 000 ×2 = 50 000; s1-3 Товары 95 000 сум (cart.js:5-9, static/cart.js:79-83)"
+    },
+    "qty-change": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-1",
+      "note": "s3-1 shows line sum and totals updating, but no step reloads after a quantity change, so 'new quantity is kept after reload' is never checked"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "11 and 0 typed: toast `Можно от 1 до 10 штук`, quantity back to 4 (server.js:55 bad_qty, static/cart.js:106 load())"
+    },
+    "remove": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-7",
+      "note": "s3-2 removes a line and recalculates; s3-7 last line -> `Корзина пуста`, promo field and totals hidden (#summary hidden, static/cart.js:68-71)"
+    },
+    "promo-percent": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "`Промокод применён`, Скидка (SALE10) −9 500 = floor(95 000·10%), Итого 100 500 (cart.js:12). All prices are multiples of 10, so no fraction case exists to exercise"
+    },
+    "promo-case": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "`  sale10  ` accepted (server.js:74 trim().toUpperCase()); also s2-5 `newyear`, s4-4 `minus5000`"
+    },
+    "promo-errors": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "s2-4 `Такого промокода нет`, s2-5 `Срок действия промокода истёк`, s1-3/s2-6 empty field keeps «Применить» disabled"
+    },
+    "promo-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "Товары 15 980 < 20 000 -> `Промокод действует от 20 000 сум` (static/cart.js ERRORS.min_sum)"
+    },
+    "promo-drop": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "exact toast `Промокод MINUS5000 снят: сумма заказа меньше 20 000 сум` (static/cart.js:97, server.js:38)"
+    },
+    "promo-one": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "s2-3 MINUS5000 replaces SALE10 (c.promo = code); s2-8 «Убрать» removes the discount row"
+    },
+    "delivery": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "15 000 below threshold (s2-1, s3-3), Бесплатно above (s3-1, s3-5); s3-3 shows discount applied before threshold (100 000 − 5 000 = 95 000 -> paid)"
+    },
+    "delivery-boundary": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "s3-2 expects `Бесплатно` at exactly 100 000 and the report names cart.js:16 `afterDiscount > FREE_FROM` as a likely bug"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "not logged in, /cart opens the «Вход» page",
+      "verdict": "supported",
+      "why": "server.js:14 302 Location /login; lib/app.js:67 <h1>Вход</h1>"
+    },
+    {
+      "step": "s1-1",
+      "claim": "login page has Email and Пароль fields",
+      "verdict": "supported",
+      "why": "lib/app.js:67 <label>Email ...<label>Пароль"
+    },
+    {
+      "step": "s1-2",
+      "claim": "«Корзина» is in the menu after login",
+      "verdict": "supported",
+      "why": "server.js:5 menuItems {href:'/cart',label:'Корзина'}"
+    },
+    {
+      "step": "s1-2",
+      "claim": "table columns Товар, Цена, Количество, Сумма",
+      "verdict": "supported",
+      "why": "static/cart.js:74 header row"
+    },
+    {
+      "step": "s1-2",
+      "claim": "line `Чай зелёный` · `45 000 сум` · 1 · `45 000 сум` · «Удалить»",
+      "verdict": "supported",
+      "why": "seed.js carts TEA:1; catalog.js TEA 45000; static/cart.js:78-83"
+    },
+    {
+      "step": "s1-2",
+      "claim": "line `Кружка` · `25 000 сум` · 2 · `50 000 сум` · «Удалить»",
+      "verdict": "supported",
+      "why": "seed.js CUP:2; catalog.js CUP 25000; cart.js:7 sum = price*qty"
+    },
+    {
+      "step": "s1-3",
+      "claim": "«Применить» is disabled with an empty field",
+      "verdict": "supported",
+      "why": "server.js:19 <button disabled>"
+    },
+    {
+      "step": "s1-3",
+      "claim": "no «Скидка» row",
+      "verdict": "supported",
+      "why": "static/cart.js:89 discount-row hidden = !c.promo"
+    },
+    {
+      "step": "s1-3",
+      "claim": "Товары `95 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:9 subtotal 45000+50000"
+    },
+    {
+      "step": "s1-3",
+      "claim": "Доставка `15 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:16 95000 > 100000 false -> DELIVERY 15000"
+    },
+    {
+      "step": "s1-3",
+      "claim": "Итого `110 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:17 total = afterDiscount + delivery"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`  sale10  ` is accepted",
+      "verdict": "supported",
+      "why": "server.js:74 trim().toUpperCase(); static/cart.js:114 button enabled when trim non-empty"
+    },
+    {
+      "step": "s2-1",
+      "claim": "message `Промокод применён` under the field",
+      "verdict": "supported",
+      "why": "static/cart.js:123"
+    },
+    {
+      "step": "s2-1",
+      "claim": "field is cleared",
+      "verdict": "supported",
+      "why": "static/cart.js:124 input.value = ''"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Скидка `(SALE10)` `−9 500 сум`",
+      "verdict": "supported",
+      "why": "cart.js:12 floor(95000*10/100)=9500; static/cart.js:90-91"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Доставка `15 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:16 85 500 not > 100 000"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Итого `100 500 сум`",
+      "verdict": "supported",
+      "why": "85 500 + 15 000"
+    },
+    {
+      "step": "s2-2",
+      "claim": "after reload Скидка (SALE10) −9 500 and Итого 100 500 stay",
+      "verdict": "supported",
+      "why": "server.js:80 promo saved in cart; GET /api/cart returns totals"
+    },
+    {
+      "step": "s2-2",
+      "claim": "after reload no `Промокод применён`",
+      "verdict": "supported",
+      "why": "server.js:21 <p id=\"promo-msg\"></p> empty on load; load() does not set it"
+    },
+    {
+      "step": "s2-3",
+      "claim": "only the new code applies",
+      "verdict": "supported",
+      "why": "server.js:80 c.promo = code (single field)"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Скидка `(MINUS5000)` `−5 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:13 min(5000, 95000)"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Доставка `15 000 сум`",
+      "verdict": "supported",
+      "why": "90 000 not > 100 000"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Итого `105 000 сум`",
+      "verdict": "supported",
+      "why": "90 000 + 15 000"
+    },
+    {
+      "step": "s2-4",
+      "claim": "red `Такого промокода нет` under the field",
+      "verdict": "supported",
+      "why": "cart.js:22 bad_code; static/cart.js:121 className 'error'; style.css .error color #c00"
+    },
+    {
+      "step": "s2-4",
+      "claim": "field still contains `PROMO2026`",
+      "verdict": "supported",
+      "why": "static/cart.js:121 returns before input.value = ''"
+    },
+    {
+      "step": "s2-4",
+      "claim": "discount (MINUS5000) and Итого 105 000 unchanged",
+      "verdict": "supported",
+      "why": "static/cart.js:121 return without render; server.js:78 no save on error"
+    },
+    {
+      "step": "s2-5",
+      "claim": "red `Срок действия промокода истёк` for `newyear`",
+      "verdict": "supported",
+      "why": "catalog.js NEWYEAR until 2026-12-01; cart.js:23 today > until (today 2026-12-14)"
+    },
+    {
+      "step": "s2-5",
+      "claim": "discount (MINUS5000) and Итого 105 000 unchanged",
+      "verdict": "supported",
+      "why": "static/cart.js:121 return without render"
+    },
+    {
+      "step": "s2-6",
+      "claim": "three spaces keep «Применить» disabled",
+      "verdict": "supported",
+      "why": "static/cart.js:114 disabled = !input.value.trim()"
+    },
+    {
+      "step": "s2-6",
+      "claim": "Enter sends nothing; `Срок действия промокода истёк` stays, Итого 105 000",
+      "verdict": "supported",
+      "why": "HTML implicit submission does not submit when the default button is disabled; even if sent, server.js:75 'empty' would change the message"
+    },
+    {
+      "step": "s2-7",
+      "claim": "double click sends one `POST /api/cart/promo`",
+      "verdict": "supported",
+      "why": "static/cart.js:117 button.disabled = true synchronously before await fetch"
+    },
+    {
+      "step": "s2-7",
+      "claim": "Скидка `(SALE10)` `−9 500 сум`",
+      "verdict": "supported",
+      "why": "cart.js:12 subtotal 95 000"
+    },
+    {
+      "step": "s2-7",
+      "claim": "Итого `100 500 сум`",
+      "verdict": "supported",
+      "why": "85 500 + 15 000"
+    },
+    {
+      "step": "s2-8",
+      "claim": "«Скидка» row disappears",
+      "verdict": "supported",
+      "why": "server.js:86 promo=null; static/cart.js:89"
+    },
+    {
+      "step": "s2-8",
+      "claim": "message under the field disappears",
+      "verdict": "supported",
+      "why": "static/cart.js:129 promo-msg textContent = ''"
+    },
+    {
+      "step": "s2-8",
+      "claim": "Итого `110 000 сум`",
+      "verdict": "supported",
+      "why": "95 000 + 15 000"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Кружка line sum `100 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:7 25000*4"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Товары `145 000 сум`",
+      "verdict": "supported",
+      "why": "45 000 + 100 000"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Доставка `Бесплатно`",
+      "verdict": "supported",
+      "why": "cart.js:16 145000 > 100000 -> 0; static/cart.js:92"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Итого `145 000 сум`",
+      "verdict": "supported",
+      "why": "145 000 + 0"
+    },
+    {
+      "step": "s3-2",
+      "claim": "tea line disappears at once without confirmation",
+      "verdict": "supported",
+      "why": "static/cart.js:110-111 remove() has no confirm"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Товары `100 000 сум`",
+      "verdict": "supported",
+      "why": "4 × 25 000"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Доставка `Бесплатно` at exactly 100 000",
+      "verdict": "intent",
+      "why": "cart.js:16 `afterDiscount > FREE_FROM` gives 15 000; task: бесплатно от 100 000 включительно; report lists it as likely bug"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Итого `100 000 сум`",
+      "verdict": "intent",
+      "why": "code gives 115 000 (cart.js:16-17); matches task, report lists it"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Скидка `(MINUS5000)` `−5 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:13; subtotal 100 000 ≥ 20 000"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Доставка `15 000 сум` (95 000 after discount)",
+      "verdict": "supported",
+      "why": "cart.js:14-16 afterDiscount 95 000"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Итого `110 000 сум`",
+      "verdict": "supported",
+      "why": "95 000 + 15 000"
+    },
+    {
+      "step": "s3-4",
+      "claim": "typed 11 and 0 each show toast `Можно от 1 до 10 штук`",
+      "verdict": "supported",
+      "why": "server.js:55 bad_qty 422; static/cart.js:106 toast(ERRORS.bad_qty)"
+    },
+    {
+      "step": "s3-4",
+      "claim": "toast disappears after 3 seconds",
+      "verdict": "supported",
+      "why": "static/cart.js:63 setTimeout(remove, 3000)"
+    },
+    {
+      "step": "s3-4",
+      "claim": "quantity is 4 again",
+      "verdict": "supported",
+      "why": "static/cart.js:106 return load() re-renders from server"
+    },
+    {
+      "step": "s3-4",
+      "claim": "Итого `110 000 сум`",
+      "verdict": "supported",
+      "why": "cart unchanged"
+    },
+    {
+      "step": "s3-5",
+      "claim": "Кружка line sum `250 000 сум`",
+      "verdict": "supported",
+      "why": "25000*10, MAX_QTY 10 accepted"
+    },
+    {
+      "step": "s3-5",
+      "claim": "Скидка `(MINUS5000)` `−5 000 сум`",
+      "verdict": "supported",
+      "why": "recheck keeps promo (250 000 ≥ 20 000)"
+    },
+    {
+      "step": "s3-5",
+      "claim": "Доставка `Бесплатно`",
+      "verdict": "supported",
+      "why": "245 000 > 100 000"
+    },
+    {
+      "step": "s3-5",
+      "claim": "Итого `245 000 сум`",
+      "verdict": "supported",
+      "why": "250 000 − 5 000"
+    },
+    {
+      "step": "s3-6",
+      "claim": "no toast, code stays (25 000 ≥ 20 000)",
+      "verdict": "supported",
+      "why": "cart.js:24 subtotal < minSum false; server.js:38 no notice"
+    },
+    {
+      "step": "s3-6",
+      "claim": "Скидка `(MINUS5000)` `−5 000 сум`",
+      "verdict": "supported",
+      "why": "cart.js:13"
+    },
+    {
+      "step": "s3-6",
+      "claim": "Доставка `15 000 сум`",
+      "verdict": "supported",
+      "why": "20 000 not > 100 000"
+    },
+    {
+      "step": "s3-6",
+      "claim": "Итого `35 000 сум`",
+      "verdict": "supported",
+      "why": "20 000 + 15 000"
+    },
+    {
+      "step": "s3-7",
+      "claim": "`Корзина пуста` instead of the table (also after reload)",
+      "verdict": "supported",
+      "why": "static/cart.js:69; GET /api/cart lines empty"
+    },
+    {
+      "step": "s3-7",
+      "claim": "no promo field and no totals",
+      "verdict": "supported",
+      "why": "static/cart.js:70 $('summary').hidden = true (form and totals inside #summary)"
+    },
+    {
+      "step": "s3-7",
+      "claim": "no toast",
+      "verdict": "supported",
+      "why": "server.js:37 empty cart: promo=null, return null (no notice)"
+    },
+    {
+      "step": "s4-1",
+      "claim": "one line `Ложка` · `7 990 сум` · 3 · `23 970 сум`",
+      "verdict": "supported",
+      "why": "prepared cart (report); catalog.js SPOON 7990"
+    },
+    {
+      "step": "s4-1",
+      "claim": "Итого `38 970 сум`",
+      "verdict": "supported",
+      "why": "23 970 + 15 000"
+    },
+    {
+      "step": "s4-2",
+      "claim": "Скидка `(MINUS5000)` `−5 000 сум`",
+      "verdict": "supported",
+      "why": "23 970 ≥ 20 000 (cart.js:24)"
+    },
+    {
+      "step": "s4-2",
+      "claim": "Доставка `15 000 сум`",
+      "verdict": "supported",
+      "why": "18 970 not > 100 000"
+    },
+    {
+      "step": "s4-2",
+      "claim": "Итого `33 970 сум`",
+      "verdict": "supported",
+      "why": "18 970 + 15 000"
+    },
+    {
+      "step": "s4-3",
+      "claim": "toast `Промокод MINUS5000 снят: сумма заказа меньше 20 000 сум`",
+      "verdict": "supported",
+      "why": "server.js:38 notice promo_removed (15 980 < 20 000); static/cart.js:97"
+    },
+    {
+      "step": "s4-3",
+      "claim": "toast disappears after 3 seconds",
+      "verdict": "supported",
+      "why": "static/cart.js:63"
+    },
+    {
+      "step": "s4-3",
+      "claim": "no «Скидка» row",
+      "verdict": "supported",
+      "why": "promo null -> static/cart.js:89"
+    },
+    {
+      "step": "s4-3",
+      "claim": "Итого `30 980 сум`",
+      "verdict": "supported",
+      "why": "15 980 + 15 000"
+    },
+    {
+      "step": "s4-4",
+      "claim": "red `Промокод действует от 20 000 сум` for `minus5000`",
+      "verdict": "supported",
+      "why": "server.js:74 upper; cart.js:24 min_sum; static/cart.js ERRORS.min_sum"
+    },
+    {
+      "step": "s4-4",
+      "claim": "no «Скидка» row, Итого `30 980 сум`",
+      "verdict": "supported",
+      "why": "static/cart.js:121 return without render"
+    }
+  ],
+  "rule_breaks": [
+    {
+      "step": "s2-4",
+      "rule": "more than three things",
+      "note": "red message, field keeps `PROMO2026`, discount unchanged, Итого unchanged: four separate checks"
+    }
+  ],
+  "flags_in_report": [
+    "cart.js:16 `afterDiscount > FREE_FROM`: exactly 100 000 is charged 15 000, task says free from 100 000 inclusive",
+    "server.js:37 removing the last line drops the code silently, while the task promises a message when the sum falls below the code's minimum",
+    "static/cart.js:97-98 `Промокод применён` stays under the field after the code is auto-removed",
+    "catalog.js NEWYEAR (expired 2026-12-01) exists but is not in the task",
+    "static/cart.js fetch calls have no catch: network errors show nothing",
+    "lib/app.js:74 after login from /cart the user lands on «Главная», not the cart",
+    "server.js:76-79 POST /api/cart/promo accepts a code for an empty cart (API only)"
+  ]
+}

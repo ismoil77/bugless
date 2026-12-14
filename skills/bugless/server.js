@@ -127,6 +127,25 @@ if (process.argv.includes('--check')) {
     const n = things(st.expect);
     if (n >= 5) console.log(`bugless: warning: step ${st.id}: expect looks like ${n} things to check; keep at most three (split the step or drop the least useful)`);
   }
+  // inventory.md lines that point to steps: a quoted page text that no step mentions was most likely dropped.
+  // Placeholders (N, M, X, …, ДД.ММ) and code (brackets, operators, file names) are skipped.
+  const inventory = path.join(runDir, 'inventory.md');
+  if (fs.existsSync(inventory)) {
+    const all = JSON.stringify(steps.scenarios);
+    const code = /[(){}[\]=<>$|\\]|\.(js|ts|css|html|json)\b|:\d|^[.#]|^\/|^[a-z]+[A-Z_]|^[a-z_]+$|^\w+(\.\w+)+$|^[a-z-]+: |\s[.#]\w/;
+    const placeholder = /(^|[^\p{L}])(N|M|X|K|ДД|ММ|ГГГГ|ЧЧ|HH|MM|YYYY|DD)([^\p{L}]|$)|…|\.\.\./u;
+    const seen = new Set();
+    for (const line of fs.readFileSync(inventory, 'utf8').split('\n')) {
+      const arrow = line.indexOf('→');
+      if (arrow < 0 || !/\bs\d+-\d+/.test(line.slice(arrow))) continue;
+      for (const m of line.slice(0, arrow).matchAll(/`([^`]+)`/g)) {
+        const text = m[1].trim();
+        if (!/\p{L}{2}/u.test(text) || code.test(text) || placeholder.test(text) || seen.has(text)) continue;
+        seen.add(text);
+        if (!all.includes(JSON.stringify(text).slice(1, -1))) console.log(`bugless: warning: inventory.md quotes \`${text}\` and points to a step, but no step mentions it; add it to that step or point the line to the report`);
+      }
+    }
+  }
   process.exit(0);
 }
 

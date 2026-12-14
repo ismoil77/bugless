@@ -1,0 +1,15 @@
+bugless: ok, 7 scenarios, 18 steps
+Шаблоны: form.md, auth.md, api.md, navigation.md. Подготовлено: стенд http://localhost:4101 в демо-состоянии (только anna@example.com / anna-pass-1, вход формой с Origin проверен), свободные адреса для шагов, 45-символьное имя в prepared; опись в inventory.md.
+restore: ничего. cleanup: аккаунты из шагов (boris@, long@, yan@, xss@example.com, Anna@Example.com при баге) — `node seed.js`.
+Likely bugs:
+- server.js:37 — уникальность email сравнивается `===` с учётом регистра, email хранится как введён (server.js:38): `Anna@Example.com` регистрируется вторым аккаунтом (проверено curl: 201) → s3-2.
+Not handled in code:
+- static/signup.js:24,33-35 — finally включает кнопку и после успешного ответа, до ухода со страницы: клик во время загрузки /welcome шлёт второй POST (ответ 409).
+- static/signup.js:22,30 — ответ не JSON (500 `Internal error`) показывается как alert «Нет связи с сервером»; ключ `form` из 400 (server.js:31) на странице выводить некуда (нет data-for="form").
+- signup.js:10, server.js:38 — типы полей не проверяются: email-массив `["x@y.zz"]` проходит (проверено: 201).
+- static/style.css — нет overflow-wrap и media query: имя из 40 букв без пробелов в заголовке /welcome на 360 px может вылезти; шага нет.
+- server.js:38 — пароль хранится открытым текстом; lib/app.js:71 — со страницы входа нет ссылки на /signup.
+Not settled:
+- server.js:46-48 — /welcome открывается кем угодно с любым name, без name: `Добро пожаловать, !`.
+- Вход (lib/app.js:73) сравнивает email точно: кто зарегистрировался как `Boris@Example.com`, не войдёт с `boris@example.com`.
+- Вошедший может открыть /signup; на /signup и /welcome нет меню даже после входа (layout без user). Длина имени считается в UTF-16 (эмодзи = 2). «Назад» с /welcome — состояние формы решает браузер.

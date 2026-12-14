@@ -54,7 +54,7 @@ templates/           17 шаблонов сценариев: form, auth, list, u
                      realtime, dates, background-jobs
 examples/            готовые прогоны: email-sign-in (форма входа), email-sign-in-again (перепроверка),
                      orders-api (API), ui-check (скрины)
-skills/bugless/      главный скил: SKILL.md, steps-guide.md, page.html, server.js, shots.js, тесты
+skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html, server.js, shots.js, тесты
 skills/quick|ui|api|recheck|pick|setup/   отдельные скилы
 project-template/    заготовка папки .bugless для проекта
 ```

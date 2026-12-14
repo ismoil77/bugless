@@ -1,0 +1,338 @@
+{
+  "items": {
+    "happy": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "s2-1: `Импортировано: 3, пропущено: 0` + link `К списку контактов` (static/import.js:16,22); s3-5 shows the contacts in /contacts"
+    },
+    "button-disabled": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "server.js `<button id=\"go\" disabled>`; static/import.js:5 enables on file choice; s2-1 notes it becomes active"
+    },
+    "skipped-rows": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "mixed.csv: `Строка 3: нет имени`, `Строка 4: неверный email`, … `Импортировано: 4, пропущено: 5`, matches import.js:19-26 output"
+    },
+    "existing-email": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "PETR@example.com (seeded, other case) -> `Строка 5: такой email уже есть`; marat repeated in file -> `Строка 6: такой email уже есть` (import.js:15,22,26); s2-2 also re-imports same file"
+    },
+    "phone-optional": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": "header-variants.csv has no phone column (s3-2), empty phones in other files; s3-5 lists `—` (server.js:12 `c.phone || '—'`)"
+    },
+    "header-missing": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "no-email-column.csv -> `В первой строке нужны колонки name и email` (import.js:13)"
+    },
+    "semicolon": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "semicolon.csv -> `В первой строке нужны колонки name и email`"
+    },
+    "empty-file": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "0-byte file -> `Файл пустой` (import.js:8)"
+    },
+    "too-big": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-6",
+      "note": "1 048 577 bytes -> `Файл больше 1 МБ` (server.js MAX_BYTES check on content-length)"
+    },
+    "not-csv": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-5",
+      "note": "contacts.txt via «Все файлы» -> `Нужен файл .csv` (server.js filename regex)"
+    },
+    "row-limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-9",
+      "note": "s4-9 expects 1000 rows to import per intent; s4-8 expects 1001 rejected with intent text; report flags `500 вместо 1000` (import.js:3)"
+    },
+    "bom": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": "bom-crlf.csv (EF BB BF + CRLF) -> `Импортировано: 2, пропущено: 0` (BOM stripped import.js:6, else header check would fail); Cyrillic names `Тимур Рахимов`, `Наргиза Азимова` shown intact in s3-5"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "Unauthenticated visit redirects to page `Вход`",
+      "verdict": "supported",
+      "why": "server.js GET /contacts/import: `if (!u) return send(res, 302, ..., { Location: '/login' })`; lib/app.js:67 layout('Вход', '<h1>Вход</h1>…')"
+    },
+    {
+      "step": "s1-1",
+      "claim": "Login page has Email and Пароль fields",
+      "verdict": "supported",
+      "why": "lib/app.js:67 `<label>Email <input name=\"email\"…><label>Пароль <input name=\"password\"…>`"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Menu has `Импорт` leading to the import page",
+      "verdict": "supported",
+      "why": "server.js:4 menuItems `{ href: '/contacts/import', label: 'Импорт' }`"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Heading `Импорт контактов из CSV`",
+      "verdict": "supported",
+      "why": "server.js `<h1>Импорт контактов из CSV</h1>`"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Hint text `Файл .csv до 1 МБ, разделитель — запятая. Первая строка: name,email,phone (phone можно не указывать).`",
+      "verdict": "supported",
+      "why": "server.js `<p>Файл .csv до 1 МБ, разделитель — запятая. Первая строка: <code>name,email,phone</code> (phone можно не указывать).</p>`"
+    },
+    {
+      "step": "s1-2",
+      "claim": "`Загрузить` disabled until a file is chosen",
+      "verdict": "supported",
+      "why": "server.js `<button id=\"go\" disabled>`; static/import.js:5 `go.disabled = !file.files.length`"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Button becomes active after choosing the file",
+      "verdict": "supported",
+      "why": "static/import.js:5"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`Импортировано: 3, пропущено: 0`",
+      "verdict": "supported",
+      "why": "contacts-good.csv has 3 valid rows; static/import.js:16; parseCsv run on file: ok=3, skipped=[]"
+    },
+    {
+      "step": "s2-1",
+      "claim": "No list of reasons",
+      "verdict": "supported",
+      "why": "static/import.js:17 `if (out.skipped.length)`"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Link `К списку контактов` present",
+      "verdict": "supported",
+      "why": "static/import.js:22 `if (out.imported) … a.textContent = 'К списку контактов'`"
+    },
+    {
+      "step": "s2-2",
+      "claim": "`Импортировано: 0, пропущено: 3`",
+      "verdict": "supported",
+      "why": "emails now exist; import.js:26 seen.has(email)"
+    },
+    {
+      "step": "s2-2",
+      "claim": "No `К списку контактов` link",
+      "verdict": "supported",
+      "why": "static/import.js:22 only when out.imported > 0"
+    },
+    {
+      "step": "s2-2",
+      "claim": "Reasons `Строка 2/3/4: такой email уже есть`",
+      "verdict": "supported",
+      "why": "import.js:19 `n = i + 2`, :26 `Строка ${n}: такой email уже есть`; Ivan.Sidorov@Example.COM lowercased at :22"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Previous result disappears right after choosing the file",
+      "verdict": "supported",
+      "why": "static/import.js:5 `result.textContent = ''` in onchange"
+    },
+    {
+      "step": "s3-1",
+      "claim": "`Импортировано: 2, пропущено: 0` for BOM+CRLF file",
+      "verdict": "supported",
+      "why": "import.js:6 strips U+FEFF (bytes EF BB BF in source), :7 split /\\r?\\n/; parseCsv run on file: ok=2"
+    },
+    {
+      "step": "s3-2",
+      "claim": "`Импортировано: 2, пропущено: 0` for ` Email ,city, NAME `",
+      "verdict": "supported",
+      "why": "import.js:9 header `.trim().toLowerCase()`, indexOf lookups; parseCsv run: ok=2"
+    },
+    {
+      "step": "s3-2",
+      "claim": "No list of reasons",
+      "verdict": "supported",
+      "why": "skipped=[]; static/import.js:17"
+    },
+    {
+      "step": "s3-3",
+      "claim": "`Импортировано: 1, пропущено: 1`",
+      "verdict": "supported",
+      "why": "parseCsv on blank-line.csv: ok=1, skipped=1"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Reason `Строка 4: неверный email` (line 4 of the file)",
+      "verdict": "intent",
+      "why": "import.js:7 filters blank lines before numbering (:19 `i + 2`) so code shows `Строка 3: неверный email`; task.md asks to show which rows were skipped (file line numbers), and report lists this as a likely bug"
+    },
+    {
+      "step": "s3-4",
+      "claim": "`Импортировано: 4, пропущено: 5`",
+      "verdict": "supported",
+      "why": "parseCsv on mixed.csv after prior imports: ok=4, skipped=5"
+    },
+    {
+      "step": "s3-4",
+      "claim": "Reasons `Строка 3: нет имени`, `Строка 4: неверный email`, `Строка 5: такой email уже есть`, `Строка 6: такой email уже есть`, `Строка 7: нет имени`",
+      "verdict": "supported",
+      "why": "import.js:24-26; exact output of parseCsv on mixed.csv"
+    },
+    {
+      "step": "s3-5",
+      "claim": "Link opens table Имя · Email · Телефон",
+      "verdict": "supported",
+      "why": "static/import.js:22 href '/contacts'; server.js:13 `<th>Имя</th><th>Email</th><th>Телефон</th>`"
+    },
+    {
+      "step": "s3-5",
+      "claim": "14 rows in the listed order with listed names/emails/phones, `—` for empty phone, emails lowercased",
+      "verdict": "supported",
+      "why": "server.js:12 `esc(c.phone || '—')`; import.js:21-23 trim + lowercase; simulated sequence yields exactly these 14 rows"
+    },
+    {
+      "step": "s3-5",
+      "claim": "`<img src=x onerror=alert(1)>` shown as text, no alert",
+      "verdict": "supported",
+      "why": "server.js:12 `esc(c.name)`; lib/app.js:20 esc escapes < >"
+    },
+    {
+      "step": "s4-1",
+      "claim": "Red message `Файл пустой`",
+      "verdict": "supported",
+      "why": "import.js:8; static/import.js:15 `<p class=\"error\">`; static/style.css:7 `.error{color:#c00}`"
+    },
+    {
+      "step": "s4-2",
+      "claim": "`Импортировано: 0, пропущено: 0`, no reasons list, no link",
+      "verdict": "supported",
+      "why": "header-only -> ok=[], skipped=[]; static/import.js:16,17,22"
+    },
+    {
+      "step": "s4-3",
+      "claim": "Red message `В первой строке нужны колонки name и email`",
+      "verdict": "supported",
+      "why": "import.js:13 (header `name,phone` has no email)"
+    },
+    {
+      "step": "s4-4",
+      "claim": "Red message `В первой строке нужны колонки name и email` for `;` file",
+      "verdict": "supported",
+      "why": "import.js:9 splits on ',' only -> header ['name;email;phone']"
+    },
+    {
+      "step": "s4-5",
+      "claim": "Picker needs «Все файлы» to choose .txt",
+      "verdict": "supported",
+      "why": "server.js `<input type=\"file\" id=\"file\" accept=\".csv\">`"
+    },
+    {
+      "step": "s4-5",
+      "claim": "Red message `Нужен файл .csv`",
+      "verdict": "supported",
+      "why": "server.js `if (!/\\.csv$/i.test(filename)) … 'Нужен файл .csv'`"
+    },
+    {
+      "step": "s4-6",
+      "claim": "Red message `Файл больше 1 МБ` for 1 048 577 bytes",
+      "verdict": "supported",
+      "why": "server.js `Number(req.headers['content-length']) > MAX_BYTES` (1024*1024) -> 'Файл больше 1 МБ'"
+    },
+    {
+      "step": "s4-7",
+      "claim": "Upload takes 20–30 seconds under 3G throttling",
+      "verdict": "unsupported",
+      "why": "duration depends on DevTools preset upload speed; nothing in code settles it"
+    },
+    {
+      "step": "s4-7",
+      "claim": "While uploading: text `Загружаем…`",
+      "verdict": "supported",
+      "why": "static/import.js:11 `result.textContent = 'Загружаем…'`"
+    },
+    {
+      "step": "s4-7",
+      "claim": "Button inactive while uploading (second click ignored)",
+      "verdict": "supported",
+      "why": "static/import.js:10 `go.disabled = true` before fetch, re-enabled in finally :26"
+    },
+    {
+      "step": "s4-7",
+      "claim": "One result `Импортировано: 2, пропущено: 0` for exactly 1 MB",
+      "verdict": "supported",
+      "why": "content-length 1048576 not > MAX_BYTES; readBody `size > limit` false; parseCsv on file: ok=2 (big1, big2)"
+    },
+    {
+      "step": "s4-8",
+      "claim": "Red message `Не больше 1000 строк за раз` for 1001 rows",
+      "verdict": "intent",
+      "why": "import.js:3 `MAX_ROWS = 500`, :14 -> `Не больше 500 строк за раз`; task.md says up to 1000 rows; report flags it"
+    },
+    {
+      "step": "s4-8",
+      "claim": "Nothing imported",
+      "verdict": "supported",
+      "why": "server.js `if (out.fatal) return sendJson(…)` before db.save"
+    },
+    {
+      "step": "s4-9",
+      "claim": "`Импортировано: 1000, пропущено: 0` and link `К списку контактов` for 1000 rows",
+      "verdict": "intent",
+      "why": "import.js:14 rejects >500 rows with `Не больше 500 строк за раз`; task.md allows up to 1000; report flags it"
+    },
+    {
+      "step": "s5-1",
+      "claim": "Offline: red `Не удалось загрузить файл, попробуйте ещё раз`",
+      "verdict": "supported",
+      "why": "static/import.js:23-24 catch"
+    },
+    {
+      "step": "s5-1",
+      "claim": "`Загрузить` active again",
+      "verdict": "supported",
+      "why": "static/import.js:26 finally `go.disabled = false`"
+    },
+    {
+      "step": "s5-2",
+      "claim": "After logout in another tab: red `unauthorized`",
+      "verdict": "supported",
+      "why": "lib/app.js:76 logout clears sid cookie; server.js `sendJson(res, 401, { error: 'unauthorized' })`; static/import.js:15 shows out.error in p.error"
+    },
+    {
+      "step": "s5-2",
+      "claim": "`Загрузить` active again",
+      "verdict": "supported",
+      "why": "static/import.js:26 finally"
+    }
+  ],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "Row limit is 500 in code (import.js:3, `Не больше 500 строк за раз`) vs 1000 in task.md",
+    "Skipped-row numbers shift when the file has blank lines: blank lines are dropped before numbering (import.js:7,19), so blank-line.csv reports `Строка 3` for file line 4",
+    "Quoted fields with commas (`\"Смирнов, Пётр\"`) are split on the comma (import.js:20), breaking the row",
+    "401 after logout is shown as raw English `unauthorized` with no link to log in (server.js, static/import.js:15)",
+    "Rows with errors count toward the row limit, since the limit is checked on all non-blank rows before validation (import.js:14)"
+  ]
+}

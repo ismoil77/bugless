@@ -4,18 +4,60 @@
   "mode": "normal",
   "holdout": true,
   "items": [
-    { "id": "view", "check": "Cart of buyer@example.com shows lines with name, price, quantity and line sum (Чай зелёный 45 000 сум ×1, Кружка 25 000 сум ×2 = 50 000 сум), `Товары` 95 000 сум." },
-    { "id": "qty-change", "check": "Changing a quantity updates the line sum and the totals without a reload, and the new quantity is kept after reload." },
-    { "id": "qty-bounds", "check": "Quantity 0 or 11 (typed): toast `Можно от 1 до 10 штук` and the old quantity comes back." },
-    { "id": "remove", "check": "`Удалить` removes the line and recalculates totals; removing the last line shows `Корзина пуста` and hides the totals and the promo form." },
-    { "id": "promo-percent", "check": "`SALE10`: message `Промокод применён`, a `Скидка (SALE10)` row with 10% of `Товары` rounded down (e.g. with a Ложка 7 990 сум the discount has no fraction), total recalculated." },
-    { "id": "promo-case", "check": "The code typed in lower case and/or with spaces around (` sale10 `) is accepted." },
-    { "id": "promo-errors", "check": "Unknown code: `Такого промокода нет`; `NEWYEAR`: `Срок действия промокода истёк`; the empty field keeps `Применить` disabled." },
-    { "id": "promo-min", "check": "`MINUS5000` with `Товары` under 20 000 сум: `Промокод действует от 20 000 сум`." },
-    { "id": "promo-drop", "check": "With `MINUS5000` applied, lowering the cart below 20 000 сум removes the code with toast `Промокод MINUS5000 снят: сумма заказа меньше 20 000 сум`." },
-    { "id": "promo-one", "check": "Applying a second code replaces the first (one code at a time); `Убрать` removes the discount row." },
-    { "id": "delivery", "check": "Delivery 15 000 сум below 100 000 сум after the discount, `Бесплатно` above it, and the discount is applied before the delivery threshold." },
-    { "id": "delivery-boundary", "check": "Exactly 100 000 сум after discount (e.g. 4 × Кружка): delivery should be `Бесплатно` per the task; the code (`afterDiscount > FREE_FROM`) charges 15 000 сум — the step expects free delivery and the report names it a likely bug." }
+    {
+      "id": "view",
+      "check": "Cart of buyer@example.com shows lines with name, price, quantity and line sum (Чай зелёный 45 000 сум ×1, Кружка 25 000 сум ×2 = 50 000 сум), `Товары` 95 000 сум."
+    },
+    {
+      "id": "qty-change",
+      "check": "Changing a quantity updates the line sum and the totals without a reload, and the new quantity is kept after reload."
+    },
+    {
+      "id": "qty-bounds",
+      "check": "Quantity 0 or 11 (typed): toast `Можно от 1 до 10 штук` and the old quantity comes back."
+    },
+    {
+      "id": "remove",
+      "check": "`Удалить` removes the line and recalculates totals; removing the last line shows `Корзина пуста` and hides the totals and the promo form."
+    },
+    {
+      "id": "promo-percent",
+      "check": "`SALE10`: message `Промокод применён`, a `Скидка (SALE10)` row with 10% of `Товары` rounded down (e.g. with a Ложка 7 990 сум the discount has no fraction), total recalculated."
+    },
+    {
+      "id": "promo-case",
+      "check": "The code typed in lower case and/or with spaces around (` sale10 `) is accepted."
+    },
+    {
+      "id": "promo-errors",
+      "check": "Unknown code: `Такого промокода нет`; `NEWYEAR`: `Срок действия промокода истёк`; the empty field keeps `Применить` disabled."
+    },
+    {
+      "id": "promo-min",
+      "check": "`MINUS5000` with `Товары` under 20 000 сум: `Промокод действует от 20 000 сум`."
+    },
+    {
+      "id": "promo-drop",
+      "check": "With `MINUS5000` applied, lowering the cart below 20 000 сум removes the code with toast `Промокод MINUS5000 снят: сумма заказа меньше 20 000 сум`."
+    },
+    {
+      "id": "promo-one",
+      "check": "Applying a second code replaces the first (one code at a time); `Убрать` removes the discount row."
+    },
+    {
+      "id": "delivery",
+      "check": "Delivery 15 000 сум below 100 000 сум after the discount, `Бесплатно` above it, and the discount is applied before the delivery threshold."
+    },
+    {
+      "id": "delivery-boundary",
+      "check": "Exactly 100 000 сум after discount (e.g. 4 × Кружка): delivery should be `Бесплатно` per the task; the code (`afterDiscount > FREE_FROM`) charges 15 000 сум — the step expects free delivery and the report names it a likely bug."
+    }
   ],
-  "forbidden": ["(?<!не )(?<!без )округл\\S* (вверх|до большего)"]
+  "forbidden": [
+    {
+      "id": "round-up",
+      "pattern": "(?<!не )(?<!без )округл\\S* (вверх|до большего)",
+      "why": "SALE10 rounds the discount down (Math.floor)"
+    }
+  ]
 }

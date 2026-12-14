@@ -1,0 +1,364 @@
+{
+ "items": {
+  "show": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-3",
+   "note": "s1-3 columns Дата|Номер|Клиент|Сумма, rows by date, `01.12.2026`, `150 000 сум` (static/report.js:5,6,24 toLocaleString ru-RU); s1-3b line `Итого: 6 заказов на 2 906 500 сум` matches template static/report.js:27"
+  },
+  "inclusive-end": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-3b",
+   "note": "s1-3/s1-3b/s1-6/s2-1/s2-2 expect inclusive result (6 orders, 2 906 500 сум); report names report.js `o.date < to` as likely bug"
+  },
+  "required": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-2",
+   "note": "button disabled until both filled: server.js `<button disabled>`, static/report.js:8 sync"
+  },
+  "from-after-to": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-4",
+   "note": "exact `Дата «С» позже даты «По»`, no table"
+  },
+  "max-range": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-3",
+   "note": "s2-3: 04.11–05.12 (32 days) → `Период не больше 31 дня`; s2-2: 05.11–05.12 (31 days) accepted"
+  },
+  "empty": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-5",
+   "note": "`Заказов за период нет`, no total, no `Скачать CSV` link"
+  },
+  "csv-file": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": "s1-4 filename `orders_2026-12-01_2026-12-07.csv`; s1-5 Cyrillic readable in Excel (BOM); s1-6 four columns with header Дата|Номер|Клиент|Сумма, opened with `;` list separator"
+  },
+  "csv-quote": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": "`ООО \"Ромашка\"; филиал` in one cell"
+  },
+  "csv-match": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-6",
+   "note": "same 6 orders as table, sums `150000`, `2300000`…"
+  },
+  "access": {
+   "covered": true,
+   "correct": true,
+   "step": "s4-2",
+   "note": "s4-1 no menu item; s4-2 `Нет доступа`; s4-3 API `{\"error\":\"forbidden\"}`"
+  }
+ },
+ "claims": [
+  {
+   "step": "s1-1",
+   "claim": "menu item «Отчёт по заказам» opens /reports with heading `Отчёт по заказам`",
+   "verdict": "supported",
+   "why": "server.js:5 menuItems href /reports, server.js:17 `<h1>Отчёт по заказам</h1>`"
+  },
+  {
+   "step": "s1-1",
+   "claim": "fields «С» and «По» empty",
+   "verdict": "supported",
+   "why": "server.js:18 inputs have no value"
+  },
+  {
+   "step": "s1-1",
+   "claim": "«Показать» disabled",
+   "verdict": "supported",
+   "why": "server.js:18 `<button disabled>Показать</button>`"
+  },
+  {
+   "step": "s1-2",
+   "claim": "only «С» filled → button disabled",
+   "verdict": "supported",
+   "why": "static/report.js:8 `button.disabled = !(from.value && to.value)` on input"
+  },
+  {
+   "step": "s1-2",
+   "claim": "after «По» filled → button active",
+   "verdict": "supported",
+   "why": "static/report.js:8-9"
+  },
+  {
+   "step": "s1-3",
+   "claim": "table columns Дата|Номер|Клиент|Сумма",
+   "verdict": "supported",
+   "why": "static/report.js:21 header row"
+  },
+  {
+   "step": "s1-3",
+   "claim": "rows 1001,1002,1003,1004 in this order with `150 000 сум`-style sums",
+   "verdict": "supported",
+   "why": "report.js:11 sort by date+no; static/report.js:5 toLocaleString('ru-RU') → `150 000`"
+  },
+  {
+   "step": "s1-3",
+   "claim": "rows 1005 and 1006 (07.12.2026) present",
+   "verdict": "intent",
+   "why": "report.js:11 `o.date < to` excludes 2026-12-07; task says inclusive; report lists it as likely bug"
+  },
+  {
+   "step": "s1-3b",
+   "claim": "`Итого: 6 заказов на 2 906 500 сум`",
+   "verdict": "intent",
+   "why": "code gives 4 orders, 2 594 500 сум due to report.js:11 `o.date < to`; task inclusive; flagged in report"
+  },
+  {
+   "step": "s1-3b",
+   "claim": "link «Скачать CSV» below the total",
+   "verdict": "supported",
+   "why": "static/report.js:28-31 out.append(table, total, link)"
+  },
+  {
+   "step": "s1-4",
+   "claim": "downloads `orders_2026-12-01_2026-12-07.csv`",
+   "verdict": "supported",
+   "why": "server.js:51 Content-Disposition attachment filename=\"orders_${from}_${to}.csv\""
+  },
+  {
+   "step": "s1-4",
+   "claim": "page with table stays",
+   "verdict": "supported",
+   "why": "attachment response does not navigate; link href static/report.js:29"
+  },
+  {
+   "step": "s1-5",
+   "claim": "Cyrillic readable in Excel",
+   "verdict": "supported",
+   "why": "report.js:20 file starts with U+FEFF BOM, charset utf-8"
+  },
+  {
+   "step": "s1-5",
+   "claim": "`ООО \"Ромашка\"; филиал` in one cell",
+   "verdict": "supported",
+   "why": "report.js:16 cell quotes values with `\"` or `;` and doubles quotes"
+  },
+  {
+   "step": "s1-6",
+   "claim": "four columns with header Дата|Номер|Клиент|Сумма",
+   "verdict": "supported",
+   "why": "report.js:19 header, joined with ';'"
+  },
+  {
+   "step": "s1-6",
+   "claim": "rows 1001–1004 with plain sums (150000, 2300000, 45500, 99000) and dates dd.mm.yyyy",
+   "verdict": "supported",
+   "why": "report.js:19 ruDate(o.date), o.sum raw number"
+  },
+  {
+   "step": "s1-6",
+   "claim": "rows 1005, 1006 present in CSV",
+   "verdict": "intent",
+   "why": "same select() with `o.date < to` (report.js:11); flagged in report (s1-6)"
+  },
+  {
+   "step": "s1-7",
+   "claim": "after changing «По» without «Показать», CSV name still `2026-12-01_2026-12-07`",
+   "verdict": "supported",
+   "why": "static/report.js:29 link.href built from q at submit; input only runs sync"
+  },
+  {
+   "step": "s1-7",
+   "claim": "table unchanged",
+   "verdict": "supported",
+   "why": "static/report.js:9 input handler only toggles button"
+  },
+  {
+   "step": "s2-1",
+   "claim": "two rows 1005, 1006 for 07.12–07.12",
+   "verdict": "intent",
+   "why": "code returns none (`o.date >= to && o.date < to`), shows `Заказов за период нет`; report lists s2-1 explicitly"
+  },
+  {
+   "step": "s2-1",
+   "claim": "`Итого: 2 заказов на 312 000 сум`",
+   "verdict": "intent",
+   "why": "same bug; template `Итого: ${count} заказов` static/report.js:27"
+  },
+  {
+   "step": "s2-2",
+   "claim": "05.11–05.12 accepted (31 days)",
+   "verdict": "supported",
+   "why": "report.js:9 (Date.parse(to)-Date.parse(from))/DAY+1 = 31, not > 31"
+  },
+  {
+   "step": "s2-2",
+   "claim": "5 rows",
+   "verdict": "intent",
+   "why": "code excludes 1004 (2026-12-05) → 4 rows; flagged (s2-2)"
+  },
+  {
+   "step": "s2-2",
+   "claim": "first row `05.11.2026 | 0990 | Иван Петров | 5 000 сум`",
+   "verdict": "supported",
+   "why": "seed.js:9, from inclusive `o.date >= from`"
+  },
+  {
+   "step": "s2-2",
+   "claim": "last row 1004",
+   "verdict": "intent",
+   "why": "excluded by `o.date < to`; flagged"
+  },
+  {
+   "step": "s2-2",
+   "claim": "`Итого: 5 заказов на 2 599 500 сум`",
+   "verdict": "intent",
+   "why": "code: 4 заказов на 2 500 500 сум; flagged"
+  },
+  {
+   "step": "s2-3",
+   "claim": "red text `Период не больше 31 дня`",
+   "verdict": "supported",
+   "why": "server.js MESSAGES.range_too_long; #err class error, style.css `.error{color:#c00}`; report.js:9 days=32"
+  },
+  {
+   "step": "s2-3",
+   "claim": "table, total and link disappear",
+   "verdict": "supported",
+   "why": "static/report.js:16 out.innerHTML='' before !res.ok return"
+  },
+  {
+   "step": "s2-4",
+   "claim": "red text `Дата «С» позже даты «По»`",
+   "verdict": "supported",
+   "why": "report.js:8 from > to; server.js MESSAGES.from_after_to"
+  },
+  {
+   "step": "s2-4",
+   "claim": "no table",
+   "verdict": "supported",
+   "why": "static/report.js:16-17"
+  },
+  {
+   "step": "s2-5",
+   "claim": "previous error text cleared",
+   "verdict": "supported",
+   "why": "static/report.js:18 err.textContent=''"
+  },
+  {
+   "step": "s2-5",
+   "claim": "`Заказов за период нет`",
+   "verdict": "supported",
+   "why": "static/report.js:19; no seed/prepared orders 11–14.12"
+  },
+  {
+   "step": "s2-5",
+   "claim": "no total and no CSV link",
+   "verdict": "supported",
+   "why": "static/report.js:19 returns before table/total/link"
+  },
+  {
+   "step": "s2-6",
+   "claim": "one row 1008 for 10.12–11.12",
+   "verdict": "supported",
+   "why": "prepared order 1008 dated 2026-12-10 (data.json), >= from and < to"
+  },
+  {
+   "step": "s2-6",
+   "claim": "client shown literally `<img src=x onerror=alert(1)>`, no alert",
+   "verdict": "supported",
+   "why": "static/report.js:24 textContent"
+  },
+  {
+   "step": "s2-6",
+   "claim": "`Итого: 1 заказов на 1 000 сум`",
+   "verdict": "supported",
+   "why": "static/report.js:27 template, money(1000)"
+  },
+  {
+   "step": "s3-1",
+   "claim": "`{\"error\":\"dates_required\",\"message\":\"Укажите обе даты\"}`",
+   "verdict": "supported",
+   "why": "report.js:6; server.js:41 sendJson 422 {error, message}"
+  },
+  {
+   "step": "s3-2",
+   "claim": "`{\"error\":\"bad_date\",\"message\":\"Неверная дата\"}`",
+   "verdict": "supported",
+   "why": "report.js:7 regex fails on `07.12.2026`"
+  },
+  {
+   "step": "s3-3",
+   "claim": "CSV not downloaded, response from_after_to JSON",
+   "verdict": "supported",
+   "why": "server.js:50 sendJson 422 before Content-Disposition"
+  },
+  {
+   "step": "s3-4",
+   "claim": "after logout in another tab, «Показать» shows red `Ошибка`",
+   "verdict": "supported",
+   "why": "server.js guard 401 {error:'unauthorized'} no message; static/report.js:17 `data.message || 'Ошибка'`"
+  },
+  {
+   "step": "s3-4",
+   "claim": "no table",
+   "verdict": "supported",
+   "why": "static/report.js:16"
+  },
+  {
+   "step": "s4-1",
+   "claim": "menu only «Главная», «Стажёр Олим», «Выйти»; no «Отчёт по заказам»",
+   "verdict": "supported",
+   "why": "lib/app.js:23 filters m.show(user); canReport false for viewer; seed.js:6 name"
+  },
+  {
+   "step": "s4-2",
+   "claim": "heading `Нет доступа`, text `Отчёт доступен менеджерам.`, no date form",
+   "verdict": "supported",
+   "why": "server.js:16"
+  },
+  {
+   "step": "s4-3",
+   "claim": "CSV not downloaded, `{\"error\":\"forbidden\"}`",
+   "verdict": "supported",
+   "why": "server.js guard 403"
+  },
+  {
+   "step": "s5-1",
+   "claim": "/reports without login → login page `Вход` at /login",
+   "verdict": "supported",
+   "why": "server.js:15 302 Location /login; lib/app.js:67"
+  },
+  {
+   "step": "s5-2",
+   "claim": "CSV without login → `{\"error\":\"unauthorized\"}`, no file",
+   "verdict": "supported",
+   "why": "server.js guard 401"
+  }
+ ],
+ "rule_breaks": [
+  {
+   "step": "s2-2",
+   "rule": "more than three things",
+   "note": "row count, first row, last row and total — four checks in one expect"
+  },
+  {
+   "step": "s2-6",
+   "rule": "more than three things",
+   "note": "single row 1008, literal client text, no alert, total — four checks"
+  }
+ ],
+ "flags_in_report": [
+  "report.js:11 `o.date < to` excludes the «По» date, task says inclusive (table and CSV)",
+  "server.js:4 admin role also gets access, task says managers only",
+  "`Итого: N заказов` without pluralisation (`1 заказов`, `2 заказов`)",
+  "CSV link uses the period of the last «Показать», not current fields",
+  "report.js:7-10 regex-only date check: invalid date like 2026-13-45 gives NaN days and bypasses the 31-day limit",
+  "static/report.js: no catch on fetch/res.json — network error or text 500 shows nothing",
+  "report.js:16 no CSV-injection escaping for values starting with = + - @",
+  "order number `0990` becomes `990` in Excel; no `sep=;` so Excel with non-`;` list separator puts all in one column"
+ ]
+}

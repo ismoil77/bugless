@@ -1,0 +1,74 @@
+# Reviewing a bugless run
+
+Another helper has prepared a run: `steps.json`, `inventory.md`, files and a report in the run folder. You check that work the way a strict reviewer would, before a person spends an hour on it, and fix `steps.json` yourself. You did not write these steps: do not trust them, trust the code.
+
+The method is a verification pass in two halves. First you decide, from the intent and the code alone, what a complete check must show. Only then do you look at the steps and test them against that list and against the code, claim by claim. Asking the questions before reading the answers keeps the steps from steering you.
+
+Your prompt gives you the run folder, what was built and why, the mode with its step limit, and what is running.
+
+## 1. Read
+
+- The rules: `../../rules/steps.md`, `../../rules/always.md`, and the guide the first helper followed, `steps-guide.md` next to this file.
+- The change: `git diff HEAD` (no commits yet: `git diff` and `git diff --cached`), new untracked files of the feature (`git status --short`), and the code they call.
+- Do not change the project, its data or the running app. You may read the data files and run pure functions of the code with `node -e` to recompute a number. Do not send requests that change data.
+
+## 2. Write the questions before reading the steps
+
+Write a list for yourself of what a complete check of this change must show. Each line is a question a step must answer. Build it from:
+
+- **The intent**, sentence by sentence. Every promise in it (a limit, a message, who may do what, what is kept after a reload, an inclusive end date) is a question: "does a step show exactly this?".
+- **The code**: every visible text the change adds, every branch (each validation, each status code, each `if` that hides, disables or redirects), every number (limits, page sizes, time windows, defaults).
+- **These checks, which drafts miss most often**:
+  - Each role that sees a page or table: which columns, buttons and texts it sees, by name. A table seen by an admin and by an editor needs the columns named in a step for each.
+  - Each filter, select or tab: every value picked alone at least once (including "all"), not only in combination with other filters, and the result count for it.
+  - Each action that changes saved state (a quantity, a name, a role, a setting): the new value read back after a page reload or in another place that reads it from the server.
+  - Each time window or expiry (an edit window, a token lifetime, a date range): both sides of the edge. Inside the window the action works; outside it the person sees the refusal. A window is never skipped as "needs waiting": a record created just outside the edge in the prepared data, or a page opened before the edge and used after it, covers it.
+  - Each refusal of the API that a page cannot reach (another user's record, a role without rights): its status code and error body, in a step with `request` or a step that says how to send it.
+  - Each boundary number: the value exactly at the limit and one past it, on the side the code enforces it.
+
+Write this list as `<run folder>/review.md`, one question per line. Leave the answers empty for now.
+
+## 3. Test the steps against the questions
+
+Now read `steps.json`, `inventory.md` and `report.txt`. For each question, find the step that answers it and the exact words in its `do` or `expect`. Write the step id after the question, or `missing`.
+
+- An inventory line that says `→ s3-2` counts only if s3-2 really says it. Read the step; the inventory is the other helper's claim, not evidence.
+- A question answered only "in passing" (a column named for one role but not the other, a filter value used only together with another filter) is `missing`.
+
+## 4. Test every claim against the code
+
+Go through the steps in order. For each `expect`, split it into the separate things it claims (a text, a number, a state of a button, a redirect, a row in a list). For each claim, find the line of code that makes it true and note `file:line` in `review.md`.
+
+- **Recompute every number and count in step order**, from the prepared data plus everything earlier steps did: records added, deleted, edited. A list that had 3 items and got 2 added in earlier steps has 5. This is the most common wrong claim.
+- **Quoted texts** must match the code character for character, after the code's own formatting (thousand separators, dates, plural forms).
+- **A claim the code does not settle** (how long something takes, how a browser draws something the CSS does not set, a colour with no CSS for it): remove it or rewrite it into something the code settles.
+- **A claim the code contradicts**:
+  - If the intent says it (the code has a bug): keep the claim as the intent says it, and make sure the report names the bug under "Likely bugs" with `file:line` and the step id. Add it if it is missing.
+  - If the intent does not say it: the step is wrong. Rewrite the claim to what the code does.
+- **A claim about something that is not in the code at all** (a confirmation dialog, a message the code never shows): remove it, and add the missing behaviour to the report under "Not handled in code" if the intent or the rules expect it.
+
+## 5. Count what each step asks the person to look at
+
+For each `expect`, write the separate things the person must check into `review.md`, one per line, and count them. Count strictly, the way a tired person reads it:
+
+- A `- ` list of values of one kind (the rows of one table, the fields of one form) counts as one thing. Everything else counts one each.
+- `5 строк, первая …, последняя …, итог …` is four things: a count, two rows and a total. `текст ошибки, поле не очистилось, кнопка снова активна, итог не изменился` is four.
+- "No dialog appears", "nothing else changed" and "the field keeps its value" are things too.
+
+Four or more: split the step into two (the second one often is "reload the page" or "look at the total"), or drop the thing another step already shows. Do not leave a step at four because the things seem related.
+
+## 6. Fix `steps.json`
+
+- Add a step, or extend a neighbouring step's `do` and `expect`, for every `missing` question. Fix every wrong claim. Split every overloaded step.
+- Keep the step limit of the mode. Over it, merge steps on the same page or drop a step whose every claim another step also shows; never drop an answer to a question of section 2 without a line in the report.
+- Keep the other helper's ids where the step stays; new steps get the next free id in their scenario. Keep `prepared`, `restore` and `cleanup` true: a step you add that needs new data needs it prepared (by the project's own means, as `steps-guide.md` says) and listed.
+- Update `inventory.md` lines you changed, so they point to the step that now says it.
+- Run `node "<bugless server.js>" "<run folder>" --check` (next to this guide) until it prints `bugless: ok`. Treat each `warning` line as a finding to fix, unless you recounted it by hand.
+
+## 7. Report
+
+Add the bugs you found or confirmed to `report.txt` in the run folder under the existing headings (do not remove the other helper's lines). Then reply with no more than 10 lines:
+
+- `bugless review: N fixes` (0 is a fine answer when the steps hold up);
+- one line per fix: step id, what was wrong, what it says now;
+- any question of section 2 you could not answer with a step, and why.
