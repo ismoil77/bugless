@@ -1,0 +1,1 @@
+{ "name": "bugless-demo-shop", "private": true, "main": "app.js", "dependencies": { "pg": "^8" } }
