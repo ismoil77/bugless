@@ -397,7 +397,7 @@ process.stdin.resume(); process.stdin.on('end', () => {
   await new Promise((resolve) => child.stdout.on('data', (d) => ((out += d), /bugless: http/.test(out) && resolve())));
   assert.match(out, new RegExp(`answered in a copy of Claude Code session ${id}`));
   const port = Number(out.match(/127\.0\.0\.1:(\d+)\//)[1]);
-  assert.equal(JSON.parse((await req(port, '/status')).body).claudeSession, true);
+  assert.equal(JSON.parse((await req(port, '/status')).body).claudeSession, id.slice(0, 8));
   await put(port, '/asks/1-s1-1.json', { step: 's1-1', kind: 'why', text: 'почему?' });
   let list;
   for (let i = 0; i < 80 && !(list = JSON.parse((await req(port, '/asks')).body))[0].answer; i++) await new Promise((r) => setTimeout(r, 100));
@@ -411,7 +411,7 @@ test('permanent link: Dev Tunnel sign-in by code, the same address next start, f
   fs.writeFileSync(fake, `#!/usr/bin/env node
 const fs = require('fs'); const a = process.argv.slice(2).join(' ');
 if (a === 'user show') { console.log(fs.existsSync(${JSON.stringify(flag)}) ? 'Logged in as ismoil using GitHub.' : 'Not logged in.'); process.exit(0); }
-if (a === 'user login -g -d') { console.log('To sign in, use a web browser to open the page https://github.com/login/device and enter the code ABCD-1234 to authenticate.'); setTimeout(() => { fs.writeFileSync(${JSON.stringify(flag)}, ''); process.exit(0); }, 400); }
+if (a === 'user login -g -d') { console.log('Browse to https://github.com/login/device and enter the code: ABCD-1234'); setTimeout(() => { fs.writeFileSync(${JSON.stringify(flag)}, ''); process.exit(0); }, 400); }
 else if (a.startsWith('create')) { fs.appendFileSync(${JSON.stringify(root + '/creates')}, 'x'); console.log('Tunnel ID             : quiet-tree-42.euw'); }
 else if (a.startsWith('show') || a.startsWith('update') || a.startsWith('port')) {}
 else if (a.startsWith('host')) { console.log('Connect via browser: https://quiet-tree-42-4790.euw.devtunnels.ms, https://quiet-tree-42-4791.euw.devtunnels.ms'); setInterval(() => {}, 1000); }
@@ -431,7 +431,8 @@ else if (a.startsWith('host')) { console.log('Connect via browser: https://quiet
   let s = await startPlain(dir);
   await put(s.port, '/share', { permanent: true });
   const login = await waitFor(s.port, (i) => i.permanent.login);
-  assert.deepEqual(login.permanent.login, { url: 'https://github.com/login/device', code: 'ABCD-1234' });
+  assert.equal(login.permanent.login.url, 'https://github.com/login/device');
+  assert.equal(login.permanent.login.code, 'ABCD-1234');
   const on = await waitFor(s.port, (i) => i.permanent.status === 'on');
   assert.equal(on.permanent.page, 'quiet-tree-42-4790.euw.devtunnels.ms');
   const token = on.links.find((l) => l.kind === 'permanent').page.split('?t=')[1];

@@ -290,7 +290,7 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .marker { max-width: 96vw; }
 /* Shared runs: who else checks, the reviewer's name, taking the stand. */
 .reviewers { border-bottom: 1px solid var(--border); background: var(--card); }
-.reviewers .container { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .5rem; padding-bottom: .5rem; font-size: .8125rem; color: var(--muted-foreground); }
+.reviewers .container { min-height: 2.6875rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding-top: .5rem; padding-bottom: .5rem; font-size: .8125rem; color: var(--muted-foreground); }
 .reviewers .who { display: inline-flex; align-items: center; gap: .375rem; padding: .125rem .625rem; border-radius: 999px; background: var(--muted); color: var(--foreground); }
 .reviewers .who.me { background: var(--ink); color: var(--ink-foreground); }
 .reviewers .who .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--warning); }
@@ -302,6 +302,14 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 .row-end { display: inline-flex; align-items: center; gap: .5rem; }
 .here { display: inline-flex; }
 .here span { width: 1.375rem; height: 1.375rem; margin-left: -.25rem; border-radius: 50%; border: 2px solid var(--card); font-size: .5625rem; font-weight: 700; color: #fff; display: inline-grid; place-items: center; }
+.scenario-head .takers { display: inline-flex; gap: .375rem; margin-left: auto; font-size: .75rem; }
+.scenario-head .taker { display: inline-flex; align-items: center; gap: .3rem; padding: .0625rem .5rem; border-radius: 999px; background: var(--muted); color: var(--foreground); }
+.scenario-head .taker i { width: .5rem; height: .5rem; border-radius: 50%; }
+.scenario-head .take { align-self: center; font: inherit; font-size: .75rem; padding: .125rem .625rem; border-radius: 999px; cursor: pointer;
+  border: 1px dashed var(--border); background: transparent; color: var(--muted-foreground); white-space: nowrap; }
+.scenario-head .take:hover { color: var(--foreground); border-style: solid; }
+.scenario-head .take.on { border: 1px solid var(--ink); background: var(--ink); color: var(--ink-foreground); }
+.scenario-head .takers:empty + .take { margin-left: auto; }
 .others { display: flex; flex-wrap: wrap; gap: .375rem; font-size: .75rem; margin: 0 0 .5rem; }
 .others:empty { display: none; }
 .others .om { display: inline-flex; align-items: center; gap: .3rem; padding: .0625rem .5rem; border-radius: 999px; background: var(--muted); }
@@ -528,7 +536,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
     <button class="btn btn-primary" id="finish" type="button"><svg class="i"><use href="#i-flag"/></svg><span id="finish-text"></span></button>
   </div>
 </header>
-<div class="reviewers" id="reviewers" hidden><div class="container" id="reviewers-list"></div></div>
+<div class="reviewers" id="reviewers"><div class="container" id="reviewers-list"></div></div>
 <div class="banner" id="banner"><div class="container"><svg class="i"><use href="#i-alert"/></svg><span id="banner-text"></span></div></div>
 <div class="container page-head-wrap">
   <div class="page-head">
@@ -597,8 +605,13 @@ const STRINGS = {
     saveFailed: 'Сервер не смог сохранить изменения, пока они только в браузере', finishFailed: 'Не удалось завершить: сервер не сохранил результаты', close: 'Закрыть', loadFailed: 'Не удалось загрузить прогон: ',
     waitUploads: 'Дождитесь загрузки файлов', done: 'Готово', doneText: 'Результаты отправлены в сессию. Вкладку можно закрыть.', copy: 'Скопировать',
     whoTitle: 'Взять ревью', whoText: 'Как вас зовут? Имя увидят разработчик и другие проверяющие. Спросим один раз.', whoOk: 'Начать проверку',
+    take: 'Беру на проверку', takeMine: '✓ Проверяю я', takeHint: 'Отметьте, что этот сценарий проверяете вы: остальные увидят и возьмут другой.',
+    takeAlso: 'Этот сценарий уже кто-то взял. Можно взять и вам, проверите вдвоём.', takeDrop: 'Нажмите, чтобы отказаться от сценария.',
+    takenBy: (n) => `${n} проверяет этот сценарий`,
     reviewers: 'Проверяют:', owner: 'разработчик', doneMark: 'готово', you: 'вы', guestDone: 'Ваши результаты у разработчика. Вкладку можно закрыть.',
-    standBtn: 'Стенд', standTitle: 'Взять стенд к себе', standOwn: 'Стенд запущен у меня: ссылки в шагах открывают мой 127.0.0.1',
+    standBtn: 'Стенд', standTitle: 'Взять стенд к себе', standOwn: 'Я запустил стенд у себя: кнопки «Открыть» в шагах ведут на мой компьютер',
+    standOwnOff: 'Сейчас «Открыть» ведёт на приложение разработчика, через его компьютер. Отметьте, когда take-stand запустил стенд у вас: тогда вы проверяете свою копию с чистой базой и никому не мешаете.',
+    standOwnOn: (a) => `Сейчас «Открыть» ведёт на ${a} на этом компьютере (ваш стенд). Снимите отметку, чтобы вернуться к приложению разработчика.`,
     standSteps: ['Скачайте файл для своей системы и запустите его (Windows: двойной клик; SmartScreen: «Подробнее» → «Выполнить в любом случае»; macOS/Linux: sh take-stand.sh в терминале).', 'Файл сам скачает стенд с готовой тестовой базой, запустит его без установки и перезагрузки и откроет приложение. Если есть Docker или Podman, стенд пойдёт в контейнерах.', 'Вернуть базу к исходной: запустите файл с параметром reset. Остановить: stop.'],
     standWin: 'Windows (.cmd)', standUnix: 'macOS / Linux (.sh)',
     standOwnerTitle: 'Стенд для проверяющих', standReady: (d) => `Стенд собран ${d}. Проверяющие берут его у себя на странице кнопкой «Стенд»: один файл, двойной клик, своя копия приложения с тестовой базой.`,
@@ -610,14 +623,14 @@ const STRINGS = {
     shLan: 'Та же Wi-Fi сеть', shLanHint: 'Самое быстрое: работает, пока вы оба в одной сети. Windows один раз спросит про брандмауэр: разрешите для частных сетей. Гостевой или офисный Wi-Fi часто не пускает устройства друг к другу.',
     shHttps: 'Быстрая ссылка без входа', shHttpsHint: 'https://…trycloudflare.com через Cloudflare, без аккаунта. Ограничения в час нет: работает, пока запущен bugless. Но при каждом запуске адрес новый.',
     pmTitle: 'Постоянная ссылка (через интернет)', pmHint: 'https://…devtunnels.ms через Microsoft Dev Tunnels, бесплатно. Адрес один и тот же при каждом запуске и живёт 30 дней после последнего использования (каждый запуск продлевает). Один раз войти через GitHub. При первом заходе проверяющий увидит страницу-предупреждение Microsoft: нажать «Continue».',
-    pmStarting: 'Поднимаю туннель… (10–30 секунд)', pmDownloading: 'Скачиваю devtunnel (один раз)…', pmLogin: 'Один раз войдите через GitHub: откройте страницу и введите код. Потом ссылка появится сама.', pmCode: 'Код', pmOpenLogin: 'Открыть вход GitHub',
+    pmStarting: 'Поднимаю туннель… (10–30 секунд)', pmDownloading: 'Скачиваю devtunnel (один раз)…', pmLogin: 'Один раз войдите через GitHub: откройте страницу и введите код. Потом ссылка появится сама.', pmCode: 'Код', pmLoginRaw: 'devtunnel просит войти. Его сообщение ниже: откройте адрес из него и введите код.', pmOpenLogin: 'Открыть вход GitHub',
     shOn: 'Включить', shOff: 'Выключить', shStateOn: 'включено', shStateOff: 'выключено', shStarting: 'Запускаю туннель… (обычно 5–15 секунд)', shDownloading: 'Скачиваю cloudflared (один раз, ~40 МБ)…',
     shRetry: 'Попробовать снова', shInstall: 'Поставьте cloudflared и попробуйте снова:', shNoIp: 'Компьютер не в сети: нет адреса Wi-Fi.', shNoNet: 'Cloudflare не ответил: нет интернета, или сеть его блокирует. Подробности:',
     shPage: 'Страница', shAppLink: 'Приложение', shHost: 'Постоянный адрес',
     shApp: (a) => `Приложение ${a} проверяющие открывают через ссылки в шагах: их пустит тот же токен.`, shNoApp: 'В шагах нет локального адреса приложения: проверяющие увидят только шаги.',
     shPermanent: 'Свой домен, именованный туннель Cloudflare или Tailscale: docs/share.md в плагине.',
     invite: '+ Позвать', online: 'на странице', renameTitle: 'Ваше имя', renameText: 'Так вас увидят другие проверяющие.', renameOk: 'Сохранить',
-    claudeState: { session: 'Claude на связи: ответ появится здесь.', auto: 'Claude отвечает сам (claude -p на компьютере разработчика).', autoSession: 'Отвечает Claude из сессии, где запущена проверка: он знает весь разговор о фиче.', busy: 'Claude отвечает на другой вопрос, ваш следующий.',
+    claudeState: { session: 'Claude на связи: ответ появится здесь.', auto: 'Claude отвечает сам (claude -p на компьютере разработчика).', autoSession: (id) => `Вопрос уходит в сессию Claude Code ${id}, где запущен /bugless. Отвечает её копия: она знает весь разговор о фиче и получает шаг, вашу отметку, комментарий и скриншоты. Ответ здесь через 10–20 с, сессия видит его в выводе bugless и в итоге проверки.`, busy: 'Claude отвечает на другой вопрос, ваш следующий.',
       offOwner: 'Claude не подключён: вопрос сохранится, но ответа не будет, пока вы не запустите в Claude Code /bugless resume (или demo с --claude).', offGuest: 'Claude сейчас не подключён: вопрос сохранится, ответ появится здесь, когда разработчик его подключит.' },
     askWaitOff: 'Ждёт, когда подключится Claude', askQueued: 'В очереди: Claude отвечает на предыдущий вопрос', askThinking: (s) => `Claude думает ${s} с`,
     keys: [['j k', 'шаг'], ['f', 'один шаг'], ['g', 'общие замечания'], ['1 2 3', 'статус'], ['s', 'пропустить'], ['c', 'комментарий'], ['o', 'открыть ссылку'], ['Esc', 'выйти из поля'], ['Ctrl+Enter', 'следующий шаг']],
@@ -648,8 +661,13 @@ const STRINGS = {
     saveFailed: 'The server could not save your changes; for now they are only in the browser', finishFailed: 'Could not finish: the server did not save the results', close: 'Close', loadFailed: 'Could not load the run: ',
     waitUploads: 'Wait until the files finish uploading', done: 'Done', doneText: 'Results are back in the session. You can close this tab.', copy: 'Copy',
     whoTitle: 'Take the review', whoText: 'What is your name? The developer and other reviewers will see it. Asked once.', whoOk: 'Start checking',
+    take: 'Take it', takeMine: '✓ I check this', takeHint: 'Mark that you check this scenario: the others see it and take another one.',
+    takeAlso: 'Someone already took this scenario. You can take it too and check it together.', takeDrop: 'Click to give the scenario up.',
+    takenBy: (n) => `${n} checks this scenario`,
     reviewers: 'Checking:', owner: 'developer', doneMark: 'done', you: 'you', guestDone: 'Your results are with the developer. You can close this tab.',
-    standBtn: 'Stand', standTitle: 'Take the stand to your computer', standOwn: 'The stand runs on my computer: step links open my 127.0.0.1',
+    standBtn: 'Stand', standTitle: 'Take the stand to your computer', standOwn: 'I started the stand here: the Open buttons in steps go to my computer',
+    standOwnOff: 'Now Open goes to the developer\'s app, through their computer. Tick this once take-stand runs the stand here: you check your own copy with a clean database and get in nobody\'s way.',
+    standOwnOn: (a) => `Now Open goes to ${a} on this computer (your stand). Untick to go back to the developer's app.`,
     standSteps: ['Download the file for your system and run it (Windows: double-click; SmartScreen: More info → Run anyway; macOS/Linux: sh take-stand.sh in a terminal).', 'The file downloads the stand with a ready test database, starts it with no install and no reboot, and opens the app. With Docker or Podman it runs in containers.', 'Reset the database: run the file with reset. Stop: stop.'],
     standWin: 'Windows (.cmd)', standUnix: 'macOS / Linux (.sh)',
     standOwnerTitle: 'The stand for reviewers', standReady: (d) => `Packed ${d}. Reviewers take it from their page with the Stand button: one file, double-click, their own copy of the app with the test database.`,
@@ -661,20 +679,20 @@ const STRINGS = {
     shLan: 'Same Wi-Fi', shLanHint: 'Fastest: works while you are both on one network. Windows asks about the firewall once: allow private networks. Guest or office Wi-Fi often keeps devices apart.',
     shHttps: 'Quick link, no sign-in', shHttpsHint: 'https://…trycloudflare.com through Cloudflare, no account. No one-hour limit: it works while bugless runs. But every start gives a new address.',
     pmTitle: 'Permanent link (over the internet)', pmHint: 'https://…devtunnels.ms through Microsoft Dev Tunnels, free. The same address on every start; it lives 30 days after the last use (each start renews it). Sign in with GitHub once. On the first visit the reviewer sees a Microsoft warning page: press Continue.',
-    pmStarting: 'Starting the tunnel… (10–30 seconds)', pmDownloading: 'Downloading devtunnel (once)…', pmLogin: 'Sign in with GitHub once: open the page and enter the code. The link appears by itself after that.', pmCode: 'Code', pmOpenLogin: 'Open GitHub sign-in',
+    pmStarting: 'Starting the tunnel… (10–30 seconds)', pmDownloading: 'Downloading devtunnel (once)…', pmLogin: 'Sign in with GitHub once: open the page and enter the code. The link appears by itself after that.', pmCode: 'Code', pmLoginRaw: 'devtunnel asks you to sign in. Its message is below: open the address in it and enter the code.', pmOpenLogin: 'Open GitHub sign-in',
     shOn: 'Turn on', shOff: 'Turn off', shStateOn: 'on', shStateOff: 'off', shStarting: 'Starting the tunnel… (usually 5–15 seconds)', shDownloading: 'Downloading cloudflared (once, ~40 MB)…',
     shRetry: 'Try again', shInstall: 'Install cloudflared and try again:', shNoIp: 'This computer is not on a network: no Wi-Fi address.', shNoNet: 'Cloudflare did not answer: no internet, or the network blocks it. Details:',
     shPage: 'Page', shAppLink: 'App', shHost: 'Permanent address',
     shApp: (a) => `Reviewers open the app ${a} from the step links: the same token lets them in.`, shNoApp: 'The steps have no local app address: reviewers see the steps only.',
     shPermanent: 'Your own domain, a named Cloudflare tunnel or Tailscale: docs/share.md in the plugin.',
     invite: '+ Invite', online: 'on the page', renameTitle: 'Your name', renameText: 'Other reviewers see you by it.', renameOk: 'Save',
-    claudeState: { session: 'Claude is here: the answer appears below.', auto: 'Claude answers by itself (claude -p on the developer\'s computer).', autoSession: 'Answered by Claude from the session that started this check: it knows the whole talk about the feature.', busy: 'Claude is answering another question; yours is next.',
+    claudeState: { session: 'Claude is here: the answer appears below.', auto: 'Claude answers by itself (claude -p on the developer\'s computer).', autoSession: (id) => `The question goes to Claude Code session ${id}, where /bugless runs. A copy of it answers: it knows the whole talk about the feature and gets the step, your mark, comment and screenshots. The answer shows here in 10–20 s; the session sees it in the bugless output and in the summary.`, busy: 'Claude is answering another question; yours is next.',
       offOwner: 'Claude is not connected: the question is kept, but nobody answers until you run /bugless resume in Claude Code (or the demo with --claude).', offGuest: 'Claude is not connected right now: the question is kept and the answer appears here once the developer connects it.' },
     askWaitOff: 'Waiting for Claude to connect', askQueued: 'Queued: Claude is answering the previous question', askThinking: (s) => `Claude is thinking ${s} s`,
     keys: [['j k', 'step'], ['f', 'one step'], ['g', 'general notes'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
   },
 };
-const LANG = localStorage.getItem('bugless:lang') || ((navigator.language || '').toLowerCase().startsWith('ru') ? 'ru' : 'en');
+const LANG = localStorage.getItem('bugless:lang') || 'ru'; // Russian first; EN stays one click away
 const T = STRINGS[LANG];
 const STATUSES = ['pass', 'issue', 'fail', 'skip'];
 const STATUS_ICON = { pass: 'check', issue: 'bang', fail: 'x', skip: 'minus' };
@@ -828,18 +846,21 @@ function render() {
     $('prepared-title').textContent = T.prepared;
     $('prepared-list').append(...steps.prepared.map((item) => el('div', { class: 'prep-row' },
       el('span', { class: 'prep-label' }, item.label), el('span', { class: 'prep-value' }, ...rich(item.text || item.url || item.file)),
-      safeUrl(item.url) ? el('a', { class: 'btn btn-outline btn-sm', href: safeUrl(item.url), target: '_blank', rel: 'noopener' }, icon('external'), T.open)
+      safeUrl(item.url) ? el('a', { class: 'btn btn-outline btn-sm', href: safeUrl(item.url), 'data-url': item.url, target: '_blank', rel: 'noopener' }, icon('external'), T.open)
         : item.file ? el('a', { class: 'btn btn-outline btn-sm', href: 'files/' + item.file, download: item.file }, icon('download'), T.download) : el('span'))));
   }
 
   steps.scenarios.forEach((sc, si) => {
     const list = el('div', { class: 'steps' });
     const count = el('span', { class: 'scenario-count' });
+    // Who took this scenario: "I check this one", so two people do not do the same work twice.
+    const takers = el('span', { class: 'takers' });
+    const take = el('button', { class: 'take', type: 'button', onclick: () => toggleTake(sc.id) });
     const root = el('section', { class: 'scenario' },
       el('div', { class: 'scenario-head' }, el('span', { class: 'scenario-num' }, String(si + 1)),
-        el('h2', { class: 'scenario-title' }, sc.title), count), list);
+        el('h2', { class: 'scenario-title' }, sc.title), takers, take, count), list);
     $('main').append(root);
-    scenarios.push({ root, count, ids: sc.steps.map((s) => s.id) });
+    scenarios.push({ id: sc.id, root, count, takers, take, ids: sc.steps.map((s) => s.id) });
     sc.steps.forEach((st, i) => {
       order.push(st.id);
       const node = el('span', { class: 'node', 'aria-hidden': 'true' });
@@ -861,7 +882,7 @@ function render() {
         el('label', { class: 'btn btn-outline btn-sm' }, icon('clip'), T.attach, fileInput), T.attachHint);
       const expect = el('div', { class: 'expect' },
         el('div', {}, el('span', { class: 'expect-label' }, T.expect), el('div', { class: 'expect-text' }, ...richLines(st.expect))),
-        safeUrl(st.url) ? el('a', { class: 'btn btn-outline btn-sm', href: safeUrl(st.url), target: '_blank', rel: 'noopener' }, icon('external'), T.open) : null);
+        safeUrl(st.url) ? el('a', { class: 'btn btn-outline btn-sm', href: safeUrl(st.url), 'data-url': st.url, target: '_blank', rel: 'noopener' }, icon('external'), T.open) : null);
       const stepRoot = el('div', { class: 'step', id: 'step-' + st.id }, row,
         el('div', { class: 'body' }, expect, st.previous ? previousBlock(st.previous) : null, st.images?.length ? el('div', { class: 'gallery' }, ...st.images.map((f) => el('a', { href: 'files/' + f, target: '_blank', rel: 'noopener', title: f }, el('img', { src: 'files/' + f, alt: f, loading: 'lazy' }), el('span', {}, f.replace(/^ui-|\.png$/g, ''))))) : null, st.request ? apiBlock(st) : null, others, segmented, comment, media, attach, askBlock(st),
           el('div', { class: 'focus-nav' },
@@ -1258,9 +1279,13 @@ function paintTheme() {
 function activate(id, scroll = true) {
   if (!id) return;
   notesLast = false;
+  // The open step above closes as this one opens: keep the clicked row where it was, so nothing jumps under the mouse.
+  const before = els[id].root.getBoundingClientRect().top;
   if (activeId) els[activeId].root.classList.remove('active');
   activeId = id;
   els[id].root.classList.add('active');
+  const by = els[id].root.getBoundingClientRect().top - before;
+  if (by) window.scrollBy({ top: by, behavior: 'instant' });
   if (scroll) els[id].root.scrollIntoView({ block: 'nearest' });
   sendPresence();
   paintCursors();
@@ -1538,10 +1563,18 @@ async function openStand() {
     el('a', { class: 'btn btn-primary btn-sm', href: 'stand/take-stand.cmd', download: 'take-stand.cmd' }, icon('download'), T.standWin),
     el('a', { class: 'btn btn-outline btn-sm', href: 'stand/take-stand.sh', download: 'take-stand.sh' }, icon('download'), T.standUnix));
   if (runInfo.guest) {
-    const own = el('input', { type: 'checkbox', onchange: (e) => { localStorage.setItem('bugless:ownStand', e.target.checked ? '1' : ''); location.reload(); } });
+    // Only the "Open" links change, in place: no reload, nothing on the page moves.
+    const where = el('p', { class: 'hint' });
+    const showWhere = () => (where.textContent = ownStand() ? T.standOwnOn(runInfo.app.from) : T.standOwnOff);
+    const own = el('input', { type: 'checkbox', onchange: (e) => {
+      localStorage.setItem('bugless:ownStand', e.target.checked ? '1' : '');
+      for (const a of document.querySelectorAll('a[data-url]')) a.href = safeUrl(a.dataset.url) || a.href;
+      showWhere();
+    } });
     own.checked = ownStand();
+    showWhere();
     return box.replaceChildren(...present(...dlgHead(T.standTitle), el('ol', {}, ...T.standSteps.map((t) => el('li', {}, t))), links,
-      runInfo.app ? el('label', { class: 'check' }, own, el('span', {}, T.standOwn)) : null, closeBtn('stand')));
+      runInfo.app ? el('label', { class: 'check' }, own, el('span', {}, T.standOwn)) : null, runInfo.app ? where : null, closeBtn('stand')));
   }
   let st;
   try { st = await (await fetch('stand-state', { cache: 'no-store' })).json(); } catch { return; }
@@ -1587,7 +1620,8 @@ async function openShare(info) {
   const pm = info.permanent || { status: 'off' };
   const pmBody = pm.status === 'on' ? rows('permanent')
     : pm.status === 'login' ? (pm.login ? [el('p', { class: 'hint' }, T.pmLogin), linkRow(T.pmCode, pm.login.code),
-        el('div', { class: 'links' }, el('a', { class: 'btn btn-primary btn-sm', href: pm.login.url, target: '_blank', rel: 'noopener' }, icon('external'), T.pmOpenLogin))] : [el('p', { class: 'hint' }, T.shStarting)])
+        el('div', { class: 'links' }, el('a', { class: 'btn btn-primary btn-sm', href: pm.login.url, target: '_blank', rel: 'noopener' }, icon('external'), T.pmOpenLogin))]
+      : [el('p', { class: 'hint' }, pm.text ? T.pmLoginRaw : T.shStarting), pm.text ? el('pre', { class: 'log' }, pm.text) : null])
     : pm.status === 'starting' ? [el('p', { class: 'hint' }, pm.note ? T.pmDownloading : T.pmStarting)]
     : pm.status === 'error' ? present(el('p', { class: 'err' }, pm.error), pm.install ? linkRow('', pm.install) : null) : [];
   const permanent = el('div', { class: 'share-sec' }, el('h3', {}, icon('globe'), T.pmTitle, state(pm.status === 'on')), el('p', { class: 'hint' }, T.pmHint), ...pmBody,
@@ -1615,7 +1649,7 @@ function connectLive() {
   es.addEventListener('asks', () => refreshAsks());
   es.addEventListener('status', (e) => {
     const s = JSON.parse(e.data);
-    claudeFromSession = !!s.claudeSession;
+    claudeFromSession = s.claudeSession || '';
     setClaude(s.claude);
     if (s.shared !== runInfo.shared) (runInfo.shared = s.shared, loadReviews());
   });
@@ -1692,8 +1726,30 @@ function paintCursors() {
 }
 
 // The strip on top (who, online, how far, which step), avatars on the step each of them has open, and their marks on it.
+function toggleTake(id) {
+  const mine = new Set(results.claimed || []);
+  if (mine.has(id)) mine.delete(id);
+  else mine.add(id);
+  results.claimed = [...mine];
+  changed();
+  paintTakes();
+}
+function paintTakes() {
+  const me = myName().toLowerCase(), mine = new Set(results.claimed || []);
+  for (const sc of scenarios) {
+    if (!sc.take) continue;
+    const others = reviewsList.filter((r) => r.name.toLowerCase() !== me && r.claimed?.includes(sc.id));
+    sc.takers.replaceChildren(...others.map((r) => el('span', { class: 'taker', title: T.takenBy(r.name) },
+      el('i', { style: `background:${colorOf(r.name)}` }), r.name)));
+    sc.take.classList.toggle('on', mine.has(sc.id));
+    sc.take.textContent = mine.has(sc.id) ? T.takeMine : T.take;
+    sc.take.title = mine.has(sc.id) ? T.takeDrop : others.length ? T.takeAlso : T.takeHint;
+  }
+}
+
 function paintPeople() {
   paintCursors();
+  paintTakes();
   const me = myName();
   const online = new Map();
   for (const p of people) online.set(p.name.toLowerCase(), p);
@@ -1708,9 +1764,6 @@ function paintPeople() {
   for (const r of reviewsList) names.set(r.name.toLowerCase(), { ...r });
   for (const p of people) if (!names.has(p.name.toLowerCase())) names.set(p.name.toLowerCase(), { name: p.name, owner: p.owner, counts: {}, total: order.length, current: p.active });
   if (!names.has(me.toLowerCase()) && me) names.set(me.toLowerCase(), { name: me, owner: !runInfo.guest, counts: {}, total: order.length, current: activeId });
-  const box = $('reviewers');
-  box.hidden = !runInfo.shared && !people.length;
-  if (box.hidden) return;
   const chips = [...names.values()].map((r) => {
     const mine = r.name.toLowerCase() === me.toLowerCase();
     const on = mine || online.has(r.name.toLowerCase());
@@ -1744,9 +1797,9 @@ function rename() {
 function claudeLine() {
   return el('div', { class: 'claude-state ' + claudeNow }, el('span', { class: 'dot' }), el('span', {}, claudeText()));
 }
-let claudeFromSession = false;
+let claudeFromSession = ''; // the short id of the Claude Code session that answers
 const claudeText = () => (claudeNow === 'off' ? (runInfo.guest ? T.claudeState.offGuest : T.claudeState.offOwner)
-  : claudeNow === 'auto' && claudeFromSession ? T.claudeState.autoSession : T.claudeState[claudeNow]);
+  : claudeNow === 'auto' && claudeFromSession ? T.claudeState.autoSession(claudeFromSession) : T.claudeState[claudeNow]);
 function setClaude(state) {
   if (!T.claudeState[state] && state !== 'off') return;
   const changedNow = state !== claudeNow;

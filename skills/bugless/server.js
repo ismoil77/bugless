@@ -265,7 +265,8 @@ function progress(data) {
     const s = data.steps?.[st.id]?.status;
     if (counts[s] !== undefined) (counts[s]++, (marks[st.id] = s));
   }
-  return { counts, marks, total: allSteps().length, finished: data.finished === true, updatedAt: data.updatedAt || null, current: data.current || null };
+  const claimed = Array.isArray(data.claimed) ? data.claimed.filter((id) => typeof id === 'string') : []; // scenarios they took
+  return { counts, marks, claimed, total: allSteps().length, finished: data.finished === true, updatedAt: data.updatedAt || null, current: data.current || null };
 }
 
 // Who checks what: the owner's results and every guest's, for the strip at the top of the page and the marks on steps.
@@ -373,7 +374,7 @@ function claudeState() {
   if (age < 20 * 60000 && listAsks().some((a) => a.seen && !a.answer)) return 'busy'; // the session is working on a question
   return 'off';
 }
-const statusInfo = () => ({ claude: claudeState(), claudeSession: !!claudeSession, shared: sharing() });
+const statusInfo = () => ({ claude: claudeState(), claudeSession: claudeSession ? claudeSession.id.slice(0, 8) : null, shared: sharing() });
 
 let answering = false;
 const ANSWER_LIMIT = 3 * 60000;
@@ -427,7 +428,8 @@ function answerNext() {
     const answer = (result || text).trim() || fallback;
     fs.writeFileSync(base + '.answer.md', answer + '\n');
     fs.rmSync(base + '.progress.json', { force: true });
-    console.log(`bugless: answered ${base}.json in ${Math.round((Date.now() - started) / 1000)} s`);
+    // The session that started the run sees the question and the answer in this server's output.
+    console.log(`bugless: answered ${base}.json in ${Math.round((Date.now() - started) / 1000)} s\n  ${answer.split('\n').join('\n  ')}`);
     answering = false;
     emit('asks', {});
     setImmediate(answerNext);
@@ -465,7 +467,7 @@ function answerNext() {
   child.on('close', (code) => finish(`⚠ Claude не ответил (код ${code}): ${lastErr() || 'пустой ответ'}`));
   child.stdin.on('error', () => {});
   child.stdin.end(prompt);
-  console.log(`bugless: asking claude: ${base}.json`);
+  console.log(`bugless: question on ${next.step}${next.from ? ' from ' + next.from : ''}: ${next.text}`);
 }
 // A question taken but never answered (this server stopped, or a session took it and went away): ask again.
 if (autoClaude) for (const a of listAsks()) if (a.seen && !a.answer) (fs.rmSync(path.join(asksDir, a.id + '.seen'), { force: true }), fs.rmSync(path.join(asksDir, a.id + '.progress.json'), { force: true }));
@@ -961,7 +963,11 @@ async function setPermanent(on) {
     bin = await share.devtunnel((note) => (shareState.permanent.note = note));
     if (!share.loggedIn(bin)) {
       shareState.permanent = { status: 'login' };
-      await share.devtunnelLogin(bin, (code) => (shareState.permanent = { status: 'login', login: code }), dtProcs);
+      let said = '';
+      await share.devtunnelLogin(bin, (login) => {
+        shareState.permanent = { status: 'login', login: login.code ? login : null, text: login.text };
+        if (login.text !== said) console.log('bugless: share permanent: sign in: ' + login.text.slice(said.length).trim()), (said = login.text);
+      }, dtProcs);
       shareState.permanent = { status: 'starting' };
     }
     const page = await mirrorFree(server, saved.pagePort || 4790);

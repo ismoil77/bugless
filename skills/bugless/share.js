@@ -223,6 +223,8 @@ const run = (bin, args) => spawnSync(bin, args, { encoding: 'utf8', timeout: 600
 const loggedIn = (bin) => { const r = run(bin, ['user', 'show']); return r.status === 0 && /logged in as/i.test(r.stdout) && !/not logged in/i.test(r.stdout); };
 
 // Sign-in with a device code: onCode({ url, code }) for the page; resolves when the person has signed in.
+// onCode gets { url, code } once both are in the output, and { text } with whatever it printed in any case, so the page
+// can show a sign-in prompt in a wording this parser does not know yet.
 function devtunnelLogin(bin, onCode, keep = []) {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, ['user', 'login', '-g', '-d'], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -230,8 +232,9 @@ function devtunnelLogin(bin, onCode, keep = []) {
     let log = '';
     const read = (d) => {
       log += d;
-      const url = log.match(/https:\/\/\S*device\S*/i), code = log.match(/code\s+([A-Z0-9]{4,}-[A-Z0-9]{4,})/i);
-      if (url && code) onCode({ url: url[0].replace(/[.,]$/, ''), code: code[1] });
+      const text = log.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').trim().slice(-600);
+      const url = log.match(/https:\/\/[^\s"']*(device|login|microsoft)[^\s"']*/i), code = log.match(/\b([A-Z0-9]{4,}-[A-Z0-9]{4,})\b/);
+      onCode(url && code ? { url: url[0].replace(/[.,]$/, ''), code: code[1], text } : { text });
     };
     child.stdout.on('data', read);
     child.stderr.on('data', read);
