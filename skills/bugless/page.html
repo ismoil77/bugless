@@ -603,7 +603,7 @@ const STRINGS = {
     standWin: 'Windows (.cmd)', standUnix: 'macOS / Linux (.sh)',
     standOwnerTitle: 'Стенд для проверяющих', standReady: (d) => `Стенд собран ${d}. Проверяющие берут его у себя на странице кнопкой «Стенд»: один файл, двойной клик, своя копия приложения с тестовой базой.`,
     standRepack: 'Пересобрать', standPack: 'Собрать стенд', standPacking: 'Собираю стенд: скачиваю Node.js и PostgreSQL, упаковываю приложение и базу. Пара минут…',
-    standNoBundle: 'Настройка стенда есть (.bugless/stand/), но он ещё не собран.', standPackFailed: 'Сборка не удалась:',
+    standNoBundle: 'Настройка стенда есть (.bugless/stand/), но он ещё не собран.', standStale: 'Стенд был собран старой версией bugless, его файл для Windows не сработает. Соберите заново: пара минут.', standPackFailed: 'Сборка не удалась:',
     standNoConfig: 'Стенд ещё не настроен. Попросите Claude в этом проекте: /bugless:stand. Он подготовит .bugless/stand/: как запускать приложение и готовую тестовую базу (без настоящих данных). Потом здесь появится кнопка «Собрать стенд».',
     standTry: 'Проверить у себя:',
     shareBtn: 'Поделиться', shareTitle: 'Поделиться проверкой', shareIntro: 'Дайте ссылку другому человеку: он откроет эту страницу, введёт имя и будет проверять вместе с вами. Вы увидите его курсор и отметки.',
@@ -617,7 +617,7 @@ const STRINGS = {
     shApp: (a) => `Приложение ${a} проверяющие открывают через ссылки в шагах: их пустит тот же токен.`, shNoApp: 'В шагах нет локального адреса приложения: проверяющие увидят только шаги.',
     shPermanent: 'Свой домен, именованный туннель Cloudflare или Tailscale: docs/share.md в плагине.',
     invite: '+ Позвать', online: 'на странице', renameTitle: 'Ваше имя', renameText: 'Так вас увидят другие проверяющие.', renameOk: 'Сохранить',
-    claudeState: { session: 'Claude на связи: ответ появится здесь.', auto: 'Claude отвечает сам (claude -p на компьютере разработчика).', busy: 'Claude отвечает на другой вопрос, ваш следующий.',
+    claudeState: { session: 'Claude на связи: ответ появится здесь.', auto: 'Claude отвечает сам (claude -p на компьютере разработчика).', autoSession: 'Отвечает Claude из сессии, где запущена проверка: он знает весь разговор о фиче.', busy: 'Claude отвечает на другой вопрос, ваш следующий.',
       offOwner: 'Claude не подключён: вопрос сохранится, но ответа не будет, пока вы не запустите в Claude Code /bugless resume (или demo с --claude).', offGuest: 'Claude сейчас не подключён: вопрос сохранится, ответ появится здесь, когда разработчик его подключит.' },
     askWaitOff: 'Ждёт, когда подключится Claude', askQueued: 'В очереди: Claude отвечает на предыдущий вопрос', askThinking: (s) => `Claude думает ${s} с`,
     keys: [['j k', 'шаг'], ['f', 'один шаг'], ['g', 'общие замечания'], ['1 2 3', 'статус'], ['s', 'пропустить'], ['c', 'комментарий'], ['o', 'открыть ссылку'], ['Esc', 'выйти из поля'], ['Ctrl+Enter', 'следующий шаг']],
@@ -654,7 +654,7 @@ const STRINGS = {
     standWin: 'Windows (.cmd)', standUnix: 'macOS / Linux (.sh)',
     standOwnerTitle: 'The stand for reviewers', standReady: (d) => `Packed ${d}. Reviewers take it from their page with the Stand button: one file, double-click, their own copy of the app with the test database.`,
     standRepack: 'Pack again', standPack: 'Pack the stand', standPacking: 'Packing: downloading Node.js and PostgreSQL, packing the app and the database. A couple of minutes…',
-    standNoBundle: 'The stand is set up (.bugless/stand/) but not packed yet.', standPackFailed: 'Packing failed:',
+    standNoBundle: 'The stand is set up (.bugless/stand/) but not packed yet.', standStale: 'The stand was packed by an older bugless and its Windows file would fail. Pack it again: a couple of minutes.', standPackFailed: 'Packing failed:',
     standNoConfig: 'No stand yet. Ask Claude in this project: /bugless:stand. It prepares .bugless/stand/: how the app starts and a ready test database (no real data). Then a Pack button appears here.',
     standTry: 'Try it yourself:',
     shareBtn: 'Share', shareTitle: 'Share this review', shareIntro: 'Give the link to someone: they open this page, enter a name and check along with you. You see their cursor and marks.',
@@ -668,7 +668,7 @@ const STRINGS = {
     shApp: (a) => `Reviewers open the app ${a} from the step links: the same token lets them in.`, shNoApp: 'The steps have no local app address: reviewers see the steps only.',
     shPermanent: 'Your own domain, a named Cloudflare tunnel or Tailscale: docs/share.md in the plugin.',
     invite: '+ Invite', online: 'on the page', renameTitle: 'Your name', renameText: 'Other reviewers see you by it.', renameOk: 'Save',
-    claudeState: { session: 'Claude is here: the answer appears below.', auto: 'Claude answers by itself (claude -p on the developer\'s computer).', busy: 'Claude is answering another question; yours is next.',
+    claudeState: { session: 'Claude is here: the answer appears below.', auto: 'Claude answers by itself (claude -p on the developer\'s computer).', autoSession: 'Answered by Claude from the session that started this check: it knows the whole talk about the feature.', busy: 'Claude is answering another question; yours is next.',
       offOwner: 'Claude is not connected: the question is kept, but nobody answers until you run /bugless resume in Claude Code (or the demo with --claude).', offGuest: 'Claude is not connected right now: the question is kept and the answer appears here once the developer connects it.' },
     askWaitOff: 'Waiting for Claude to connect', askQueued: 'Queued: Claude is answering the previous question', askThinking: (s) => `Claude is thinking ${s} s`,
     keys: [['j k', 'step'], ['f', 'one step'], ['g', 'general notes'], ['1 2 3', 'status'], ['s', 'skip'], ['c', 'comment'], ['o', 'open link'], ['Esc', 'leave field'], ['Ctrl+Enter', 'next step']],
@@ -1556,7 +1556,7 @@ async function openStand() {
     body = [el('p', { class: 'hint' }, T.standReady(made)), st.pack.ok === false ? el('p', { class: 'err' }, T.standPackFailed) : null, st.pack.ok === false ? log : null,
       el('p', { class: 'hint' }, T.standTry), links, el('div', { class: 'links' }, pack)];
   } else if (st.config) {
-    body = [el('p', { class: 'hint' }, T.standNoBundle), st.pack.ok === false ? el('p', { class: 'err' }, T.standPackFailed) : null, st.pack.ok === false ? log : null, el('div', { class: 'links' }, pack)];
+    body = [el('p', { class: 'hint' }, st.stale ? T.standStale : T.standNoBundle), st.pack.ok === false ? el('p', { class: 'err' }, T.standPackFailed) : null, st.pack.ok === false ? log : null, el('div', { class: 'links' }, pack)];
   } else body = [el('p', { class: 'hint' }, T.standNoConfig)];
   if (st.ready && !runInfo.stand) (runInfo.stand = true);
   box.replaceChildren(...present(...dlgHead(T.standOwnerTitle), ...body, closeBtn('stand')));
@@ -1615,6 +1615,7 @@ function connectLive() {
   es.addEventListener('asks', () => refreshAsks());
   es.addEventListener('status', (e) => {
     const s = JSON.parse(e.data);
+    claudeFromSession = !!s.claudeSession;
     setClaude(s.claude);
     if (s.shared !== runInfo.shared) (runInfo.shared = s.shared, loadReviews());
   });
@@ -1743,7 +1744,9 @@ function rename() {
 function claudeLine() {
   return el('div', { class: 'claude-state ' + claudeNow }, el('span', { class: 'dot' }), el('span', {}, claudeText()));
 }
-const claudeText = () => (claudeNow === 'off' ? (runInfo.guest ? T.claudeState.offGuest : T.claudeState.offOwner) : T.claudeState[claudeNow]);
+let claudeFromSession = false;
+const claudeText = () => (claudeNow === 'off' ? (runInfo.guest ? T.claudeState.offGuest : T.claudeState.offOwner)
+  : claudeNow === 'auto' && claudeFromSession ? T.claudeState.autoSession : T.claudeState[claudeNow]);
 function setClaude(state) {
   if (!T.claudeState[state] && state !== 'off') return;
   const changedNow = state !== claudeNow;

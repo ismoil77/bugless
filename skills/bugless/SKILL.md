@@ -63,12 +63,13 @@ The person only checks. Everything a machine can do before the check — startin
    - Broken in what was built, or still broken after one fix: do not work around it. Tell the user which login fails from which address and stop: steps behind a failing login would all be wasted.
 
 4. **Start the bugless server** with the Bash tool, `run_in_background: true` and `timeout: 7200000` (a run can take a while; the default background limit may stop it sooner):
-   `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>"` (keep both quotes: either path may contain spaces)
+   `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --claude --session "${CLAUDE_SESSION_ID}"` (keep the quotes: a path may contain spaces)
    It prints `bugless: http://127.0.0.1:<port>/` and opens the page in the browser in the background. Read the task output until that line appears, then stop reading it.
+   `--claude --session`: every question from the page (Ask Claude) is answered at once by a copy of this very session (`claude -p --resume <this session> --fork-session`), so the answer knows the whole conversation about the feature, and this session is not interrupted. The answers land in the run folder (`asks/`), and the Summary reads them.
 
-5. **Start the question listener** with the Bash tool, `run_in_background: true` and `timeout: 7200000`:
+5. **Only if the server printed `bugless: --claude: no \`claude\` command found`**: start the question listener with the Bash tool, `run_in_background: true` and `timeout: 7200000`:
    `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --wait`
-   It ends as soon as the page sends a question from a step (Ask Claude), so this session wakes on it.
+   It ends as soon as the page sends a question from a step (Ask Claude), so this session wakes on it. Otherwise skip this step: the server answers by itself.
 
 6. **Tell the user in one or two lines:** the URL, how many scenarios and steps, which templates you used, what you prepared (stand address, data), any question the helper could not settle from the code, that they can ask about any step with Ask Claude and get the answer on the page, and that results will come back here by themselves when they press Finish. Then end your turn. Do not poll, sleep or read the output again.
 
@@ -87,8 +88,9 @@ Other people check the same run from their computers: by a link on the same Wi-F
 
 1. Run folder: the current run (the one this session started, else the latest unfinished one, as in [Resume](#resume)). None: do [New run](#new-run) first, then come back here.
 2. Read `.bugless/context/share.md` if it exists: tunnel host, fixed ports, app host. What the user says now wins; save new answers there.
-3. Stop the bugless server of this run that you started (its background task), keep the question listener. Start it again as in New run step 4, with sharing:
-   - Wi-Fi: `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --share lan --app <stand address from prepared>`
+3. Stop the bugless server of this run that you started (its background task), keep the question listener if one runs. Start it again as in New run step 4, with sharing:
+   - Wi-Fi: `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --claude --session "${CLAUDE_SESSION_ID}" --share lan --app <stand address from prepared>`
+   - a link that lives for weeks (same address after restarts; one GitHub or Microsoft sign-in by code the first time): `... --share permanent --app <stand address>`; the page's Share button has it too
    - HTTPS anywhere, no account: `... --share https --app <stand address>` (cloudflared from PATH, else downloaded once to `~/.bugless/bin`); the link appears in the output after 5–15 s
    - tunnel: `... --share <bugless host> --port <port> --app <stand address> --app-port <port> --app-host <app host>`. The tunnel itself runs as its own background command (docs/share.md has the command for each tunnel); start it if it is not running, and if it needs a sign-in the user has not done, give them the one command to run and stop.
    `--app` takes the address the steps open (one app). Guests reach it through the proxy on the next port; their step links are rewritten.

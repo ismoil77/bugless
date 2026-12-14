@@ -151,6 +151,7 @@ test('take-stand scripts come with the address, the token and the stand name', a
   fs.mkdirSync(bundle, { recursive: true });
   fs.writeFileSync(path.join(bundle, 'stand.json'), JSON.stringify({ name: 'shop', url: 'http://127.0.0.1:3000/' }));
   fs.writeFileSync(path.join(bundle, 'files.tar'), 'tar');
+  fs.writeFileSync(path.join(bundle, 'images.tar'), 'img');
   const s = await startServer(dir, '--share', PUBLIC);
   t.after(() => s.child.kill());
   const auth = { cookie: 'bugless_t=' + s.token };
@@ -167,6 +168,34 @@ test('take-stand scripts come with the address, the token and the stand name', a
   assert.equal((await req(s.port, '/stand/files.tar', { host: PUBLIC, headers: { 'x-bugless-token': s.token } })).body, 'tar');
   assert.equal((await req(s.port, '/stand/files.tar', { host: PUBLIC })).status, 403);
   assert.equal((await req(s.port, '/stand/..%2Fsteps.json', { host: PUBLIC, headers: auth })).status, 404);
+});
+
+test('take-stand points only at archives that exist; a bundle from an older bugless is refused, not served broken', async (t) => {
+  const { root, dir } = makeRun();
+  const bundle = path.join(root, '.bugless', 'stand', 'bundle');
+  fs.mkdirSync(bundle, { recursive: true });
+  // The old format: portable.tar with install.cmd inside, no "platforms".
+  fs.writeFileSync(path.join(bundle, 'stand.json'), JSON.stringify({ name: 'shop', url: 'http://127.0.0.1:3000/', containers: false, portable: true }));
+  fs.writeFileSync(path.join(bundle, 'portable.tar'), 'old');
+  const s = await startServer(dir, '--share', PUBLIC);
+  t.after(() => s.child.kill());
+  const auth = { cookie: 'bugless_t=' + s.token };
+  assert.equal(JSON.parse((await req(s.port, '/run', { host: PUBLIC, headers: auth })).body).stand, false);
+  const old = await req(s.port, '/stand/take-stand.cmd', { host: PUBLIC, headers: auth });
+  assert.equal(old.status, 409);
+  assert.match(old.body, /старой версией/);
+  assert.equal(JSON.parse((await req(s.port, '/stand-state')).body).stale, true);
+  // Packed again: portable for Windows only.
+  fs.writeFileSync(path.join(bundle, 'stand.json'), JSON.stringify({ name: 'shop', url: 'http://127.0.0.1:3000/', containers: false, portable: true, platforms: ['win-x64', 'linux-x64'] }));
+  fs.writeFileSync(path.join(bundle, 'portable-win-x64.tar'), 'win');
+  const cmd = await req(s.port, '/stand/take-stand.cmd', { host: PUBLIC, headers: auth });
+  assert.equal(cmd.status, 200);
+  assert.match(cmd.body, /set "HAS_CONTAINERS=0"/);
+  assert.match(cmd.body, /set "HAS_PORTABLE=1"/);
+  assert.match(cmd.body, /portable-win-x64\.tar/);
+  const sh = await req(s.port, '/stand/take-stand.sh', { host: PUBLIC, headers: auth });
+  assert.match(sh.body, /^PORTABLE=''$/m, 'linux-x64 was not packed, the script must not offer it');
+  assert.equal(JSON.parse((await req(s.port, '/stand-state')).body).ready, true);
 });
 
 test('without --share nothing changes: a foreign host is refused and no token is made', async (t) => {
@@ -343,6 +372,36 @@ let q = ''; process.stdin.on('data', (d) => (q += d)).on('end', () => {
   assert.ok(progressSeen, 'the page saw what Claude reads');
   assert.equal(list[0].answer.trim(), 'Потому что slice(1).');
   assert.match(list[1].answer, /^⚠ Claude не ответил \(код 1\): Invalid API key/);
+});
+
+test('--claude --session: each question goes to a copy of the session that started the run, from where it ran', { skip: process.platform === 'win32' }, async (t) => {
+  const { root, dir } = makeRun();
+  const bin = path.join(root, 'bin');
+  fs.mkdirSync(bin);
+  const home = path.join(root, 'claude-home');
+  const where = path.join(root, 'where-the-session-ran');
+  fs.mkdirSync(where);
+  const id = '1a22c29e-2720-4501-9b00-e413bce1cdf4';
+  fs.mkdirSync(path.join(home, 'projects', 'some-project'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'projects', 'some-project', id + '.jsonl'), JSON.stringify({ type: 'user', cwd: where, sessionId: id }) + '\n');
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/usr/bin/env node
+process.stdin.resume(); process.stdin.on('end', () => {
+  console.log(JSON.stringify({ type: 'result', is_error: false, result: process.argv.slice(2).filter((a) => /resume|fork|^[0-9a-f-]{36}$/.test(a)).join(' ') + ' @ ' + process.cwd() }));
+});
+`);
+  fs.chmodSync(path.join(bin, 'claude'), 0o755);
+  const child = spawn(process.execPath, [SERVER, dir, '--no-open', '--claude', '--session', id], { env: { ...process.env, CLAUDE_CONFIG_DIR: home, PATH: bin + path.delimiter + process.env.PATH } });
+  children.add(child);
+  t.after(() => child.kill());
+  let out = '';
+  await new Promise((resolve) => child.stdout.on('data', (d) => ((out += d), /bugless: http/.test(out) && resolve())));
+  assert.match(out, new RegExp(`answered in a copy of Claude Code session ${id}`));
+  const port = Number(out.match(/127\.0\.0\.1:(\d+)\//)[1]);
+  assert.equal(JSON.parse((await req(port, '/status')).body).claudeSession, true);
+  await put(port, '/asks/1-s1-1.json', { step: 's1-1', kind: 'why', text: 'почему?' });
+  let list;
+  for (let i = 0; i < 80 && !(list = JSON.parse((await req(port, '/asks')).body))[0].answer; i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(list[0].answer.trim(), `--resume ${id} --fork-session @ ${fs.realpathSync(where)}`);
 });
 
 test('permanent link: Dev Tunnel sign-in by code, the same address next start, fixed local ports', { skip: process.platform === 'win32' }, async (t) => {

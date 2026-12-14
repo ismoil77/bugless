@@ -14,7 +14,7 @@ const fail = (msg) => {
   process.exit(1);
 };
 
-if (!process.argv[2]) fail('usage: node server.js <run dir> [--no-open | --check | --wait] [--share lan|https|<public host>] [--app <url>] [--app-host <public host>] [--port N] [--claude]');
+if (!process.argv[2]) fail('usage: node server.js <run dir> [--no-open | --check | --wait] [--share lan|https|<public host>] [--app <url>] [--app-host <public host>] [--port N] [--claude [--session <Claude Code session id>]]');
 const runDir = path.resolve(process.argv[2]);
 const runName = path.basename(runDir);
 const noOpen = process.argv.includes('--no-open');
@@ -339,6 +339,31 @@ function findClaude() {
   const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['claude'], { encoding: 'utf8' });
   return r.status === 0 ? r.stdout.split(/\r?\n/)[0].trim() || null : null;
 }
+// --session <id>: the Claude Code session that started this run (the skill passes ${CLAUDE_SESSION_ID}). Every question is answered
+// in a fork of it (claude -p --resume <id> --fork-session): the answer knows the whole conversation about the feature, and the
+// session itself is not touched, so it can go on working meanwhile. No such session on this computer: a fresh claude -p.
+const claudeHome = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
+function findSession(id) {
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  let dirs = [];
+  try { dirs = fs.readdirSync(path.join(claudeHome, 'projects')); } catch { return null; }
+  for (const d of dirs) {
+    const file = path.join(claudeHome, 'projects', d, id + '.jsonl');
+    if (!fs.existsSync(file)) continue;
+    let cwd = null; // where that session ran: resume finds it surely from there
+    try {
+      const head = fs.readFileSync(file, 'utf8').slice(0, 200000);
+      cwd = (head.match(/"cwd":"((?:[^"\\]|\\.)*)"/) || [])[1];
+      if (cwd) cwd = JSON.parse(`"${cwd}"`);
+    } catch {}
+    return { id, file, cwd: cwd && fs.existsSync(cwd) ? cwd : null };
+  }
+  return null;
+}
+const sessionArg = flagValues('--session')[0] || null;
+const claudeSession = autoClaude && sessionArg ? findSession(sessionArg) : null;
+if (autoClaude && sessionArg && !claudeSession) console.error(`bugless: --session ${sessionArg}: no such Claude Code session on this computer; questions go to a fresh claude -p`);
+if (claudeSession) console.log(`bugless: questions are answered in a copy of Claude Code session ${claudeSession.id}`);
 function claudeState() {
   if (autoClaude) return 'auto';
   let beat = 0;
@@ -348,7 +373,7 @@ function claudeState() {
   if (age < 20 * 60000 && listAsks().some((a) => a.seen && !a.answer)) return 'busy'; // the session is working on a question
   return 'off';
 }
-const statusInfo = () => ({ claude: claudeState(), shared: sharing() });
+const statusInfo = () => ({ claude: claudeState(), claudeSession: !!claudeSession, shared: sharing() });
 
 let answering = false;
 const ANSWER_LIMIT = 3 * 60000;
@@ -390,9 +415,10 @@ function answerNext() {
   // It runs in the background with nobody to ask: it may read the run and the plugin's rules (outside the project), and anything
   // else it would have to ask about is refused at once (dontAsk), with hooks off: a hook that waits for a phone approval
   // (remote-approve and the like) would hold the answer for hours.
-  const args = ['-p', '--output-format', 'stream-json', '--verbose', '--strict-mcp-config', '--no-session-persistence',
+  const args = ['-p', ...(claudeSession ? ['--resume', claudeSession.id, '--fork-session'] : []),
+    '--output-format', 'stream-json', '--verbose', '--strict-mcp-config', '--no-session-persistence',
     '--permission-mode', 'dontAsk', '--settings', JSON.stringify({ disableAllHooks: true }),
-    '--add-dir', runDir, path.join(__dirname, '..', '..'), '--tools', tools, '--allowedTools', tools];
+    '--add-dir', runDir, projectRoot, path.join(__dirname, '..', '..'), '--tools', tools, '--allowedTools', tools];
   let buf = '', err = '', text = '', result = null, done = false;
   const finish = (fallback) => {
     if (done) return;
@@ -409,7 +435,7 @@ function answerNext() {
   const lastErr = () => err.trim().split('\n').filter(Boolean).slice(-3).join(' ').slice(0, 400);
   let child;
   try {
-    child = spawn(autoClaude, args, { cwd: projectRoot, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(autoClaude) });
+    child = spawn(autoClaude, args, { cwd: claudeSession?.cwd || projectRoot, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(autoClaude) });
   } catch (e) {
     return finish(`⚠ Claude не запустился: ${e.message}`);
   }
@@ -441,22 +467,20 @@ function answerNext() {
   child.stdin.end(prompt);
   console.log(`bugless: asking claude: ${base}.json`);
 }
-// A question this server was answering when it stopped: ask again.
-if (autoClaude) for (const a of listAsks()) if (a.seen && !a.answer && a.progress) (fs.rmSync(path.join(asksDir, a.id + '.seen'), { force: true }), fs.rmSync(path.join(asksDir, a.id + '.progress.json'), { force: true }));
+// A question taken but never answered (this server stopped, or a session took it and went away): ask again.
+if (autoClaude) for (const a of listAsks()) if (a.seen && !a.answer) (fs.rmSync(path.join(asksDir, a.id + '.seen'), { force: true }), fs.rmSync(path.join(asksDir, a.id + '.progress.json'), { force: true }));
 if (autoClaude) setInterval(answerNext, 1500).unref();
 
 function standFiles(req, res, name) {
-  let info;
-  try {
-    info = JSON.parse(fs.readFileSync(path.join(standDir, 'stand.json'), 'utf8'));
-  } catch {
-    return send(res, 404, 'no stand bundle: run node stand.js pack <project root> first');
-  }
+  const b = bundleInfo();
+  if (!b) return send(res, 404, 'no stand bundle: run node stand.js pack <project root> first');
+  const info = b.info;
   if (name === 'take-stand.cmd' || name === 'take-stand.sh') {
+    if (!b.usable || (b.stale && !b.containers)) return send(res, 409, packJob.running ? 'Стенд сейчас собирается, скачайте файл через минуту.' : 'Стенд собран старой версией bugless: откройте «Стенд» и нажмите «Собрать заново».');
     const { windowsScript, unixScript } = require('./stand.js');
     const host = String(req.headers.host).toLowerCase();
     const base = `${share.isHttps(req) || shareState.routes.some((r) => r.page === host) ? 'https' : 'http'}://${req.headers.host}`;
-    const args = { base, token: token || '', name: info.name, url: info.url, containers: info.containers !== false, portable: info.platforms || (info.portable ? ['win-x64'] : []) };
+    const args = { base, token: token || '', name: info.name, url: info.url, containers: b.containers, portable: b.platforms };
     const body = name.endsWith('.cmd') ? windowsScript(args) : unixScript(args);
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
     return res.end(body);
@@ -477,7 +501,21 @@ function startPack() {
   child.on('error', (e) => add(e.message));
   child.on('close', (code) => Object.assign(packJob, { running: false, ok: code === 0 }));
 }
-const standState = () => ({ ready: fs.existsSync(path.join(standDir, 'stand.json')), config: fs.existsSync(path.join(projectRoot, '.bugless', 'stand', 'stand.json')), pack: packJob });
+// What the packed stand really holds: a take-stand file may only point at archives that are there. A bundle made by an older
+// bugless (portable.tar with install.cmd, no "platforms") is stale: take-stand would download a file that does not exist.
+function bundleInfo() {
+  let info;
+  try { info = JSON.parse(fs.readFileSync(path.join(standDir, 'stand.json'), 'utf8')); } catch { return null; }
+  const has = (f) => fs.existsSync(path.join(standDir, f));
+  const platforms = (info.platforms || []).filter((p) => has(`portable-${p}.tar`));
+  const containers = info.containers !== false && has('files.tar') && has('images.tar');
+  return { info, platforms, containers, usable: containers || platforms.length > 0, stale: !!info.portable && !platforms.length };
+}
+const standConfig = () => fs.existsSync(path.join(projectRoot, '.bugless', 'stand', 'stand.json'));
+const standState = () => {
+  const b = bundleInfo();
+  return { ready: !!b && b.usable && !b.stale, stale: !!b && (b.stale || !b.usable), config: standConfig(), pack: packJob };
+};
 
 function send(res, code, body = '', type = 'text/plain; charset=utf-8') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
@@ -557,7 +595,7 @@ async function handle(req, res) {
   if (req.method === 'GET') {
     if (p === '/') return serveFile(res, path.join(__dirname, 'page.html'), { page: true });
     if (p === '/run') {
-      const info = { name: runName, shared, guest, stand: fs.existsSync(path.join(standDir, 'stand.json')) };
+      const info = { name: runName, shared, guest, stand: standState().ready };
       if (!guest) info.me = ownerName; // the owner's default name for the others: their account name
       try { if (info.stand) info.standMade = JSON.parse(fs.readFileSync(path.join(standDir, 'stand.json'), 'utf8')).made; } catch {}
       if (guest && appTarget) info.app = { from: new URL(appTarget).origin, to: appLinkFor(req), token };
@@ -792,6 +830,7 @@ server.once('listening', () => {
   const url = `http://127.0.0.1:${port}/`;
   console.log('bugless: ' + url);
   if (shareArgs.length || readShareFile().permanent) startSharing();
+  if (standConfig() && standState().stale) (console.log("bugless: the stand was packed by an older bugless: packing it again"), startPack());
   if (!noOpen) openBrowser(url);
 });
 
