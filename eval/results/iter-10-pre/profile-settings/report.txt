@@ -1,0 +1,15 @@
+bugless: ok, 4 scenarios, 24 steps
+Templates: form.md, upload.md, navigation.md. Prepared: in files/, avatar-blue.png, photo-exactly-2mb.jpg (2 097 152 bytes), photo-2mb-plus-1-byte.png (2 097 153 bytes) and script.svg; the test strings are in prepared. User timur@example.com / timur-pass is in its seeded state: no photo, empty bio. Sign-in checked from localhost:4107 and 127.0.0.1:4107 with Origin, and the upload limits checked in headless Chrome. Data then reset with node seed.js.
+Restore: run `node seed.js` in the project (name, bio and photo). Cleanup: uploaded photos uploads/u1-*.png and uploads/u1-*.jpg.
+Likely bugs:
+- After saving, the name in the header does not change until the page is reloaded. The submit handler never updates `nav .me` (static/profile.js:32-36), but the task says it should show at once → s3-4.
+Not handled in code:
+- No try/catch around fetch and res.json() when saving, uploading or deleting (static/profile.js:25-26, 44-45, 52-53). On a network error, 500 or 401 (sessions are held in memory) no message appears, and «Сохранить» can stay inactive.
+- The server's bio error `Не длиннее 160 символов` (server.js:41) has nowhere to show: the form has no `.error[data-for="bio"]` (server.js:29). The UI cannot reach it because of maxlength.
+- The photo is checked only by the browser's Content-Type, not by its content (server.js:47-49). A text file renamed to .png is accepted.
+- Old photo files are never deleted when a photo is replaced or removed (server.js:52-53, 62).
+Not settled:
+- Initials stay old after the name is saved and only change after a reload (static/profile.js:32-36) → s3-5 checks them after the reload.
+- Name length is counted in UTF-16 units, so an emoji counts as 2 (server.js:40). Initials of a word that starts with an emoji break into half a character (server.js:9).
+- The task does not say whether spaces inside the name should be collapsed; the code keeps them (server.js:38).
+- No styles for a narrow screen and no flex-wrap in nav (static/style.css:2), so a long name in the header at 360 px is unsettled. No step for it.

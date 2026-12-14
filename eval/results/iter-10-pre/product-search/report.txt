@@ -1,0 +1,16 @@
+bugless: ok, 3 scenarios, 24 steps
+Templates: search.md, loading.md. Prepared: nothing created. The stand at http://localhost:4104/products answers, and its fixed 8-product catalog in catalog.js covers every step. No sign-in is needed, so there was no login to check. Inventory: inventory.md in the run folder.
+Restore and cleanup: nothing.
+Likely bugs: none found. The code matches the intent: search runs on its own, filters are kept in the address, and matches are highlighted.
+Not handled in code:
+- A failed request has no try/catch and no res.ok check (static/search.js:35-36). With the server down the old list stays and an uncaught error goes to the console. No step.
+- There is no loading indicator and nothing guards against responses arriving out of order (static/search.js:35). A slow earlier response can overwrite a newer one. No step.
+- The search field has no maxlength. static/style.css has no overflow-wrap, no .filters rule and no media query, so a long query and a 360 px screen are not settled by the CSS. No step.
+Not settled:
+- е and ё are not treated as equal: "елочная" finds nothing (search.js:5-8). s2-6 checks what the code does.
+- Only the first match in a name is highlighted (static/search.js:19).
+- A 1-character query is still written to the address and shows «Сбросить», but filters nothing (s2-3).
+- An unknown cat in a link leaves the category list blank (browser behaviour) and the page drops it from the address (s3-4).
+- The text `Ничего не найдено` (no query) cannot be reached with the current catalog: every category has an in-stock item.
+- Enter in the search field does nothing (there is no form).
+- Back leaves the catalog rather than going back through earlier filters, because the page uses replaceState (s1-9).

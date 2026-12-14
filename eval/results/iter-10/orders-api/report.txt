@@ -1,0 +1,14 @@
+bugless: ok, 5 scenarios, 20 steps
+Шаблоны: api.md, payment.md, permissions.md. Prepared: стенд http://localhost:4105, токены test-token-shop1 / test-token-shop2 проверены (оба принимаются), данные сброшены `node seed.js` (каталог из 3 товаров, заказов нет); все 20 запросов прогнаны заранее, ответы совпали с expect (кроме s2-9), после прогона данные снова сброшены.
+Restore: nothing. Cleanup: заказы 1–3, созданные шагами, убираются `node seed.js`.
+Likely bugs:
+- orders.js:8 — позиция `null` в items (`{"items":[null]}`) падает на `it.sku` (TypeError), ответ `500 Internal error` вместо ошибки проверки → s2-9.
+Not handled in code:
+- 401 у GET /api/orders/:id (server.js:28) — шага нет из-за лимита 20; та же tokenUser, что в s2-1 и s4-4.
+- Тело > 5 МБ → 413 `too_large` (lib/app.js, общий код) — шага нет.
+- Несуществующий id в GET /api/orders/:id — тот же return 404 `not_found`, что для чужого заказа (server.js:31); отдельного шага нет из-за лимита 20, чужой заказ проверяет s5-1.
+Not settled:
+- Тот же Idempotency-Key с другим телом возвращает старый заказ без сравнения тела (server.js:15-17); s1-2 проверяет только точный повтор.
+- Ошибка неизвестного/отсутствующего sku — 404, а не 422; у позиции без sku тело `{"error":"unknown_sku"}` без поля sku (orders.js:9, server.js:20). sku сравнивается с учётом регистра (s2-5).
+- id разбирается через Number(): `/api/orders/1.0` и `/api/orders/01` открывают заказ 1 (server.js:29, 38).
+- Пустой Idempotency-Key считается отсутствием ключа (server.js:15); ids в шагах (1, 2, 3) верны, если шаги идут по порядку на чистых данных.

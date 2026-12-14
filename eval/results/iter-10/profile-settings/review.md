@@ -1,0 +1,80 @@
+# Review: questions a complete check must answer
+
+## Questions (intent + code) → step
+- /profile without sign-in redirects to /login (server.js:19) → s1-1
+- PUT /api/profile without session → 401 `{"error":"unauthorized"}` (server.js:35), unreachable from the page → missing → added s1-4 (request)
+- Menu item `Профиль` leads to the page (server.js:6) → s1-2
+- Seeded state: initials `ТА` (intent example, plain state), no «Удалить фото» (server.js:9,20,24) → s1-2
+- Form initial: name `Тимур Алиев`, counter `160`, «Сохранить» disabled (server.js:27-30, profile.js:11-17) → s1-3
+- Photo PNG saved at once, no «Сохранить», delete button appears (profile.js:47-48) → s2-1
+- Photo kept after reload (server.js:53,20) → s2-2
+- 2 MB + 1 byte refused `Файл больше 2 МБ`, old photo stays (server.js:50) → s2-3
+- Exactly 2 MB JPEG accepted; error cleared on next choice (server.js:50, profile.js:40) → s2-4
+- Other type refused `Только PNG или JPEG` (server.js:49) → s2-5
+- Delete photo → initials `ТА`, button hidden, no confirmation (profile.js:51-58, server.js:62-63) → s2-6
+- Delete read back after reload → s3-5 (initials `ИП` instead of photo after reload; old s2-7 dropped as duplicate)
+- Counter live update and dirty state back to inactive after reverting to original (profile.js:11-14) → s3-2 (counter live also s3-9)
+- Save: trimmed name in field, `Профиль сохранён`, «Сохранить» inactive (profile.js:32-35, server.js:38) → s3-3
+- Header shows new name at once (intent; code does not) → s3-4, Likely bug
+- `Профиль сохранён` disappears after 3 s (profile.js:36) → s3-4
+- Name/bio read back after reload; initials of two lowercase words `ИП` (server.js:9) → s3-5
+- Name min boundary: 1 char after trim refused (server.js:40) → s3-6
+- Name min boundary: exactly 2 chars after trim accepted → missing → added s3-13
+- Name max boundary: 31 refused → s3-7; exactly 30 accepted → s3-8
+- Error cleared on next submit (profile.js:23) → s3-8 (also s3-13)
+- Double click: one request, button disabled during request (profile.js:24) → s3-8 (merged from s3-10)
+- Bio maxlength 160 in browser, counter `0` (server.js:29) → s3-9
+- Bio exactly 160 saved and read back (server.js:41) → s3-11
+- Bio 161 via API → 422 `{"errors":{"bio":"Не длиннее 160 символов"}}`, page cannot reach it → missing → added s4-3 (console fetch)
+- Escaping in name field, bio, header, home h1 (esc) → s3-12, s3-14, s4-2
+- Initials take only first two words of a 3-word name (`slice(0, 2)`, server.js:9) → s3-14 (`<S`)
+- beforeunload with unsaved change, cancel keeps draft (profile.js:19) → s4-1
+- No prompt after save → s4-2
+
+## Claims checked against code (file:line)
+- s1-1: server.js:19 302 → lib/app.js:71 login page (`Вход`, Email, Пароль)
+- s1-4: server.js:35 → 401 `{"error":"unauthorized"}` (checked with node fetch, no cookie)
+- s1-2: lib/app.js:73 redirect to `/`; menu server.js:6; initials server.js:9 → `ТА`; hidden server.js:24
+- s1-3: server.js:27; profile.js:13 `160 - 0`; profile.js:14 disabled
+- s2-1..s2-6: profile.js:39-58, server.js:44-64; file sizes 3412, 2097153, 2097152 bytes; 413 answer confirmed with node fetch
+- s3-2: profile.js:11-14 (bio back to '' = initial)
+- s3-3: server.js:38 trim, profile.js:32-35
+- s3-4: header `.me` lib/app.js:23 rendered once on server; profile.js never updates it → bug; timeout profile.js:36
+- s3-5: `Люблю горы и чай` = 16 chars → 144; initials('иван петров') = `ИП`
+- s3-6: ' Я ' → 'Я' length 1 → 422 server.js:40; profile.js:27-30 keeps input, update() → enabled
+- s3-13: ' Ян ' → 'Ян' length 2 → 200, field set to `Ян` profile.js:32
+- s3-7: 31 chars (node) → 422
+- s3-8: 30 chars (node) → 200; profile.js:23 clears error; profile.js:24 disable prevents second submit
+- s3-9: 172-char text, first 160 end with `!КОНЕЦ` (node)
+- s3-11: 160 accepted server.js:41 (`> 160`)
+- s3-12: name 28 chars; bio 36 chars → 124
+- s3-14: initials('<img src=x onerror=alert(1)>') = `<S` (node)
+- s4-1: profile.js:19; s4-2: server.js:14 `Здравствуйте, ` + esc(name)
+- s4-3: server.js:39-41, name valid first, then bio > 160 → 422
+
+## Things per expect (after fixes)
+- s1-1: login page; address → 2
+- s1-4: status 401; body → 2
+- s1-2: page; initials; no button → 3
+- s1-3: name; counter; button → 3
+- s2-1: picture; button → 2 (no Save pressed is part of do)
+- s2-2: picture; button → 2
+- s2-3: error; blue stays → 2
+- s2-4: error gone; green → 2
+- s2-5: error; no alert; green stays → 3
+- s2-6: no confirm; initials; button hidden → 3
+- s3-2: counter; button → 2
+- s3-3: message; field; button → 3
+- s3-4: header; message gone → 2
+- s3-5: list of fields; initials; header → 3
+- s3-6: error; field kept; button active → 3
+- s3-13: message; field `Ян`; error gone → 3
+- s3-7: error; field kept → 2
+- s3-8: one request; error gone; message → 3
+- s3-9: text end; counter → 2
+- s3-11: list of fields; header → 2
+- s3-12: no alert; list of form fields → 2
+- s3-14: header; initials → 2
+- s4-1: dialog; still profile; draft kept → 3
+- s4-2: no dialog; home heading → 2
+- s4-3: status+body line → 1

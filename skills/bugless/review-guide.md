@@ -28,6 +28,7 @@ Write a list for yourself of what a complete check of this change must show. Eac
   - Each percentage, division or rounding (`Math.floor`, `round`, `toFixed`): an input where the exact result has a fraction, so rounding down, up or to nearest give different numbers. A total where 10% is a whole number passes whatever the rounding.
   - Each form that is sent or saved: what happens to the form afterwards (fields cleared or kept, counter back to zero, the «Сохранить»/«Отправить» button inactive again, focus), as the code sets it. Put it in a step of its own if the step that sends is full.
   - Each example the intent gives (a name, initials, a period, a total): a step that reaches it from the prepared data, in the plain state the intent describes. An action tested only after other changes (a photo removed after a rename) expects a different value, and the intent's example stays unchecked.
+  - Each import, upload or file read (CSV, BOM, encoding): the imported content itself read back where it is shown (a name with Cyrillic letters exactly as in the file), not only the count `Импортировано: N`. A count passes even when every name is garbled.
   - Each cancel (Esc, «Отмена», closing a dialog): done after a real change, with the old value expected back. A cancel tried on unchanged text passes whether it works or not.
 
 Write this list as `<run folder>/review.md`, one question per line. Leave the answers empty for now.
@@ -67,6 +68,7 @@ Four or more: split the step into two (the second one often is "reload the page"
 ## 6. Fix `steps.json`
 
 - Add a step, or extend a neighbouring step's `do` and `expect`, for every `missing` question. Fix every wrong claim. Split every overloaded step.
+- After you make a step expect the intent where the code differs (a likely bug), re-read every later step that uses the same record. A later step must not rely on the code's behaviour you just called a bug (deleting a row that step expects to be hidden); move the dependent step to work with the expected state, or have it say what the person sees today and why.
 - Do not merge two steps when the merge changes the state another claim depends on (a rename before a removal changes the initials the removal shows). Merge only steps whose expects stay true as written.
 - Keep the step limit of the mode. Over it, merge steps on the same page or drop a step whose every claim another step also shows; never drop an answer to a question of section 2 without a line in the report.
 - Keep the other helper's ids where the step stays; new steps get the next free id in their scenario. Keep `prepared`, `restore` and `cleanup` true: a step you add that needs new data needs it prepared (by the project's own means, as `steps-guide.md` says) and listed.

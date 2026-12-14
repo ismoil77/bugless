@@ -1,0 +1,17 @@
+bugless: ok, 4 scenarios, 25 steps
+Templates: form.md, list.md, permissions.md, dates.md. Prepared: demo data, plus Анна's comment `Чай лучше пить без сахара` 13 min into its 15-min edit window (written by `prepare.js` in the run folder; its window closes at 07:55 UTC on 2026-12-14). If the check starts later than that, run `node prepare.js` there again right before s1-1. Also prepared: `files/long-510.txt`, Борис's API session (cookie in the s4 requests; it is lost if the server restarts). All three logins work from http://localhost:4111.
+Restore: nothing. Cleanup: comments added during the check and the prepared one (`node seed.js` resets).
+Likely bugs:
+- Line breaks are stored, but they are not shown: `.text` is a `<p>` filled via textContent (static/comments.js:20), and static/style.css has no `white-space: pre-wrap`, so the two lines merge into one. Seen in s2-9 and s2-14.
+- (review) Confirmed: s2-9 and s2-14 expect two lines as the intent says; also visible in s3-1.
+Not handled in code:
+- (review) The editor textarea has maxLength 500 but no counter; 422 too_long on PUT has no step (static/comments.js:39, server.js:60).
+- No `catch` on any fetch (static/comments.js:47, :57, :74). If the network drops, "Отправить" stays inactive and no message appears. The toasts `Не удалось сохранить` and `Не удалось отправить` have no step: they need a failing server or a lost session.
+- No `overflow-wrap` for long words without spaces (static/style.css), and no media query for narrow screens.
+- POST /api/articles/:id/comments does not check that the article exists (server.js:49). API branches with no step: 401 and 404 on PUT and DELETE, 422 too_long on PUT.
+Not settled:
+- After sign-in the app goes to `/`, not back to the article (lib/app.js:74). See s2-1.
+- The edit window is checked only when the page loads; there is no timer. An open page keeps the "Изменить" button until the save is refused (s2-4).
+- The edit window counts from creation, so an edit does not extend it.
+- The editor has no "Отмена" button.
+- The server trims spaces at the edges, but the trimming cannot be seen on the page. The counter counts the text before trimming.

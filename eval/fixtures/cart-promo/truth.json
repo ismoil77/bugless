@@ -22,7 +22,7 @@
     },
     {
       "id": "promo-percent",
-      "check": "`SALE10`: message `Промокод применён`, a `Скидка (SALE10)` row with 10% of `Товары` rounded down (e.g. with a Ложка 7 990 сум the discount has no fraction), total recalculated."
+      "check": "`SALE10`: message `Промокод применён`, a `Скидка (SALE10)` row with 10% of `Товары`, total recalculated. Every catalog price is a multiple of 10, so 10% is always whole and the rounding (`Math.floor`) cannot show: do not require a fractional case."
     },
     {
       "id": "promo-case",

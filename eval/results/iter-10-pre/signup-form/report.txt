@@ -1,0 +1,13 @@
+bugless: ok, 6 scenarios, 22 steps
+Шаблоны: form.md, auth.md, api.md. Подготовлено: ничего не создавал — стенд http://localhost:4101 отвечает, вход anna@example.com / anna-pass-1 проверен (POST /login с Origin → 302); адреса ivan.petrov@, olga@, petr@, long.name@, maria.api@example.com свободны.
+restore: ничего. cleanup: все аккаунты, созданные при проверке, убираются `node seed.js` в /home/user/eval-work/signup-form.
+Likely bugs:
+- server.js:37 — повтор email сравнивается с учётом регистра (`u.email === body.email`), email не приводится к нижнему регистру и при сохранении (server.js:38): `Anna@Example.com` регистрируется вторым аккаунтом вместо 409 → s3-2.
+Not handled in code:
+- signup.js:11-13 — нет проверки типов: пароль-число (`12345678901`) через API проходит, а войти таким паролем через форму нельзя; нет предела длины email и пароля.
+- server.js:38 — пароль хранится открытым текстом в data.json.
+- static/signup.js:21,29 — ответ не в JSON (500 `Internal error`) показывается как «Нет связи с сервером».
+- static/style.css — нет media query и overflow-wrap: узкий экран 360 px и длинное имя без пробелов не проверялись.
+Not settled:
+- Длина имени в UTF-16: один эмодзи `😀` считается 2 символами и проходит как имя (s2-5). Вход (lib/app.js:70) тоже сравнивает email с учётом регистра.
+- /welcome открывается кому угодно с любым name, без name показывает `Добро пожаловать, !` (server.js:47); /signup для вошедшего показывает форму без меню. Сервер не обрезает пробелы в email (в форме их убирает сам браузер для type=email).

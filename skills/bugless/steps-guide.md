@@ -92,6 +92,7 @@ Rules for steps:
 - A step that tests robustness (double click, Enter instead of the button, Back) says exactly what the person sees: the button's state and text while busy (from the code), how many records appear, where the page ends up.
 - A cancel (Esc, «Отмена»): after a real change, expecting the old value back; a cancel on unchanged text passes even when it is broken. In general, a step must fail if its branch were broken (the filter ignored, the limit off by one): if it would still pass, change the input.
 - A percentage or rounding: at least one input where the exact result has a fraction, so the rounding the code uses shows in the number.
+- After an import or upload: the imported content read back where it is shown (a Cyrillic name exactly as in the file), not only the count.
 - After a form is sent or saved: what the code does to it (fields cleared or kept, counter reset, the «Сохранить» button inactive again).
 - Each example the intent gives (a name, initials, a total) is reached from the prepared data in the plain state the intent describes, not only after other changes that alter the value.
 - A list or table the feature shows: say which columns it has (name, email, role) and what its rows hold (each user with the email and role shown) in the step that first shows it to each role that sees it; headers alone are not enough. A text that changes with the role (`Ваша роль: Администратор` / `Зритель`): one `expect` per role the code tells apart.
