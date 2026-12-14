@@ -128,17 +128,21 @@ function send(res, code, body = '', type = 'text/plain; charset=utf-8') {
   res.end(body);
 }
 
-// The page itself gets a CSP; uploaded or prepared files are never rendered as a page on this origin.
+// The page's own policy: it loads nothing from other origins.
 const PAGE_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-const INLINE = /^(image\/(png|jpeg|gif|webp|avif)|video\/|application\/json)/;
+// Types the page shows as thumbnails; any other attached or prepared file is sent as a download.
+const INLINE = /^(image\/(png|jpeg|gif|webp)|video\/)/;
 function serveFile(res, file, { page = false, userFile = false } = {}) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found');
     const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
     const headers = { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     if (page) headers['Content-Security-Policy'] = PAGE_CSP;
-    if (userFile && !INLINE.test(type)) headers['Content-Disposition'] = 'attachment';
-    if (userFile) headers['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox";
+    if (userFile) {
+      // An uploaded .html must never run on this origin: it could call the API and rewrite the run's results.
+      headers['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; media-src 'self'; sandbox";
+      if (!INLINE.test(type)) headers['Content-Disposition'] = 'attachment';
+    }
     res.writeHead(200, headers);
     pipeline(fs.createReadStream(file), res).catch(() => res.destroy()); // an unreadable file must not take the server down
   });
@@ -146,7 +150,8 @@ function serveFile(res, file, { page = false, userFile = false } = {}) {
 
 // Attachments removed on the page keep their files until the end; then media/ keeps only what the results point to.
 function dropRemovedMedia(data) {
-  const kept = new Set(Object.values(data.steps || {}).flatMap((s) => (Array.isArray(s?.media) ? s.media : [])));
+  const lists = [data.noteMedia, ...Object.values(data.steps || {}).map((s) => s?.media)];
+  const kept = new Set(lists.flatMap((m) => (Array.isArray(m) ? m : [])));
   const dir = path.join(runDir, 'media');
   try {
     for (const name of fs.readdirSync(dir)) if (!kept.has('media/' + name)) fs.rmSync(path.join(dir, name), { force: true });
@@ -351,9 +356,12 @@ const server = http.createServer((req, res) =>
   }),
 );
 
-// One 'listening' handler for all attempts: a retry must not print (and open) every port it tried.
+// One 'listening' handler for all attempts: a callback per attempt would print (and open) every port tried.
 server.once('listening', () => {
   port = server.address().port;
+  // From here on an error is not about the port: say what it is instead of "cannot listen".
+  server.removeAllListeners('error');
+  server.on('error', (e) => fail('server error: ' + e.message));
   const url = `http://127.0.0.1:${port}/`;
   console.log('bugless: ' + url);
   if (!noOpen) openBrowser(url);
@@ -362,10 +370,12 @@ server.once('listening', () => {
 function listen(p, triesLeft) {
   server.removeAllListeners('error');
   server.once('error', (e) => {
-    if (e.code === 'EADDRINUSE' && triesLeft > 1) return listen(p + 1, triesLeft - 1);
-    fail('cannot listen: ' + e.message);
+    if (e.code !== 'EADDRINUSE') fail('cannot listen: ' + e.message);
+    if (triesLeft > 1) return listen(p + 1, triesLeft - 1);
+    fail(`ports ${p - TRIES + 1}-${p} are all taken: stop old bugless servers or whatever holds them`);
   });
   server.listen(p, '127.0.0.1');
 }
 
-listen(preferredPort(runName), 20);
+const TRIES = 20;
+listen(preferredPort(runName), TRIES);

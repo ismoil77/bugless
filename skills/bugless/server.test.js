@@ -112,6 +112,28 @@ test('uploads media streamed', async (t) => {
   assert.ok(back.equals(buf));
 });
 
+test('finish keeps only the media the results point to', async () => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  for (const n of ['s1-1-kept.png', 's1-1-removed.png', 'note-kept.png', 'note-removed.png']) assert.equal((await put(s, 'media/' + n, 'png')).status, 204);
+  const results = { finished: true, noteMedia: ['media/note-kept.png'], steps: { 's1-1': { status: 'fail', media: ['media/s1-1-kept.png'] } } };
+  assert.equal((await put(s, 'results.json', JSON.stringify(results))).status, 204);
+  assert.equal(await exitedWithin(s), 0);
+  assert.deepEqual(fs.readdirSync(path.join(dir, 'media')).sort(), ['note-kept.png', 's1-1-kept.png']);
+});
+
+test('the server deletes nothing on request', async (t) => {
+  const dir = makeRun();
+  const s = await startServer(dir);
+  t.after(() => s.child.kill());
+  assert.equal((await put(s, 'media/s1-1-1.png', 'png')).status, 204);
+  for (const p of ['media/s1-1-1.png', 'steps.json', 'results.json']) {
+    const r = await fetch(s.url + p, { method: 'DELETE', headers: { Origin: s.origin, 'X-Bugless-Run': RUN } });
+    assert.equal(r.status, 404, p);
+  }
+  assert.equal(fs.existsSync(path.join(dir, 'media', 's1-1-1.png')), true);
+});
+
 test('blocks traversal', async (t) => {
   const s = await startServer(makeRun());
   t.after(() => s.child.kill());
@@ -214,9 +236,15 @@ test('serves prepared files from files/', async (t) => {
   fs.writeFileSync(path.join(dir, 'files', 'bad-rows.xlsx'), 'xlsx-bytes');
   const s = await startServer(dir);
   t.after(() => s.child.kill());
+  fs.writeFileSync(path.join(dir, 'files', 'old.png'), 'png'); // a recheck shows last time's screenshots from files/
   const r = await fetch(s.url + 'files/bad-rows.xlsx');
   assert.equal(r.status, 200);
   assert.equal(await r.text(), 'xlsx-bytes');
+  assert.equal(r.headers.get('content-disposition'), 'attachment');
+  assert.match(r.headers.get('content-security-policy'), /sandbox/);
+  const old = await fetch(s.url + 'files/old.png');
+  assert.equal(old.status, 200);
+  assert.equal(old.headers.get('content-disposition'), null);
   for (const p of ['files/..%2Fsteps.json', 'files/%2e%2e%2fsteps.json', 'files/.env', 'files/a%2Fb']) {
     assert.equal((await fetch(s.url + p)).status, 400, p);
   }
@@ -373,18 +401,24 @@ test('prints only the port it got when the preferred one is taken', async (t) =>
   t.after(() => second.child.kill());
   await new Promise((r) => setTimeout(r, 300));
   const urls = second.output().match(/bugless: http:\/\/127\.0\.0\.1:\d+\//g);
-  assert.equal(urls.length, 1, second.output());
   assert.notEqual(second.url, first.url);
+  assert.equal(urls.length, 1, second.output());
+  assert.equal((await fetch(second.url + 'run')).status, 200, 'the printed port must be the one the server answers on');
 });
 
-test('uploaded html is served as a download, the page has a CSP', async (t) => {
-  const dir = makeRun();
-  const s = await startServer(dir);
+test('attachments: screenshots and videos show inline, anything else downloads, none runs as a page', async (t) => {
+  const s = await startServer(makeRun());
   t.after(() => s.child.kill());
-  assert.equal((await put(s, 'media/x.html', '<script>alert(1)</script>')).status, 204);
-  const r = await fetch(s.url + 'media/x.html');
-  assert.equal(r.headers.get('content-disposition'), 'attachment');
-  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+  const cases = [['x.png', 'image/png', null], ['x.webm', 'video/webm', null], ['x.html', 'text/html; charset=utf-8', 'attachment'], ['x.svg', 'application/octet-stream', 'attachment']];
+  for (const [name, type, disposition] of cases) {
+    assert.equal((await put(s, 'media/' + name, '<script>alert(1)</script>')).status, 204);
+    const r = await fetch(s.url + 'media/' + name);
+    assert.equal(r.status, 200, name);
+    assert.equal(r.headers.get('content-type'), type, name);
+    assert.equal(r.headers.get('content-disposition'), disposition, name);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff', name);
+    assert.match(r.headers.get('content-security-policy'), /sandbox/, name);
+  }
   assert.match((await fetch(s.url)).headers.get('content-security-policy'), /frame-ancestors 'none'/);
 });
 
