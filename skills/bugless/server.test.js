@@ -287,6 +287,37 @@ test('--check validates steps.json and exits without serving or writing', async 
   await rejected(run(makeRun({ scenarios: [] }), '--check'), 'no scenarios');
 });
 
+test('--check warns about an expect with too many things to look at', async () => {
+  const step = (id, expect) => ({ id, do: 'Нажмите «Войти»', expect });
+  const steps = { title: 'T', scenarios: [{ id: 's1', title: 'A', steps: [
+    step('s1-1', '15 строк, в каждой флажок, название и кнопка `Удалить`, сверху `Задача 31`; кнопка `←` недоступна'),
+    step('s1-2', 'Открылся `/tasks` (стр. 1, адрес `/tasks`); в заголовке `Всего: 32`; поле пустое'),
+    step('s1-3', 'Роли в таблице:\n- `Азиз` — `Администратор`, список серый\n- `Ева` — `Редактор`\nЧерез 0,3 с список готов'),
+  ] }] };
+  const r = run(makeRun(steps), '--check');
+  assert.equal(await exitedWithin(r), 0, r.output());
+  assert.match(r.output(), /warning: step s1-1: expect looks like \d+ things/);
+  assert.doesNotMatch(r.output(), /step s1-2:/);
+  assert.doesNotMatch(r.output(), /step s1-3:/);
+});
+
+test('--check warns about a text from inventory.md that no step mentions', async () => {
+  const steps = { title: 'T', scenarios: [{ id: 's1', title: 'A', steps: [
+    { id: 's1-1', do: 'Выберите `Ноутбуки`', expect: '`Найдено: 3`' },
+  ] }] };
+  const dir = makeRun(steps);
+  fs.writeFileSync(path.join(dir, 'inventory.md'), [
+    '- Категории `Ноутбуки`, `Мониторы` → s1-1',
+    '- Счётчик `Найдено: N` (search.js:12) → s1-1',
+    '- Нет обработки ошибок `fetch(url)` → report: Not handled',
+    '- Подсветка через `mark.hit` и `Math.floor` → s1-1',
+  ].join('\n'));
+  const r = run(dir, '--check');
+  assert.equal(await exitedWithin(r), 0, r.output());
+  assert.match(r.output(), /inventory\.md quotes `Мониторы`/);
+  assert.doesNotMatch(r.output(), /`Ноутбуки`|Найдено|fetch|mark\.hit|Math\.floor/);
+});
+
 test('the shipped fixture passes --check', async () => {
   const r = run(path.join(__dirname, '..', '..', 'examples', 'email-sign-in'), '--check');
   assert.equal(await exitedWithin(r), 0, r.output());

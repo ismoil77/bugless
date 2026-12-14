@@ -1,0 +1,15 @@
+bugless: ok, 6 scenarios, 24 steps
+Templates: permissions.md, api.md, navigation.md, list.md.
+Prepared: 5th user `xss@example.com` (name `Тест <img src=x onerror=alert(1)>`, viewer) added to data.json; all 4 seed logins checked via POST /login with Origin http://localhost:4106 (302 → /); API steps carry live session cookies for Виктор/Ева/Азиз (valid until the app restarts; if it restarts, re-login and update `Cookie` in s6-*); inventory in inventory.md.
+Restore: `node seed.js` in the project (resets roles changed in s4/s6). Cleanup: user xss@example.com (id 5), removed by the same `node seed.js`.
+Likely bugs:
+- PUT /api/users/:id/role has no admin check, only "signed in" (server.js:29-43): a viewer or editor can change any role, incl. demoting the admin (confirmed by curl: editor set admin to viewer → 200). Steps s6-7, s6-8, read-back s6-9. Reviewer confirmed in code: the handler checks only currentUser (server.js:30-31), then role (33) and self (34); no `u.role === 'admin'` check anywhere in it.
+Not handled in code:
+- No catch around fetch (static/users.js:13): on network failure the select stays disabled and no toast appears.
+- No overflow-wrap / media query for the table (static/style.css): long names and 360 px width unsettled.
+- Select is disabled during the request (users.js:12-14), but locally the request is instant, so no step.
+Not settled:
+- The intent says only the admin may change roles via the API but names no refusal status (401/403) and no error body; s6-7 and s6-8 expect a non-200 refusal without a code (reviewer: the earlier draft invented 403).
+- After sign-in the user always lands on `/`, not back on /admin/users (lib/app.js:68, homePath unset) — s1-1.
+- No "last admin" protection beyond the self-check: an admin can demote other admins; with the API bug anyone can.
+- Invalid role is checked before self (server.js:33-34): own id + bad role gives bad_role, not cannot_change_self.

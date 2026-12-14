@@ -109,6 +109,43 @@ if (process.argv.includes('--check')) {
   const count = steps.scenarios.reduce((n, sc) => n + sc.steps.length, 0);
   console.log(`bugless: ok, ${steps.scenarios.length} scenarios, ${count} steps`);
   if (count > 25) console.log(`bugless: warning: ${count} steps; a person tires after about 25, so merge or cut the least useful`);
+  // A rough count of the things an expect asks the person to look at: clauses split by `;`, sentence ends and commas,
+  // ignoring text in backticks, quotes and brackets and commas inside numbers. A `- ` list counts as one thing,
+  // together with the line ending in `:` that introduces it. Five or more almost always means more than three.
+  const things = (text) => {
+    let n = 0; let list = false; let intro = false;
+    for (const line of String(text).split('\n')) {
+      if (/^\s*- /.test(line)) { if (!list && !intro) n++; list = true; intro = false; continue; }
+      list = false;
+      const bare = line.replace(/`[^`]*`/g, 'X').replace(/«[^»]*»/g, 'X').replace(/\([^)]*\)/g, '').replace(/(\d),(\d)/g, '$1$2');
+      n += bare.split(/;|[.!?](?=\s)|,/).filter((p) => p.trim()).length;
+      intro = /:\s*$/.test(line);
+    }
+    return n;
+  };
+  for (const sc of steps.scenarios) for (const st of sc.steps) {
+    const n = things(st.expect);
+    if (n >= 5) console.log(`bugless: warning: step ${st.id}: expect looks like ${n} things to check; keep at most three (split the step or drop the least useful)`);
+  }
+  // inventory.md lines that point to steps: a quoted page text that no step mentions was most likely dropped.
+  // Placeholders (N, M, X, …, ДД.ММ) and code (brackets, operators, file names) are skipped.
+  const inventory = path.join(runDir, 'inventory.md');
+  if (fs.existsSync(inventory)) {
+    const all = JSON.stringify(steps.scenarios);
+    const code = /[(){}[\]=<>$|\\]|\.(js|ts|css|html|json)\b|:\d|^[.#]|^\/|^[a-z]+[A-Z_]|^[a-z_]+$|^\w+(\.\w+)+$|^[a-z-]+: |\s[.#]\w/;
+    const placeholder = /(^|[^\p{L}])(N|M|X|K|ДД|ММ|ГГГГ|ЧЧ|HH|MM|YYYY|DD)([^\p{L}]|$)|…|\.\.\./u;
+    const seen = new Set();
+    for (const line of fs.readFileSync(inventory, 'utf8').split('\n')) {
+      const arrow = line.indexOf('→');
+      if (arrow < 0 || !/\bs\d+-\d+/.test(line.slice(arrow))) continue;
+      for (const m of line.slice(0, arrow).matchAll(/`([^`]+)`/g)) {
+        const text = m[1].trim();
+        if (!/\p{L}{2}/u.test(text) || code.test(text) || placeholder.test(text) || seen.has(text)) continue;
+        seen.add(text);
+        if (!all.includes(JSON.stringify(text).slice(1, -1))) console.log(`bugless: warning: inventory.md quotes \`${text}\` and points to a step, but no step mentions it; add it to that step or point the line to the report`);
+      }
+    }
+  }
   process.exit(0);
 }
 

@@ -1,0 +1,12 @@
+bugless: ok, 4 scenarios, 22 steps
+Templates: permissions.md, api.md, list.md.
+Prepared: added viewer user `Стажёр <img src=x onerror=alert(1)>` (intern@example.com, id 5) to data.json; API sessions (cookie sid) for viewer, editor and admin are in the request steps and stay valid until the server restarts; all 4 demo logins checked via POST /login with Origin http://localhost:4106 (302 → /).
+Restore: `node seed.js` in /home/user/eval-work/roles-admin (Ева and Дильноза's roles, plus anything the steps change). Cleanup: user intern@example.com (seed.js removes it too).
+Likely bugs:
+- PUT /api/users/:id/role never checks that the caller is an admin (server.js:27-32). Any signed-in editor or viewer can change anyone's role. I confirmed it: as the editor, PUT /api/users/3/role {"role":"viewer"} returned 200. Shown by s1-4 and s2-3, read back in s3-3.
+- `ROLES[role]` also accepts keys inherited from Object.prototype (`toString`, `constructor`) (server.js:31). The garbage role gets saved: the table then shows the first option, Администратор, and the user loses access. Shown by s4-7 and s4-8.
+Not handled in code:
+- fetch has no catch (static/users.js:13). With the network down the dropdown stays disabled for good and no toast appears.
+- Long names without spaces: style.css has no overflow-wrap.
+- /admin/users sends no Cache-Control (server.js:24, lib/app.js:53). After signing out, Back may show the list from the cache.
+Not settled: narrow screen 360 px. The table has no media query and no overflow-x (style.css:9), so there is no step for it.

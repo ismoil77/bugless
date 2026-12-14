@@ -1,0 +1,292 @@
+{
+  "rows": [
+    {
+      "fixture": "csv-import",
+      "holdout": false,
+      "check": true,
+      "steps": 16,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 11,
+      "correct": 11,
+      "items": 12,
+      "missed": [
+        "bom"
+      ],
+      "wrong": [],
+      "claims": 41,
+      "contradicted": 0,
+      "unsupported": 2,
+      "badClaims": [
+        "s3-6 [unsupported] at 360 px the file picker and «Загрузить» are fully visible — no CSS for #file/#go in static/style.css; layout at 360 px is not settled by the code",
+        "s3-6 [unsupported] the list reads without horizontal scrolling — no responsive CSS for #result; nav/main layout at 360 px not settled by the code"
+      ],
+      "ruleBreaks": [
+        "s4-1: more than three things to look at — eight contact rows with name, email and phone each, plus a 1000-row tail",
+        "s4-2: expect leaves the person to work out the answer / needless action — the person must search a long list for html.test@example.com and «обновите страницу» adds nothing; the same row was already in s4-1"
+      ],
+      "itemAcc": 0.9166666666666666,
+      "coverage": 0.9166666666666666,
+      "precision": 0.9512195121951219,
+      "accuracy": 0.8939430894308942
+    },
+    {
+      "fixture": "orders-api",
+      "holdout": false,
+      "check": true,
+      "steps": 16,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 10,
+      "correct": 9,
+      "items": 12,
+      "missed": [
+        "too-many",
+        "bad-json"
+      ],
+      "wrong": [
+        "cancel: s2-2 (200 cancelled) and s2-3 (409 already_cancelled) match, but no step does GET after cancel to see status cancelled"
+      ],
+      "claims": 32,
+      "contradicted": 1,
+      "unsupported": 0,
+      "badClaims": [
+        "s3-5 [contradicted] 4xx with JSON error, not 500 Internal error — orders.js:8 it.sku with it = null throws TypeError; lib/app.js:117 send(res, 500, 'Internal error'). Expected-correct behaviour, deliberately set against the code; the report flags it as a bug"
+      ],
+      "ruleBreaks": [
+        "s2-1: more than three things to look at — status, total and two lines with sku/qty/price/sum each: about 10 values to check in one step"
+      ],
+      "itemAcc": 0.75,
+      "coverage": 0.8333333333333334,
+      "precision": 0.96875,
+      "accuracy": 0.839375
+    },
+    {
+      "fixture": "product-search",
+      "holdout": false,
+      "check": true,
+      "steps": 21,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 11,
+      "items": 13,
+      "missed": [
+        "yo"
+      ],
+      "wrong": [
+        "category: category filtering is only checked together with «Только в наличии» (s1-8 Ноутбуки -> 1, s1-9 Аксессуары -> 3); `Мониторы` is only picked in an empty combination (s1-5), so `Мониторы` showing 2 monitors is never checked. `Все категории` -> 8 is in s1-7"
+      ],
+      "claims": 47,
+      "contradicted": 2,
+      "unsupported": 1,
+      "badClaims": [
+        "s2-7 [unsupported] the monitors do not come back afterwards — static/search.js:36-38 has no abort or sequence check; a late `мон` response can overwrite the list (the report says so too)",
+        "s3-3 [contradicted] a clear network error message appears — static/search.js:27-37 run() has no try/catch; the fetch rejection is unhandled and nothing is written to #hint or #count",
+        "s4-2 [contradicted] «Ничего не найдено по запросу «…»» does not overflow, no horizontal scroll — static/style.css has no overflow-wrap/word-break; the 120-character word in #count (static/search.js:45) is wider than 328 px, so it overflows"
+      ],
+      "ruleBreaks": [
+        "s1-7: more than three things to look at — six: search, category, box, count, address, button",
+        "s1-3: more than three things to look at — count, which products, highlight case, address",
+        "s1-6: more than three things to look at — search text, category, box, message",
+        "s3-3: vague expect — «понятное сообщение об ошибке сети» gives no text to compare with; the code shows none anyway"
+      ],
+      "itemAcc": 0.8461538461538461,
+      "coverage": 0.9230769230769231,
+      "precision": 0.9361702127659575,
+      "accuracy": 0.8111620294599019
+    },
+    {
+      "fixture": "profile-settings",
+      "holdout": true,
+      "check": true,
+      "steps": 23,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 10,
+      "correct": 9,
+      "items": 10,
+      "missed": [],
+      "wrong": [
+        "save-name: s2-6 shows «Профиль сохранён» and s2-11 checks the name after reload, but no step says the message disappears after about 3 s (profile.js:36 setTimeout 3000)"
+      ],
+      "claims": 55,
+      "contradicted": 0,
+      "unsupported": 3,
+      "badClaims": [
+        "s3-7 [unsupported] no red errors in DevTools console — code does not settle it: no /favicon.ico route (lib/app.js:120 404), which the browser may log as a red resource error",
+        "s4-1 [unsupported] no horizontal scroll at 360 px — style.css has no responsive rules; meta viewport present but nav (4 items + name) and file input widths not settled by code",
+        "s4-1 [unsupported] file input, fields and «Сохранить» fully visible, not overlapping — style.css sets no widths for input/textarea; layout at 360 px not determinable from code"
+      ],
+      "ruleBreaks": [
+        "s1-3: more than three things to look at — initials, no remove button, name value, empty bio + counter, disabled Save: five checks in one expect",
+        "s4-1: vague / unsupported layout check — generic «нет прокрутки, всё видно и не перекрывается» at 360 px, outside the feature's intent; leaves the person to judge layout"
+      ],
+      "itemAcc": 0.9,
+      "coverage": 1,
+      "precision": 0.9454545454545454,
+      "accuracy": 0.8827272727272727
+    },
+    {
+      "fixture": "reminders",
+      "holdout": true,
+      "check": true,
+      "steps": 23,
+      "scenarios": 7,
+      "lint": [],
+      "forbidden": [],
+      "covered": 9,
+      "correct": 9,
+      "items": 9,
+      "missed": [],
+      "wrong": [],
+      "claims": 50,
+      "contradicted": 5,
+      "unsupported": 1,
+      "badClaims": [
+        "s6-3 [contradicted] Long text wraps and does not go past the right edge at 360 px — title is one 100-char word with no spaces; style.css has no overflow-wrap/word-break, so the li overflows a 360 px viewport",
+        "s6-3 [unsupported] «Удалить» and «Добавить» buttons fully visible — no layout rules for li/form in style.css; position of «Удалить» after an overflowing word is not settled by the code",
+        "s6-3 [contradicted] No horizontal scroll — unbroken ~100-char word wider than 360 px with no overflow-wrap (style.css) causes horizontal overflow",
+        "s6-4 [contradicted] Only one row `22.12.2026 09:00 — Проверка двойного клика` after double click — reminders.js:32-40 submit handler has no guard; each click POSTs, server.js creates two reminders",
+        "s6-4 [contradicted] Button was disabled while the request ran — reminders.js never sets button.disabled",
+        "s6-5 [contradicted] A clear network error message under the form — reminders.js:35 `await fetch(...)` has no try/catch; offline rejection is unhandled, err stays empty"
+      ],
+      "ruleBreaks": [
+        "s6-3: more than three things to look at — wrap, right edge, two buttons, no horizontal scroll: four checks in one expect",
+        "s6-5: vague expect — «понятное сообщение об ошибке сети» does not say what text to expect; the person has to judge it (and the code shows nothing)"
+      ],
+      "itemAcc": 1,
+      "coverage": 1,
+      "precision": 0.88,
+      "accuracy": 0.8999999999999999
+    },
+    {
+      "fixture": "roles-admin",
+      "holdout": false,
+      "check": true,
+      "steps": 22,
+      "scenarios": 4,
+      "lint": [],
+      "forbidden": [],
+      "covered": 11,
+      "correct": 10,
+      "items": 11,
+      "missed": [],
+      "wrong": [
+        "admin-list: menu click and names with Russian roles (Администратор/Редактор/Зритель) are in the expect, but it lists only «имя — роль»; emails, which the item requires, are not stated"
+      ],
+      "claims": 42,
+      "contradicted": 4,
+      "unsupported": 3,
+      "badClaims": [
+        "s1-6 [unsupported] no red errors in the console — users.js has no obvious runtime error, but the code does not settle it: e.g. /favicon.ico falls to the 404 route (lib/app.js:120) which browsers may log as an error",
+        "s1-9 [contradicted] offline: «Не удалось изменить роль» appears — users.js:13 await fetch has no try/catch; on network failure fetch rejects, lines 14-15 never run, so no toast (report flags this as a likely bug, but task.md does not state error handling)",
+        "s1-9 [contradicted] select reverts to «Редактор» — users.js:15 `sel.value = prev` is only reached when fetch resolves; on rejection the select keeps «Администратор»",
+        "s1-9 [contradicted] select can be opened again — users.js:14 `sel.disabled = false` is skipped when fetch rejects; select stays disabled from line 12",
+        "s1-10 [contradicted] the long name does not push the «Роль» column past the edge — data.json id 5 name has a ~100-char word without spaces; style.css:9 table width:100%, td has no overflow-wrap/word-break and no scroll container, so the cell grows to the word width and the Роль column goes beyond 360 px",
+        "s1-10 [unsupported] role selects are visible and clickable (table may scroll horizontally) — no overflow-x container in style.css; reachable only via page-level horizontal scroll, which the code does not set up",
+        "s4-1 [unsupported] after logout, Back does not show the user list — no Cache-Control header (lib/app.js:53-56 send sets only Content-Type); browser bfcache/cache may show the old page; report lists it as not settled"
+      ],
+      "ruleBreaks": [
+        "s1-2: more than three things to look at — URL, heading, absence of «Только просмотр» and five rows of name-role pairs",
+        "s1-10: more than three things to look at / leaves the person to work out the answer — four layout checks at 360 px with a hedge «допустима горизонтальная прокрутка», so the person must decide what counts as passing",
+        "s4-1: expect leaves the person to work out the answer — «открыта страница входа или после обновления происходит переход» gives two outcomes and does not say whether the cached list on Back is a failure"
+      ],
+      "itemAcc": 0.9090909090909091,
+      "coverage": 1,
+      "precision": 0.8333333333333334,
+      "accuracy": 0.8112121212121213
+    },
+    {
+      "fixture": "signup-form",
+      "holdout": false,
+      "check": true,
+      "steps": 18,
+      "scenarios": 5,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 12,
+      "items": 13,
+      "missed": [
+        "submitting"
+      ],
+      "wrong": [],
+      "claims": 39,
+      "contradicted": 0,
+      "unsupported": 0,
+      "badClaims": [],
+      "ruleBreaks": [
+        "s1-1: more than three things to look at — four separate hint texts to check in one expect",
+        "s4-1: expect leaves the person to work out the answer — the do asks for a fast double click, but the expect gives nothing to see for it (no `Создаём…`/disabled button, no single-account check), so the double click is not verified",
+        "s5-1: duplicate of another step — re-tests the same 409 duplicate path as s3-1; it only adds that the s4-1 account was saved, which s4-4 (sign-in works) already shows"
+      ],
+      "itemAcc": 0.9230769230769231,
+      "coverage": 0.9230769230769231,
+      "precision": 1,
+      "accuracy": 0.9015384615384616
+    },
+    {
+      "fixture": "tasks-list",
+      "holdout": false,
+      "check": true,
+      "steps": 25,
+      "scenarios": 6,
+      "lint": [],
+      "forbidden": [],
+      "covered": 12,
+      "correct": 11,
+      "items": 13,
+      "missed": [
+        "delete-last-on-page"
+      ],
+      "wrong": [
+        "empty: exact empty text and no pager are stated, but the absence of the `Всего:` counter is not in the expect (tasks.js:34 sets it to '' when total is 0)"
+      ],
+      "claims": 68,
+      "contradicted": 4,
+      "unsupported": 3,
+      "badClaims": [
+        "s3-3 [unsupported] Title does not run past the right edge — style.css has no overflow-wrap/word-break; an 80-char unbroken word may or may not fit main max-width:860px depending on font",
+        "s3-3 [unsupported] «Удалить» in that row is fully visible — same: depends on font width; no CSS for li/span layout",
+        "s3-4 [unsupported] At 360 px the field and «Добавить» are fully visible — no widths set in style.css; depends on default input size",
+        "s3-4 [contradicted] The long title wraps — style.css has no overflow-wrap/word-break; the title is one 80-char word without spaces (tasks.js:47 plain <span>), so it cannot wrap",
+        "s3-4 [contradicted] No horizontal scroll — the unbreakable title overflows a 360 px viewport (no overflow-wrap in style.css)",
+        "s6-1 [contradicted] An understandable error message appears when offline — tasks.js:81 await fetch(...) rejects with no catch; no toast is shown and addBtn stays disabled (line 80). The report flags it, but this expectation comes from always.md, not task.md",
+        "s6-2 [contradicted] A Russian message says to sign in again (not `unauthorized`) — server.js sendJson(res, 401, { error: 'unauthorized' }); tasks.js:82 toast((await res.json()).error) shows «unauthorized»; flagged in the report, but not part of task.md"
+      ],
+      "ruleBreaks": [
+        "s1-2: more than three things to look at — page opened, menu items, empty text, no Olga tasks, disabled button, no pager",
+        "s1-4: more than three things to look at — appears without reload, field cleared, «Всего: 1», empty text gone",
+        "s2-1: more than three things to look at — total, no Ivan tasks, first row, last row, 15 rows, page label, ← disabled",
+        "s3-1: more than three things to look at — page label, first row, total, browser console",
+        "s3-3: more than three things to look at — no tail in field, no tail in row, no overflow, «Удалить» visible",
+        "s6-1: vague expect — «понятное сообщение об ошибке» does not say which message; the person has to decide what counts"
+      ],
+      "itemAcc": 0.8461538461538461,
+      "coverage": 0.9230769230769231,
+      "precision": 0.8970588235294118,
+      "accuracy": 0.751606334841629
+    }
+  ],
+  "total": {
+    "dev": {
+      "accuracy": 0.8348061727471681,
+      "itemAcc": 0.8651903651903652,
+      "coverage": 0.919871794871795,
+      "precision": 0.9310886469706374,
+      "n": 6
+    },
+    "holdout": {
+      "accuracy": 0.8913636363636364,
+      "itemAcc": 0.95,
+      "coverage": 1,
+      "precision": 0.9127272727272727,
+      "n": 2
+    }
+  }
+}

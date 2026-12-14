@@ -1,0 +1,7 @@
+bugless: ok, 4 scenarios, 16 steps
+- Templates: upload.md, form.md.
+- Prepared: 9 test files in files/ (mixed rows, empty, `;` separator, .txt, 1.3 MB, blank line, other column order with HTML and emoji, 1001 rows, 1000 rows). Login manager@example.com checked with Origin (302).
+- Restore: nothing. Cleanup: imported contacts; node seed.js.
+- Likely bugs: import.js:3 MAX_ROWS = 500, requirement is 1000; steps s3-4 and s3-5 will fail with «Не больше 500 строк за раз». Blank lines are dropped before numbering (import.js:7,21), so line numbers are off; step s3-1.
+- Not decided, left out: quoted fields with commas split; Windows-1251 decoded as UTF-8; long names without spaces no wrap (s4-1).
+- steps-guide.md has unresolved conflict markers.

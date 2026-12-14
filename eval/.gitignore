@@ -1,0 +1,4 @@
+results/*/*/files/
+fixtures/*/data.json
+fixtures/*/*/data.json
+fixtures/*/*/uploads/

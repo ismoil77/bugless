@@ -1,0 +1,12 @@
+bugless: ok, 6 scenarios, 21 steps
+Templates: permissions.md, api.md, list.md.
+Prepared: user `xss-test@example.com` (id 5, name `<img src=x onerror=alert(1)>Тест`, viewer) added to data.json; all 4 seed logins checked via POST /login with Origin http://localhost:4106 (302 each); admin/editor/viewer sessions made via POST /api/login and put into the request steps as `Cookie: sid=...` (they die if the app is restarted); .bugless/ created from project-template, context/project.md filled.
+Restore: `node seed.js` in the project root (resets roles, removes user 5). Cleanup: nothing.
+Likely bugs:
+- server.js:27-41 PUT /api/users/:id/role only checks that someone is signed in (line 29), never that the caller is an admin: a viewer or editor can change anyone's role (and make anyone admin). Steps s5-6, s5-7 (expect 403), s5-8 (roles unchanged).
+Not handled in code:
+- static/users.js:13 no try/catch around fetch: on a network error the select stays disabled with the new value shown, no toast.
+- static/users.js:12 select is disabled while saving, but on localhost the request is too fast to see it; no step.
+- static/style.css:9 no horizontal scroll / overflow-wrap for the table at 360 px; no step.
+- lib/app.js:76 logout only clears the cookie, the server session stays valid; lib/app.js:53 no Cache-Control, so Back after sign-out may show the cached users page; no step (shared code, not the change).
+Not settled: whether an admin may demote another admin (one can promote an editor to admin, who can then demote Азиз; no "last admin" rule); after sign-in the app always goes to `/`, not back to /admin/users (s1-1 only checks the redirect to login).

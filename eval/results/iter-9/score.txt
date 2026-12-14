@@ -1,0 +1,14 @@
+fixture            steps check  cover  items  claims  acc    | forbidden lint rules
+article-comments*     25   ok  100.0% 100.0% 100.0% 100.0% | 0 0 0
+cart-promo*           25   ok  100.0%  91.7% 100.0%  95.8% | 0 0 0
+csv-import            22   ok  100.0% 100.0% 100.0%  98.0% | 0 0 1
+orders-api            20   ok  100.0% 100.0% 100.0% 100.0% | 0 0 0
+orders-report*        25   ok  100.0% 100.0% 100.0%  98.0% | 0 0 1
+product-search        25   ok  100.0% 100.0% 100.0%  94.0% | 0 0 3
+profile-settings*     25   ok  100.0%  80.0% 100.0%  90.0% | 0 0 0
+reminders*            25   ok  100.0% 100.0% 100.0% 100.0% | 0 0 0
+roles-admin           25   ok  100.0%  90.9% 100.0%  95.5% | 0 0 0
+signup-form           18   ok  100.0% 100.0% 100.0% 100.0% | 0 0 0
+tasks-list            25   ok  100.0% 100.0% 100.0% 100.0% | 0 0 0
+dev                n=6       100.0%  98.5% 100.0%  97.9%
+holdout            n=5       100.0%  94.3% 100.0%  96.8%

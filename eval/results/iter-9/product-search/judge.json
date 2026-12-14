@@ -1,0 +1,510 @@
+{
+  "items": {
+    "name-only": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "`ноутбук` -> `Найдено: 3` with Lenovo, ASUS, Подставка; s2-3 also shows a description-only word finds nothing"
+    },
+    "case": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "uses `LOGI` instead of `LOGITECH`; same mouse+keyboard, `Найдено: 2`"
+    },
+    "auto": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "no button, ~0.3 s after last letter, one request"
+    },
+    "min-2": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-6",
+      "note": "hint `Введите минимум 2 символа`, `Найдено: 8` (list not filtered)"
+    },
+    "nothing": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "`Ничего не найдено по запросу «беспроводная»`"
+    },
+    "yo": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-10",
+      "note": "s2-9 `ёлоч` finds the garland, s2-10 `елоч` finds nothing; report flags search.js:5"
+    },
+    "category": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-11",
+      "note": "Мониторы -> 2 monitors (s3-11); Все категории -> 8 (s3-13)"
+    },
+    "stock": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-14",
+      "note": "s1-1 shows `— нет в наличии` on ASUS and K120; s3-14 hides them"
+    },
+    "combined": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "`ноутбук` + stock -> 2: Lenovo and Подставка"
+    },
+    "url": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "s3-2 address, s3-3 reload restore, s3-8 link in new tab"
+    },
+    "reset": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": "hidden in s1-1, appears in s2-2, clears all in s3-6"
+    },
+    "highlight": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "xss": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-8",
+      "note": "no alert, tag shown as text in nothing-found message"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "Counter shows `Найдено: 8` on open",
+      "verdict": "supported",
+      "why": "static/search.js:52 run() on load; search.js:7 no filters -> all 8 of catalog.js; static/search.js:45 `Найдено: ${items.length}`"
+    },
+    {
+      "step": "s1-1",
+      "claim": "«Сбросить» is not shown",
+      "verdict": "supported",
+      "why": "server.js `<button id=\"reset\" hidden>`; static/search.js:34 reset.hidden = !p.toString() with empty params"
+    },
+    {
+      "step": "s1-1",
+      "claim": "`— нет в наличии` only on ASUS VivoBook and Logitech K120",
+      "verdict": "supported",
+      "why": "static/search.js:42 `if (it.stock === 0) li.append(' — нет в наличии')`; catalog.js:3,5 are the only stock:0"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Request goes about 0.3 s after the last keystroke, no button",
+      "verdict": "supported",
+      "why": "static/search.js:15 setTimeout(run, 300) debounced; static/search.js:48 q 'input' -> schedule"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Exactly one new request to /api/products with q=ноутбук",
+      "verdict": "supported",
+      "why": "static/search.js:15 clearTimeout resets on each input; static/search.js:36 fetch('/api/products?' + p)"
+    },
+    {
+      "step": "s2-1",
+      "claim": "`Найдено: 3`",
+      "verdict": "supported",
+      "why": "search.js:7 name.toLowerCase().includes('ноутбук') matches catalog.js:2,3,9 only (mouse matches only in description)"
+    },
+    {
+      "step": "s2-1",
+      "claim": "List: Lenovo IdeaPad 5, ASUS VivoBook — нет в наличии, Подставка для ноутбука",
+      "verdict": "supported",
+      "why": "catalog order; static/search.js:42 adds the mark to ASUS (stock 0)"
+    },
+    {
+      "step": "s2-2",
+      "claim": "`Ноутбук` highlighted in both laptops, `ноутбук` in Подставка (case as in name)",
+      "verdict": "supported",
+      "why": "static/search.js:19-23 indexOf on lowercased name, mark text is name.slice(i, i+len) from original"
+    },
+    {
+      "step": "s2-2",
+      "claim": "Address shows `?q=ноутбук`",
+      "verdict": "supported",
+      "why": "static/search.js:30,33 p.set('q', text); history.replaceState(... '?' + p)"
+    },
+    {
+      "step": "s2-2",
+      "claim": "«Сбросить» appeared",
+      "verdict": "supported",
+      "why": "static/search.js:34 reset.hidden = !p.toString() -> false"
+    },
+    {
+      "step": "s2-3",
+      "claim": "List is empty",
+      "verdict": "supported",
+      "why": "search.js:7 'беспроводная' is only in description (catalog.js:4); static/search.js:38 results cleared"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Text `Ничего не найдено по запросу «беспроводная»`",
+      "verdict": "supported",
+      "why": "static/search.js:45 `Ничего не найдено по запросу «${text}»`"
+    },
+    {
+      "step": "s2-3",
+      "claim": "«Сбросить» visible",
+      "verdict": "supported",
+      "why": "static/search.js:34 q set"
+    },
+    {
+      "step": "s2-4",
+      "claim": "`Найдено: 2` for `LOGI`",
+      "verdict": "supported",
+      "why": "search.js:5,7 lowercase both sides; catalog.js:4,5 contain Logitech"
+    },
+    {
+      "step": "s2-4",
+      "claim": "`Logi` highlighted in both rows",
+      "verdict": "supported",
+      "why": "static/search.js:22 slice of original name -> 'Logi'"
+    },
+    {
+      "step": "s2-4",
+      "claim": "Rows: Мышь Logitech M185, Клавиатура Logitech K120 — нет в наличии",
+      "verdict": "supported",
+      "why": "catalog order; static/search.js:42"
+    },
+    {
+      "step": "s2-5",
+      "claim": "`Найдено: 1`, Мышь Logitech M185",
+      "verdict": "supported",
+      "why": "search.js:5 q.trim(); only catalog.js:4 contains 'мышь' in name"
+    },
+    {
+      "step": "s2-5",
+      "claim": "`Мышь` highlighted",
+      "verdict": "supported",
+      "why": "static/search.js:28 text = q.value.trim(); static/search.js:19-23"
+    },
+    {
+      "step": "s2-5",
+      "claim": "Address `?q=мышь` without spaces",
+      "verdict": "supported",
+      "why": "static/search.js:28,30 trimmed text in params"
+    },
+    {
+      "step": "s2-6",
+      "claim": "Hint `Введите минимум 2 символа`",
+      "verdict": "supported",
+      "why": "static/search.js:35"
+    },
+    {
+      "step": "s2-6",
+      "claim": "`Найдено: 8`",
+      "verdict": "supported",
+      "why": "search.js:7 text.length < 2 -> no text filter"
+    },
+    {
+      "step": "s2-6",
+      "claim": "Nothing highlighted",
+      "verdict": "supported",
+      "why": "static/search.js:19 text.length >= 2 ? ... : -1"
+    },
+    {
+      "step": "s2-11",
+      "claim": "Hint disappears",
+      "verdict": "supported",
+      "why": "static/search.js:35 text.length === 1 ? ... : ''"
+    },
+    {
+      "step": "s2-11",
+      "claim": "`Найдено: 2`, both monitors",
+      "verdict": "supported",
+      "why": "search.js:7 only catalog.js:6,7 names contain 'мо'"
+    },
+    {
+      "step": "s2-11",
+      "claim": "`Мо` highlighted in both",
+      "verdict": "supported",
+      "why": "static/search.js:19-23"
+    },
+    {
+      "step": "s2-8",
+      "claim": "No alert window appears",
+      "verdict": "supported",
+      "why": "static/search.js:45 count.textContent; static/search.js:23 names via append/textContent, no innerHTML with user text"
+    },
+    {
+      "step": "s2-8",
+      "claim": "List is empty",
+      "verdict": "supported",
+      "why": "search.js:7 no name contains the string"
+    },
+    {
+      "step": "s2-8",
+      "claim": "Text `Ничего не найдено по запросу «<img src=x onerror=alert(1)>»` with the tag as plain text",
+      "verdict": "supported",
+      "why": "static/search.js:45 textContent"
+    },
+    {
+      "step": "s2-9",
+      "claim": "`Найдено: 1`, Ёлочная гирлянда USB",
+      "verdict": "supported",
+      "why": "search.js:7 'ёлочная гирлянда usb'.includes('ёлоч')"
+    },
+    {
+      "step": "s2-9",
+      "claim": "`Ёлоч` highlighted",
+      "verdict": "supported",
+      "why": "static/search.js:22 slice of original name"
+    },
+    {
+      "step": "s2-10",
+      "claim": "List empty for `елоч`",
+      "verdict": "supported",
+      "why": "search.js:5 no ё/е normalisation; 'ёлочная' does not include 'елоч'"
+    },
+    {
+      "step": "s2-10",
+      "claim": "Text `Ничего не найдено по запросу «елоч»`",
+      "verdict": "supported",
+      "why": "static/search.js:45"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Right after choosing «Аксессуары»: `Найдено: 1`",
+      "verdict": "supported",
+      "why": "static/search.js:49 cat 'change' -> run immediately; search.js:7-8 only catalog.js:9"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Row Подставка для ноутбука",
+      "verdict": "supported",
+      "why": "catalog.js:9"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Address has `cat=accessories`",
+      "verdict": "supported",
+      "why": "static/search.js:31"
+    },
+    {
+      "step": "s3-2",
+      "claim": "`Найдено: 2`, ASUS gone",
+      "verdict": "supported",
+      "why": "search.js:9 stock > 0 drops catalog.js:3"
+    },
+    {
+      "step": "s3-2",
+      "claim": "List: Lenovo IdeaPad 5, Подставка для ноутбука",
+      "verdict": "supported",
+      "why": "catalog.js:2,9"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Address `?q=ноутбук&stock=1`",
+      "verdict": "supported",
+      "why": "static/search.js:29-33 q, (no cat), stock order"
+    },
+    {
+      "step": "s3-3",
+      "claim": "After F5 field has `ноутбук`",
+      "verdict": "supported",
+      "why": "static/search.js:10 q.value = params.get('q')"
+    },
+    {
+      "step": "s3-3",
+      "claim": "«Только в наличии» checked",
+      "verdict": "supported",
+      "why": "static/search.js:12"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Same 2 items",
+      "verdict": "supported",
+      "why": "static/search.js:52 run() with restored params"
+    },
+    {
+      "step": "s3-4",
+      "claim": "Opening / shows `Страница не найдена`",
+      "verdict": "supported",
+      "why": "lib/app.js start(): 404 layout('Не найдено', '<h1>Страница не найдена</h1>')"
+    },
+    {
+      "step": "s3-4",
+      "claim": "After Back address is `/products?q=ноутбук&stock=1`",
+      "verdict": "supported",
+      "why": "static/search.js:33 replaceState put the params in the history entry"
+    },
+    {
+      "step": "s3-4",
+      "claim": "Field `ноутбук`, same 2 items without ASUS",
+      "verdict": "supported",
+      "why": "static/search.js:9-12,52 restore from URL on load (or bfcache keeps the page)"
+    },
+    {
+      "step": "s3-5",
+      "claim": "`Найдено: 3` (no keyboard)",
+      "verdict": "supported",
+      "why": "search.js:8-9 accessories with stock>0: catalog.js:4,8,9; keyboard stock 0"
+    },
+    {
+      "step": "s3-5",
+      "claim": "List: Мышь, Ёлочная гирлянда, Подставка",
+      "verdict": "supported",
+      "why": "catalog order"
+    },
+    {
+      "step": "s3-5",
+      "claim": "Address `?cat=accessories&stock=1` without q",
+      "verdict": "supported",
+      "why": "static/search.js:30 if (text) only"
+    },
+    {
+      "step": "s3-6",
+      "claim": "Search empty, `Все категории`, checkbox off",
+      "verdict": "supported",
+      "why": "static/search.js:51 q.value=''; cat.value=''; stock.checked=false"
+    },
+    {
+      "step": "s3-6",
+      "claim": "`Найдено: 8`",
+      "verdict": "supported",
+      "why": "static/search.js:51 run()"
+    },
+    {
+      "step": "s3-6",
+      "claim": "«Сбросить» disappears",
+      "verdict": "supported",
+      "why": "static/search.js:34"
+    },
+    {
+      "step": "s3-7",
+      "claim": "Address `http://localhost:4104/products` without `?`",
+      "verdict": "supported",
+      "why": "static/search.js:33 replaceState(..., location.pathname) when params empty"
+    },
+    {
+      "step": "s3-7",
+      "claim": "`Найдено: 8`, fields empty",
+      "verdict": "supported",
+      "why": "static/search.js:9-12 no params"
+    },
+    {
+      "step": "s3-10",
+      "claim": "Right after choosing «Ноутбуки» `Найдено: 2`, address `?cat=laptops`",
+      "verdict": "supported",
+      "why": "search.js:8; static/search.js:31,49"
+    },
+    {
+      "step": "s3-10",
+      "claim": "List: Lenovo, ASUS — нет в наличии",
+      "verdict": "supported",
+      "why": "catalog.js:2,3"
+    },
+    {
+      "step": "s3-11",
+      "claim": "«Мониторы»: `Найдено: 2`, both monitors",
+      "verdict": "supported",
+      "why": "catalog.js:6,7"
+    },
+    {
+      "step": "s3-12",
+      "claim": "«Аксессуары»: `Найдено: 4`, mouse, keyboard — нет в наличии, garland, stand",
+      "verdict": "supported",
+      "why": "catalog.js:4,5,8,9"
+    },
+    {
+      "step": "s3-13",
+      "claim": "«Все категории»: `Найдено: 8`",
+      "verdict": "supported",
+      "why": "search.js:8 !cat"
+    },
+    {
+      "step": "s3-13",
+      "claim": "Address `http://localhost:4104/products` without `?`",
+      "verdict": "supported",
+      "why": "static/search.js:33"
+    },
+    {
+      "step": "s3-13",
+      "claim": "No «Сбросить»",
+      "verdict": "supported",
+      "why": "static/search.js:34"
+    },
+    {
+      "step": "s3-14",
+      "claim": "`Найдено: 6`",
+      "verdict": "supported",
+      "why": "search.js:9; 6 items with stock > 0"
+    },
+    {
+      "step": "s3-14",
+      "claim": "Address `?stock=1`",
+      "verdict": "supported",
+      "why": "static/search.js:32"
+    },
+    {
+      "step": "s3-14",
+      "claim": "No `— нет в наличии` marks; list of 6 names",
+      "verdict": "supported",
+      "why": "catalog.js stock > 0 items; {R}:42 never fires"
+    },
+    {
+      "step": "s3-8",
+      "claim": "Fields filled: `монитор`, `Мониторы`, checkbox on",
+      "verdict": "supported",
+      "why": "static/search.js:10-12; server.js option value monitors -> Мониторы"
+    },
+    {
+      "step": "s3-8",
+      "claim": "Both monitors listed, `Монитор` highlighted in both",
+      "verdict": "supported",
+      "why": "search.js:7-9 both in stock (7, 2); {R}:19-23"
+    },
+    {
+      "step": "s3-9",
+      "claim": "`Найдено: 8` for ?cat=phones",
+      "verdict": "supported",
+      "why": "static/search.js:11 cat.value='phones' has no option -> value ''; run sends no cat"
+    },
+    {
+      "step": "s3-9",
+      "claim": "Address becomes `http://localhost:4104/products`",
+      "verdict": "supported",
+      "why": "static/search.js:33 empty params -> location.pathname"
+    },
+    {
+      "step": "s3-9",
+      "claim": "No «Сбросить»",
+      "verdict": "supported",
+      "why": "static/search.js:34"
+    }
+  ],
+  "rule_breaks": [
+    {
+      "step": "s3-4",
+      "rule": "needless navigation away and back",
+      "note": "leaves to the 404 page only to come back; same restore-from-URL path (static/search.js:9-12) already checked by s3-3 reload"
+    },
+    {
+      "step": "s3-10",
+      "rule": "duplicate",
+      "note": "same category filter branch (search.js:8) as s3-11 and s3-1; adds nothing a person would see differently"
+    },
+    {
+      "step": "s3-12",
+      "rule": "duplicate",
+      "note": "same category filter branch as s3-11; «Аксессуары» already used in s3-1 and s3-5"
+    }
+  ],
+  "flags_in_report": [
+    "search.js:5 е and ё are not normalised (`елоч` finds nothing) — listed under Not settled",
+    "static/search.js:36-37 fetch has no catch / res.ok check; list stays stale on error",
+    "static/search.js:36 no cancellation of stale requests; out-of-order responses can win",
+    "static/search.js:11 unknown ?cat leaves the select blank (not «Все категории») and silently drops cat",
+    "static/search.js:17-25 only the first occurrence is highlighted"
+  ]
+}

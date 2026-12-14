@@ -1,0 +1,53 @@
+{
+  "items": {
+    "create": { "covered": true, "correct": true, "step": "s1-1", "note": "201, {\"id\":2,\"total\":115000,\"status\":\"new\"}; server.js POST /api/orders sendJson 201 {id,total,status}, orders.js:11 uses catalog p.price" },
+    "no-token": { "covered": true, "correct": true, "step": "s3-1", "note": "401 {\"error\":\"unauthorized\"}; wrong-token variant not stepped but same branch" },
+    "empty-items": { "covered": true, "correct": true, "step": "s2-2", "note": "422 items_required, orders.js:4" },
+    "too-many": { "covered": true, "correct": true, "step": "s2-3", "note": "21 items -> 422 too_many_items, orders.js:5" },
+    "unknown-sku": { "covered": true, "correct": true, "step": "s2-4", "note": "404 {\"error\":\"unknown_sku\",\"sku\":\"TEA-WHITE\"}, orders.js:9" },
+    "bad-qty": { "covered": true, "correct": true, "step": "s2-5", "note": "qty 100 (s2-5) and 0 (s2-6) -> 422 bad_qty with sku; negative and fractional not stepped (report says same branch)" },
+    "bad-json": { "covered": true, "correct": true, "step": "s2-1", "note": "400 bad_json, lib/app.js:50 + server.js body===null" },
+    "idempotency": { "covered": true, "correct": true, "step": "s1-2", "note": "s1-2: 200 same id; s3-5: other shop same key -> 201 id 3, which also shows no second order was created" },
+    "get-own": { "covered": true, "correct": true, "step": "s1-3", "note": "200 with lines, total 115000, status new" },
+    "get-foreign": { "covered": true, "correct": true, "step": "s3-2", "note": "404 not_found" },
+    "cancel": { "covered": true, "correct": false, "step": "s1-4", "note": "200 cancelled and 409 already_cancelled are stated, but no step does GET after cancel to show `cancelled` (s3-4 GETs the other shop's uncancelled order)" },
+    "cancel-foreign": { "covered": true, "correct": true, "step": "s3-3", "note": "404 not_found" }
+  },
+  "claims": [
+    { "step": "s1-1", "claim": "status 201", "verdict": "supported", "why": "server.js: sendJson(res, 201, { id: order.id, total: order.total, status: order.status })" },
+    { "step": "s1-1", "claim": "body {\"id\":2,\"total\":115000,\"status\":\"new\"}", "verdict": "supported", "why": "id = Math.max(0, ...ids)+1 with prepared order 1 -> 2; status: 'new'; total = 2*45000+25000 (seed.js prices)" },
+    { "step": "s1-1", "claim": "injected price/total ignored, sum from catalog", "verdict": "supported", "why": "orders.js:11 price: p.price, sum: p.price * it.qty; body.total never read" },
+    { "step": "s1-2", "claim": "status 200 (not 201)", "verdict": "supported", "why": "server.js: if (prev) return sendJson(res, 200, ...)" },
+    { "step": "s1-2", "claim": "same body {\"id\":2,\"total\":115000,\"status\":\"new\"}", "verdict": "supported", "why": "server.js: { id: prev.id, total: prev.total, status: prev.status }" },
+    { "step": "s1-3", "claim": "status 200", "verdict": "supported", "why": "server.js GET /api/orders/:id sendJson(res, 200, ...)" },
+    { "step": "s1-3", "claim": "lines = TEA-GREEN {qty 2, price 45000, sum 90000} and CUP {qty 1, price 25000, sum 25000}", "verdict": "supported", "why": "orders.js:11 lines.push({ sku, qty, price, sum })" },
+    { "step": "s1-3", "claim": "total 115000, status new", "verdict": "supported", "why": "stored order.total / status 'new'" },
+    { "step": "s1-4", "claim": "first cancel: 200 {\"id\":2,\"status\":\"cancelled\"}", "verdict": "supported", "why": "server.js cancel: return { status: 200, body: { id: o.id, status: o.status } }" },
+    { "step": "s1-4", "claim": "second cancel: 409 {\"error\":\"already_cancelled\"}", "verdict": "supported", "why": "server.js: if (o.status === 'cancelled') return { status: 409, body: { error: 'already_cancelled' } }" },
+    { "step": "s2-1", "claim": "400 {\"error\":\"bad_json\"}", "verdict": "supported", "why": "lib/app.js:50 catch { return null }; server.js: if (body === null) return sendJson(res, 400, { error: 'bad_json' })" },
+    { "step": "s2-2", "claim": "422 {\"error\":\"items_required\"}", "verdict": "supported", "why": "orders.js:4 !items.length -> { status: 422, error: 'items_required' }" },
+    { "step": "s2-3", "claim": "422 {\"error\":\"too_many_items\"}", "verdict": "supported", "why": "orders.js:5 items.length > 20" },
+    { "step": "s2-4", "claim": "404 {\"error\":\"unknown_sku\",\"sku\":\"TEA-WHITE\"}", "verdict": "supported", "why": "orders.js:9 { status: 404, error: 'unknown_sku', sku: it.sku }; server.js spreads sku" },
+    { "step": "s2-5", "claim": "422 {\"error\":\"bad_qty\",\"sku\":\"CUP\"}", "verdict": "supported", "why": "orders.js:10 it.qty > 99 for CUP qty 100" },
+    { "step": "s2-5", "claim": "99 × TEA-BLACK accepted (error only for CUP)", "verdict": "supported", "why": "orders.js:10 bound is qty > 99; TEA-BLACK checked first and passes" },
+    { "step": "s2-6", "claim": "422 {\"error\":\"bad_qty\",\"sku\":\"TEA-GREEN\"}", "verdict": "supported", "why": "orders.js:10 it.qty < 1" },
+    { "step": "s2-7", "claim": "4xx with JSON error, not 500 Internal error", "verdict": "intent", "why": "orders.js:8 x.sku === it.sku throws on null -> lib/app.js:117 send(res, 500, 'Internal error'); report lists this as a likely bug" },
+    { "step": "s3-1", "claim": "401 {\"error\":\"unauthorized\"}", "verdict": "supported", "why": "server.js GET: if (!user) return sendJson(res, 401, { error: 'unauthorized' }); lib/app.js:101 no Bearer -> null" },
+    { "step": "s3-2", "claim": "404 {\"error\":\"not_found\"}, no order data", "verdict": "supported", "why": "server.js: if (!o || o.userId !== user.id) return sendJson(res, 404, { error: 'not_found' })" },
+    { "step": "s3-3", "claim": "404 {\"error\":\"not_found\"}", "verdict": "supported", "why": "server.js cancel: find(x => x.id === Number(id) && x.userId === user.id); if (!o) 404 not_found" },
+    { "step": "s3-4", "claim": "200, status new (not cancelled by shop 1)", "verdict": "supported", "why": "foreign cancel returns before o.status = 'cancelled'; GET own returns status" },
+    { "step": "s3-4", "claim": "total 39000", "verdict": "supported", "why": "prepared order 1: 1 × TEA-BLACK at 39000 (data.json)" },
+    { "step": "s3-5", "claim": "201 {\"id\":3,\"total\":25000,\"status\":\"new\"}", "verdict": "supported", "why": "server.js prev lookup: o.userId === user.id && o.idempotencyKey === key -> none for shop 2; next id 3; CUP 25000" },
+    { "step": "s3-5", "claim": "key scoped per shop", "verdict": "supported", "why": "server.js: o.userId === user.id in idempotency lookup" },
+    { "step": "s3-5", "claim": "s1-2 created no second order (id is 3, not 4)", "verdict": "supported", "why": "server.js returns prev before push" }
+  ],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "items: [null] -> 500 Internal error (orders.js:8 reads it.sku on null; lib/app.js:117)",
+    "same Idempotency-Key with a different body returns the old order (even a cancelled one), no body check (server.js idempotency lookup)",
+    "empty Idempotency-Key header treated as no key (server.js: if (key))",
+    "order id parsed via Number(): /api/orders/1.0 and /api/orders/0x1 resolve to order 1",
+    "duplicate sku in items gives two separate lines (orders.js loop)",
+    "item without sku -> 404 {\"error\":\"unknown_sku\"} with no sku field (server.js omits sku when undefined)"
+  ]
+}

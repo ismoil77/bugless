@@ -1,0 +1,13 @@
+bugless: ok, 4 scenarios, 18 steps
+Templates: api.md, auth.md, payment.md, permissions.md. Prepared: set up `.bugless/` from the project template and filled in `context/project.md`; reset with `node seed.js`, then created orders via the API with Idempotency-Key: shop 1 order `1` (TEA-GREEN x2 + CUP x1 = 115000) and order `2` (TEA-BLACK x2 = 78000). Tokens `test-token-shop1` and `test-token-shop2` checked (with Origin), both work. I dry-ran every step's request, then reset the data and prepared it again.
+Restore: nothing. Cleanup: orders 1 and 2 plus the ones the steps create (3 and 4); `node seed.js` removes them.
+Likely bugs:
+- `items: [null]` returns 500 `Internal error` instead of a validation error, because `it.sku` is read on null at `orders.js:8`. Step s2-7.
+Not handled in code (no step):
+- Bearer is matched case-sensitively (`lib/app.js:94,100`), so `bearer <token>` gets 401.
+- A body over 5 MB returns 413 `{"error":"too_large"}` (`lib/app.js:38`, `:116`). The page can't send a body that large.
+Not settled:
+- The same Idempotency-Key with a different body returns the old order with 200 and does not report the conflict (`server.js:15-18`). No step.
+- An unknown SKU returns 404, not 422. Its check runs before the qty check, so `{sku:"NOPE",qty:0}` gives `unknown_sku` (`orders.js:8-10`). s2-5 follows the code.
+- 20 items is the limit: 21 is checked in s2-4. A full 20 items and qty 99 are not checked, to stay under the step limit.
+Ids: s1-1 expects `id: 3` and s4-3 expects id 4, which holds only if the steps run in order on the prepared data.

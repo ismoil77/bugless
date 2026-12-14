@@ -1,0 +1,16 @@
+bugless: ok, 4 scenarios, 22 steps
+Prepared: data reset to the demo state (`node seed.js`: 2 contacts, login `manager@example.com` / `manager-pass`, sign-in checked with `Origin: http://localhost:4103`), 18 CSV/TXT files in `files/` (each was run against the API once, then the data was reset). Templates: upload.md, loading.md, navigation.md.
+Restore: nothing. Cleanup: the contacts imported during the check, removed with `node seed.js`.
+Likely bugs:
+- import.js:3 `MAX_ROWS = 500`, but the task says up to 1000. 1000 rows are refused with `Не больше 500 строк за раз` → s3-7, s3-8.
+- import.js:7,19 blank lines are dropped before the rows are numbered, so after a blank line `Строка N` is one less than the line in the file → s2-2.
+- import.js:21 `split(',')` ignores CSV quotes. A valid row `"Олжас Нуров, ИП",…` is skipped as `неверный email` → s2-3.
+Not handled in code:
+- server.js:36 `buf.toString('utf8')`: no other encodings. A Windows-1251 file imports garbled names. No step.
+- import.js:22-24: no length check on the name and no phone check. style.css has no `overflow-wrap`, so a long word in the contacts table goes past the edge. No step.
+- static/import.js: no drag-and-drop and no way to cancel an upload. No step.
+Not settled:
+- The row limit also counts the rows that will be skipped (import.js:14) → s3-7.
+- A 401 shows the raw English `unauthorized` (server.js:30) → s4-4. After sign-in the app goes to /contacts, not back to the import page (lib/app.js) → s1-1.
+- Emails are saved in lower case, and duplicates are checked without regard to case and inside the file too → s1-5, s2-1.
+Could not prepare: a file name with Cyrillic letters and a space, because the run page only accepts ASCII names in `files/`. `CONTACTS-UPPER.CSV` (upper-case extension) is used instead → s3-5.

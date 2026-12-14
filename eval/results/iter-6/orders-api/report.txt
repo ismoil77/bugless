@@ -1,0 +1,12 @@
+bugless: ok, 4 scenarios, 20 steps
+Templates: api.md, payment.md, auth.md (the project has no .bugless/ yet, so there are no project rules or templates).
+Prepared: ran `node seed.js`, then created order 1 for Shop 1 (TEA-BLACK x1, 39000) and order 2 for Shop 2 (TEA-GREEN x1, 45000) through the API with Idempotency-Key, so running it again makes no duplicates. Tokens are test-token-shop1 and test-token-shop2. The steps must run in order, because the new order ids 3 and 4 are counted from this data.
+restore: nothing. cleanup: the orders with ids 1–4 in data.json; `node seed.js` resets it.
+Likely bugs:
+- orders.js:8: `items: [null]` (or any non-object item) throws a TypeError inside products.find, and the server answers 500 `Internal error` instead of a 4xx validation error. Step s2-9 shows it.
+Not handled in code:
+- No step for qty as a string ("2"), for a missing or non-numeric order id (same 404 branch as s4-1), for an empty Idempotency-Key header, or for a body over 5 MB (413 `too_large`, comes from lib/app.js). The 20-step limit could not hold them.
+Not settled:
+- server.js:13-16: the Idempotency-Key replay is checked before validation and does not compare the body. A repeat with the same key and a different (even invalid) body returns the old order with 200. s1-2 covers only the identical repeat.
+- Two lines with the same sku are kept as separate lines, not merged (orders.js:7-12).
+- `Authorization` is accepted only with a capital "Bearer " (lib/app.js tokenUser regex).

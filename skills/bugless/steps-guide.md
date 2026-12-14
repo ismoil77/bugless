@@ -10,11 +10,24 @@ Plugin rules, next to this guide in `../../rules/`: `steps.md` (how steps look),
 
 In the project: `.bugless/context/`, `.bugless/rules.md` and `.bugless/templates/` if they exist. Project rules and templates win over the plugin's. Take edge cases from the templates instead of inventing them, and skip the ones the change does not touch.
 
-Step limits by mode (your prompt names the mode): normal about 25, `quick` at most 7, `ui` and `api` about 15.
+Step limits by mode (your prompt names the mode): normal at most 25, `quick` at most 7, `ui` at most 16, `api` at most 20 (one request per step, so every error branch of the handler needs its own). Over the limit, merge steps on the same page or drop the ones that catch the same thing, never entries of your stock list without a report line. A short extra check fits into a neighbouring step's `do` ("…, then reload the page", "…, then delete the only task on this last page") as long as its `expect` stays within three things. In `api` mode, drop a branch only when 20 steps cannot hold it, and name it in the report.
 
-## 1. Read the change
+## 1. Read the change and take stock of it
 
-`git diff HEAD` (no commits yet: `git diff` and `git diff --cached`), new untracked files of the feature, and the code they touch. Understand what a user of this feature can now do, and what can go wrong.
+`git diff HEAD` (no commits yet: `git diff` and `git diff --cached`), new untracked files of the feature (`git status --short`), and the code they touch: the handlers the new pages call, the shared code that answers (layout, sign-in, errors). Understand what a user of this feature can now do, and what can go wrong.
+
+Before writing any step, write down for yourself, from the code, a stock list of what the change does. It is your map; it does not go into `steps.json`:
+
+- **Every text the person can see** that the change adds or uses: messages, hints, toasts, labels, button texts while busy, empty states, counters. Copy them exactly, character for character.
+- **Every branch**: each validation and its message, each status code and error body of an endpoint, each `if` that shows, hides, disables or redirects. Note the order of checks when one input can fail several.
+- **Every number**: limits (lengths, sizes, rows, items), page sizes, timeouts and delays, defaults. Note where each is enforced: in the browser (`maxlength`, `accept`, a disabled button), on the server, or both. A limit the browser enforces cannot be crossed by typing; a step says what the browser lets the person do, not the server's message.
+- **What is not there**: behaviour the intent or the templates make you expect that the code does not have (no confirmation dialog, no trimming, no client-side check, no error handling for a failed request, no wrapping of long words in the CSS). Never write an `expect` for something that is not there.
+- **Intent against code**: each sentence of what was built (your prompt) next to what the code does. Where they differ (a number, a case-insensitive check, an update that never happens), that is a likely bug.
+
+Save the list as `<run folder>/inventory.md` (the page does not show it; the main session may read it): one line per entry, ending with the step id that covers it (`→ s2-3`) or where it went in your report (`→ report: Not handled`). Every entry ends up in a step, or in your report with the reason it has no step. A behaviour the code has and no step covers is the most common miss.
+
+- A behaviour the code settles while the intent says nothing about it (which fields a search looks in, whether `е` finds `ё`, a byte-order mark stripped from a file, what a counter counts) still gets a step that states what the code does. If it looks unintended, also name it in the report under "Not settled".
+- Each branch gets its own input: one prepared file, record or value per check in the code (a file without the header columns is a different branch from a file with the wrong separator, even when the message is the same), and one for each special case the code handles (BOM, a quoted field, an empty line).
 
 ## 2. Prepare data and files
 
@@ -59,32 +72,42 @@ Path: `<run folder>/steps.json`.
 
 - `prepared` is shown above the steps: every address, login, record and file you prepared, one line each. `url` adds an Open button, `file` (a name inside `files/`) a Download button; if both are set, only Open is shown.
 - `restore` and `cleanup` are not shown on the page. After Finish, `restore` is put back; `cleanup` is offered to the user.
-<<<<<<< ours
 - `request` (optional): an API call the page can run with a button: `{ "method": "POST", "url": "http://localhost:3000/api/orders", "headers": { "Authorization": "Bearer test" }, "body": { "items": [1] } }`. Only `http`/`https`, local stand only. See `templates/api.md` and `examples/orders-api/`.
 - `images` (optional): screenshots in `files/` shown in the step, made with `shots.js` (see `examples/ui-check/`).
-=======
 - In `do`, `expect` and `prepared`, text in `backticks` is shown as code and copied on click; keep each one within a line.
->>>>>>> theirs
 - Every step needs `do` and `expect` text, every `prepared` item a `label`. Ids: unique, letters, digits and `-` only. `url` only for `http` and `https` addresses.
 
 Rules for steps:
 
-<<<<<<< ours
-- A scenario is one user journey from start to result. Edge cases (empty fields, wrong input, network errors, double clicks, permissions, long text, empty lists, narrow screens) go in as their own scenarios or steps wherever the feature touches them.
-- A step is one action and one checkable result. Several things to look at in one place are fine in one `expect`; several places (three different forms) are several steps.
-- Never a step for starting, installing, finding login details, creating data, or putting things back: that is done and listed in `prepared`, or goes into `restore`.
-=======
 - A scenario is one user journey from start to result. Edge cases (empty fields, wrong input, network errors, double clicks, permissions, long text, empty lists, narrow screens) go in as their own scenarios or steps wherever the feature touches them. A short check on a page, account or filter that another scenario already covers is a step of that scenario, not a scenario of its own that leads back there.
 - The run is one walk through the app, and the shortest one: order scenarios and steps the way the person moves through the app, not by the parts of the feature. Do everything one account sees before signing in as another, and everything on one page with one set of filters, dates and language before changing them or leaving; never send the person back to what they already left to check one more thing there. A journey that needs two accounts (one approves, the other sees the result) stays one scenario, placed where the walk switches between them.
 - A step that changes what later steps see (window width, language, a setting) comes after the steps that need the old state. If some still do, the next step's `do` starts by changing it back ("switch back to English, then …"): part of that step, not a step of its own.
-- A step is one action and one checkable result. `expect` names at most three things to look at, all in one place; more things or several places (three different forms) are several steps. A person must be able to tell at a glance whether it matches.
+- A step is one action and one checkable result. `expect` names at most three things to look at, all in one place (each message, value, state or count is one thing; a `- ` list of values of one kind is one thing). Count them before you write the step; with a fourth, split the step in two or turn values of one kind into a `- ` list; more things or several places (three different forms) are several steps. A person must be able to tell at a glance whether it matches.
 - Several values to compare in one place (fields, rows, labels) go in `expect` as a list, one per line starting with `- `, after a short lead-in line: `` "Rows in file order:\n- `Name: Ann`\n- `Total: 1234.50`" ``. Such a list counts as one thing to look at. Never run the values together with commas. Lines are separated by `\n` in the JSON string; only `expect` shows lines and lists, `do` and `prepared` are one line each.
-- `expect` states the result to compare against; it never leaves the person to work out what the right result is ("see whether X contradicts Y"). If the code does not settle what should happen, leave it out of `expect` and name it in your report.
+- `expect` states the result to compare against; it never leaves the person to work out what the right result is ("see whether X contradicts Y", "an understandable message", "either A or B"). If the code does not settle what should happen, leave it out of `expect` and name it in your report.
 - Every `expect` follows from code you read. The change is described by its intent; behaviour around it (defaults, what is preselected, existing labels) you check in the code before stating it, or leave out.
 - Never a step for starting, installing, finding login details, creating data, or putting things back: that is done and listed in `prepared`, or goes into `restore` or `cleanup`.
->>>>>>> theirs
+- Texts in `expect` are copied from the code, in backticks, character for character (`Проверьте формат email`, not «Неверный email»). Never invent a message, a status code or an error body; if the code shows none, the step says so ("no message appears") or there is no step.
+- Numbers in `expect` (counts, totals, page numbers) that depend on earlier steps: count them again from the prepared data and every earlier step that adds, deletes or restores something. When a count is easy to get wrong, give the change instead ("one more than before") or the visible rows.
+- A step that tests robustness (double click, Enter instead of the button, Back) says exactly what the person sees: the button's state and text while busy (from the code), how many records appear, where the page ends up.
+- A cancel (Esc, «Отмена»): after a real change, expecting the old value back; a cancel on unchanged text passes even when it is broken. In general, a step must fail if its branch were broken (the filter ignored, the limit off by one): if it would still pass, change the input.
+- A percentage or rounding: at least one input where the exact result has a fraction, so the rounding the code uses shows in the number.
+- After an import or upload: the imported content read back where it is shown (a Cyrillic name exactly as in the file), not only the count.
+- After a form is sent or saved: what the code does to it (fields cleared or kept, counter reset, the «Сохранить» button inactive again).
+- Each example the intent gives (a name, initials, a total) is reached from the prepared data in the plain state the intent describes, not only after other changes that alter the value.
+- A list or table the feature shows: say which columns it has (name, email, role) and what its rows hold (each user with the email and role shown) in the step that first shows it to each role that sees it; headers alone are not enough. A text that changes with the role (`Ваша роль: Администратор` / `Зритель`): one `expect` per role the code tells apart.
+- State that should survive a reload (page number in the address, a ticked box, a filter): the step's `do` reloads, and the `expect` says what is still there.
+- After an action that changes stored state (cancel, delete, save, change a role), a step reads the same object back (a `GET` of that id, a reload of that page) and the `expect` says the new state; a read of another object does not count.
+- A change to someone's rights or role: check it in a session that person already has open (a second browser or private window signed in before the change), with no new sign-in, and say what that open session now can or cannot do.
+- A message that disappears by itself: say after how long (from the code's timeout). An empty state: say everything the code hides or shows with it (counter, pager, buttons).
+- A step that needs the browser's developer tools says where to look and how to keep it visible (Network with "Preserve log" on when the page navigates). Prefer what the page itself shows.
+- Checks from `rules/always.md` and the templates (narrow screen, long text, double click, network down, console errors, Back after sign-out) get a step only when the code handles that case, and the `expect` says what that code does. When the code has no handling for it (no `catch` around a request, no `overflow-wrap` in the CSS, a button that is never disabled), do not write a step that expects good behaviour: put it in your report under "Not handled in code" with the place in the code. The exception is a case the intent asks for: then it is a likely bug (next rule).
+- Where the code contradicts the intent from your prompt, or breaks on an input the feature accepts (a 500 or an uncaught error, data lost), write the step with the intended behaviour as `expect`, and list it in your report under "Likely bugs" with `file:line`. Only these steps may expect something the code does not do. A missing check that does not crash or lose data (a wrong type accepted, no length check on the server) goes under "Not handled in code", without a step that expects a refusal.
+- A time window in the code (edit for 15 minutes, a link valid for an hour, a lock for 5 minutes): never skip it as "needs waiting". Prepare a record just inside the edge (created 14 minutes ago, written straight into the data with its time) so the person waits at most a minute or two, and say in the step how long to wait and what changes after it.
+- Time-dependent data (today, tomorrow, "in an hour"): prepare it relative to the moment the person will check, say in the step how it is placed ("the reminder for today 23:30 you prepared"), and say in your report when the data stops fitting.
 - Name the prepared data in the step ("add `Ibuprofen 200 mg` to the cart"), so the person never has to invent or look for it.
-- Steps about appearance ("nothing overlaps on a narrow screen") are welcome when the feature changes the interface.
+- Steps about appearance ("nothing overlaps on a narrow screen") only when the CSS settles the result (a media query, `flex-wrap`, `overflow-x: auto`, `overflow-wrap`); name that rule to yourself before writing the step. With no such rule, "no horizontal scrolling" or "all buttons visible" is a guess: leave it out or put it under "Not settled". Long words without spaces only wrap where the CSS says so.
+- A state that takes many repeated actions to reach (an empty list after deleting eight rows, page 3 of a long list): prepare it and list it in `prepared`; the person does the action once.
 - Add `url` when a step starts on a specific page.
 - Stay within the step limit of the mode (section 0): fewer, but meaningful.
 
@@ -93,11 +116,7 @@ Rules for steps:
 If your prompt names a source run, you are repeating some of its steps after fixes. Sections 2–4 still apply, with these differences:
 
 - Instead of section 1, read the source `steps.json` and `results.json`, and the commits or changes made since then for the fixes.
-<<<<<<< ours
-- Keep only the steps your prompt lists, with their scenario, `id`, `do`, `expect`, `url`, `request` and `images`. Rewrite a step only where the fix changed the flow it describes. Drop scenarios left with no steps. `title` is the source title marked as a recheck, in the steps' language; `summary` says what was fixed since the source run.
-=======
-- Keep only the steps your prompt lists, with their scenario, `id`, `do`, `expect` and `url`. Rewrite a step only where the fix changed the flow it describes. Keep the source order unless it sends the person back and forth; then reorder scenarios, and steps within a scenario, by the walk rules in section 3; a step never moves to another scenario. If a kept step changes something later kept steps depend on and the step that changed it back was not kept, the next kept step's `do` starts by changing it back. Drop scenarios left with no steps. `title` is the source title marked as a recheck, in the steps' language; `summary` says what was fixed since the source run.
->>>>>>> theirs
+- Keep only the steps your prompt lists, with their scenario, `id`, `do`, `expect`, `url`, `request` and `images`. Rewrite a step only where the fix changed the flow it describes. Keep the source order unless it sends the person back and forth; then reorder scenarios, and steps within a scenario, by the walk rules in section 3; a step never moves to another scenario. If a kept step changes something later kept steps depend on and the step that changed it back was not kept, the next kept step's `do` starts by changing it back. Drop scenarios left with no steps. `title` is the source title marked as a recheck, in the steps' language; `summary` says what was fixed since the source run.
 - Prepare the data again: the source's `restore`, and its `cleanup` if the user agreed, were applied after it finished, so settings may be back and records gone. Reuse what is still there; copy the source `files/` your steps still need.
 - For each kept step, copy its media from `<source>/media/` into `<run folder>/files/` and add what was seen before and what was fixed:
 
@@ -110,17 +129,16 @@ If your prompt names a source run, you are repeating some of its steps after fix
 
 ## 4. Check and report
 
-Run `node "<bugless server.js>" "<run folder>" --check` (the path to `server.js` is next to this guide). It also checks that every `prepared` file exists in `files/`. Fix `steps.json` until it prints `bugless: ok`, at most three attempts; if it still fails, start your reply with `bugless: failed: <the error>`.
+Run `node "<bugless server.js>" "<run folder>" --check` (the path to `server.js` is next to this guide). It also checks that every `prepared` file exists in `files/`. A `warning: step …: expect looks like N things` line means that `expect` almost surely holds more than three things: split the step or drop the least useful check, and run the check again (the count is rough, so one leftover warning on a step you recounted by hand is fine). A `warning: inventory.md quotes …` line names a page text your stock list points to a step for, while no step mentions it: add it to the step, or point the line to the report if it really has no step. Fix `steps.json` until it prints `bugless: ok`, at most three attempts; if it still fails, start your reply with `bugless: failed: <the error>`.
 
-Then reply with no more than 10 lines:
+Before that, go through `inventory.md` once more: every entry points to a step that really says it, or to a line in the report. Then read every `expect` once more and count what it asks the person to look at; rewrite any with four or more things (split the step, or turn values of one kind into a `- ` list). Count strictly: `5 строк, первая …, последняя …, итог …` is four things, and "no dialog appears" or "the field keeps its value" is a thing too.
+
+Then reply with no more than 15 lines, in this order (leave out a heading with nothing under it):
 
 - `bugless: ok, N scenarios, M steps`;
 - prepared: what you created, one line;
-<<<<<<< ours
-- restore: the items you put into `restore`, or "nothing";
-- anything you could not prepare, and the step that covers it.
-=======
 - restore and cleanup: the items you put into each, or "nothing";
-- anything you could not prepare, and the step that covers it;
-- what the code did not settle, and the step it concerns.
->>>>>>> theirs
+- Likely bugs: where the code contradicts the intent or breaks, with `file:line` and the step that will show it;
+- Not handled in code: cases from `always.md` and the templates the code has no handling for, with `file:line`, and no step;
+- Not settled: what neither the code nor the intent decides, and the step it concerns, if any;
+- anything you could not prepare, and the step that covers it.

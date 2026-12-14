@@ -1,0 +1,8 @@
+bugless: ok, 7 scenarios, 23 steps
+- prepared: Малика (malika@example.com / malika-pass, Ташкент) has 4 reminders: 14.12 23:30, 15.12 01:00, 15.12 18:00 and 10.01.2027 01:00 (Tashkent). 15.12 01:00 moves to «Сегодня» in Moscow (midnight edge). Second user Тимур (timur@example.com / timur-pass, Москва), no reminders. Logins checked with Origin. Templates: dates.md, form.md, list.md.
+- restore: Малика's time zone back to Asia/Tashkent. cleanup: Тимур and reminders, node seed.js.
+- Steps only work on 14.12.2026 before 21:00 Moscow.
+- Not settled: a past reminder stays in «Сегодня» or falls into «Позже»; left out.
+- No double-click or network handling in code; steps s6-4 and s6-5 check this against always.md and will probably fail.
+- 100-character limit is only maxlength; server does not check.
+- steps-guide.md has unresolved conflict markers.

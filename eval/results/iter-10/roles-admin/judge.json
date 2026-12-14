@@ -1,0 +1,402 @@
+{
+  "items": {
+    "admin-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "admin via menu sees names, emails, role labels Администратор/Редактор/Зритель (server.js ROLES, option labels)"
+    },
+    "admin-change": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "select change saves, toast `Роль обновлена` (users.js:15); kept after reload in s3-5"
+    },
+    "admin-self": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "own row disabled with `Нельзя изменить свою роль` (server.js disabled = ... || self)"
+    },
+    "role-effect": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "Eva demoted to viewer sees `Нет доступа` and loses menu item on reload without re-login; currentUser re-reads data.json each request"
+    },
+    "editor-readonly": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "s2-1 menu item, s2-2 `Только просмотр`, s2-3 all selects disabled"
+    },
+    "viewer-menu": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "no `Пользователи` in viewer menu (canSeeUsers filter)"
+    },
+    "viewer-direct": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "`Нет доступа`, `Эта страница доступна администраторам и редакторам.`, link `На главную`"
+    },
+    "anon": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "anonymous /admin/users lands on the `Вход` page (302 to /login)"
+    },
+    "api-non-admin": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-7",
+      "note": "s6-7 (editor) and s6-8 (viewer) expect refusal and unchanged roles; no specific 403 but report flags the missing role check at server.js PUT handler"
+    },
+    "api-self": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-2",
+      "note": "422 `{\"error\":\"cannot_change_self\"}`"
+    },
+    "home-role": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": "`Ваша роль: Администратор` (ROLES[u.role])"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "anonymous /admin/users opens page `Вход`",
+      "verdict": "supported",
+      "why": "server.js GET /admin/users: if (!u) 302 Location /login; lib/app.js GET /login layout('Вход', '<h1>Вход</h1>...')"
+    },
+    {
+      "step": "s1-1",
+      "claim": "login page has Email and Пароль fields",
+      "verdict": "supported",
+      "why": "lib/app.js: <label>Email <input ...><label>Пароль <input ...>"
+    },
+    {
+      "step": "s1-2",
+      "claim": "home shows `Здравствуйте, Зритель Виктор`",
+      "verdict": "supported",
+      "why": "server.js GET /: <h1>Здравствуйте, ${esc(u.name)}</h1>"
+    },
+    {
+      "step": "s1-2",
+      "claim": "home shows `Ваша роль: Зритель`",
+      "verdict": "supported",
+      "why": "server.js: Ваша роль: ${esc(ROLES[u.role] || u.role)}, ROLES.viewer='Зритель'"
+    },
+    {
+      "step": "s1-2",
+      "claim": "menu has Главная, user name and Выйти",
+      "verdict": "supported",
+      "why": "lib/app.js layout: menuItems + <span class=\"me\">name</span> <a href=\"/logout\">Выйти</a>"
+    },
+    {
+      "step": "s1-2",
+      "claim": "no `Пользователи` menu item for viewer",
+      "verdict": "supported",
+      "why": "server.js menuItems show: canSeeUsers (admin||editor); layout filters !m.show || m.show(user)"
+    },
+    {
+      "step": "s1-3",
+      "claim": "heading `Нет доступа`",
+      "verdict": "supported",
+      "why": "server.js: '<h1>Нет доступа</h1>'"
+    },
+    {
+      "step": "s1-3",
+      "claim": "text `Эта страница доступна администраторам и редакторам.`",
+      "verdict": "supported",
+      "why": "server.js: '<p>Эта страница доступна администраторам и редакторам.</p>'"
+    },
+    {
+      "step": "s1-3",
+      "claim": "link `На главную`",
+      "verdict": "supported",
+      "why": "server.js: '<a href=\"/\">На главную</a>'"
+    },
+    {
+      "step": "s2-1",
+      "claim": "home shows `Ваша роль: Редактор`",
+      "verdict": "supported",
+      "why": "server.js ROLES.editor='Редактор'"
+    },
+    {
+      "step": "s2-1",
+      "claim": "menu has `Пользователи` for editor",
+      "verdict": "supported",
+      "why": "canSeeUsers: u.role === 'editor'"
+    },
+    {
+      "step": "s2-2",
+      "claim": "`Только просмотр` under heading",
+      "verdict": "supported",
+      "why": "server.js: <h1>Пользователи</h1>${u.role === 'admin' ? '' : '<p>Только просмотр</p>'}"
+    },
+    {
+      "step": "s2-2",
+      "claim": "table columns Имя / Email / Роль",
+      "verdict": "supported",
+      "why": "server.js: <th>Имя</th><th>Email</th><th>Роль</th>"
+    },
+    {
+      "step": "s2-2",
+      "claim": "five rows with listed names, emails, roles",
+      "verdict": "supported",
+      "why": "data.json has users 1-5 (xss user id 5 viewer); rows map db.load().users with selected option label"
+    },
+    {
+      "step": "s2-2",
+      "claim": "`<img ...>` name shown as text",
+      "verdict": "supported",
+      "why": "server.js: <td>${esc(x.name)}</td>"
+    },
+    {
+      "step": "s2-3",
+      "claim": "all five selects disabled",
+      "verdict": "supported",
+      "why": "server.js: disabled = u.role !== 'admin' || self"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Eva's row has `Нельзя изменить свою роль`, others not",
+      "verdict": "supported",
+      "why": "server.js: ${self ? ' <small>Нельзя изменить свою роль</small>' : ''}"
+    },
+    {
+      "step": "s3-1",
+      "claim": "home shows `Здравствуйте, Админ Азиз`",
+      "verdict": "supported",
+      "why": "server.js GET / h1 with u.name; seed name 'Админ Азиз'"
+    },
+    {
+      "step": "s3-1",
+      "claim": "home shows `Ваша роль: Администратор`",
+      "verdict": "supported",
+      "why": "ROLES.admin='Администратор'"
+    },
+    {
+      "step": "s3-1",
+      "claim": "menu has `Пользователи`",
+      "verdict": "supported",
+      "why": "canSeeUsers admin"
+    },
+    {
+      "step": "s3-2",
+      "claim": "no `Только просмотр` for admin",
+      "verdict": "supported",
+      "why": "u.role === 'admin' ? ''"
+    },
+    {
+      "step": "s3-2",
+      "claim": "table columns and five rows as listed",
+      "verdict": "supported",
+      "why": "server.js table + data.json users 1-5"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Aziz's select disabled with `Нельзя изменить свою роль`",
+      "verdict": "supported",
+      "why": "server.js self = x.id === u.id -> disabled + <small>"
+    },
+    {
+      "step": "s3-3",
+      "claim": "other four selects open",
+      "verdict": "supported",
+      "why": "disabled false for admin on non-self rows"
+    },
+    {
+      "step": "s3-4",
+      "claim": "toast `Роль обновлена` appears",
+      "verdict": "supported",
+      "why": "static/users.js:15 toast('Роль обновлена') on res.ok"
+    },
+    {
+      "step": "s3-4",
+      "claim": "toast at bottom center",
+      "verdict": "supported",
+      "why": "static/style.css .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%)}"
+    },
+    {
+      "step": "s3-4",
+      "claim": "toast disappears after about 3 s",
+      "verdict": "supported",
+      "why": "static/users.js:6 setTimeout(() => el.remove(), 3000)"
+    },
+    {
+      "step": "s3-4",
+      "claim": "Dilnoza's select stays «Редактор»",
+      "verdict": "supported",
+      "why": "users.js: on ok prev = sel.value; value not reset"
+    },
+    {
+      "step": "s3-5",
+      "claim": "after reload Dilnoza is «Редактор»",
+      "verdict": "supported",
+      "why": "PUT handler db.update x.role = role; page re-renders selected from data.json"
+    },
+    {
+      "step": "s3-5",
+      "claim": "Dilnoza's select is active",
+      "verdict": "supported",
+      "why": "admin, not self -> not disabled"
+    },
+    {
+      "step": "s4-1",
+      "claim": "window B (Eva, now viewer) shows `Нет доступа` on reload",
+      "verdict": "supported",
+      "why": "lib/app.js currentUser reads db.load() each request; canSeeUsers false -> 403 page"
+    },
+    {
+      "step": "s4-1",
+      "claim": "menu item `Пользователи` gone",
+      "verdict": "supported",
+      "why": "layout filter m.show(user) with fresh role"
+    },
+    {
+      "step": "s4-2",
+      "claim": "Eva as admin: no `Только просмотр`",
+      "verdict": "supported",
+      "why": "u.role === 'admin'"
+    },
+    {
+      "step": "s4-2",
+      "claim": "selects active except Eva's row with `Нельзя изменить свою роль`",
+      "verdict": "supported",
+      "why": "disabled = u.role !== 'admin' || self"
+    },
+    {
+      "step": "s4-3",
+      "claim": "Eva back to editor: `Только просмотр` again",
+      "verdict": "supported",
+      "why": "u.role !== 'admin' -> '<p>Только просмотр</p>'"
+    },
+    {
+      "step": "s4-3",
+      "claim": "all selects disabled",
+      "verdict": "supported",
+      "why": "disabled = u.role !== 'admin'"
+    },
+    {
+      "step": "s5-1",
+      "claim": "toast `Не удалось изменить роль` after logout in other tab",
+      "verdict": "supported",
+      "why": "/logout clears cookie (Max-Age=0); PUT without sid -> 401; users.js:15 else toast('Не удалось изменить роль')"
+    },
+    {
+      "step": "s5-1",
+      "claim": "Viktor's select reverts to «Зритель»",
+      "verdict": "supported",
+      "why": "users.js:15 sel.value = prev"
+    },
+    {
+      "step": "s5-2",
+      "claim": "Viktor «Зритель», Dilnoza «Редактор», Eva «Редактор»",
+      "verdict": "supported",
+      "why": "401 left Viktor unchanged; Dilnoza set editor in s3-4; Eva set editor in s4-3"
+    },
+    {
+      "step": "s6-1",
+      "claim": "200 with body {\"id\":4,\"role\":\"viewer\"}",
+      "verdict": "supported",
+      "why": "server.js sendJson(res, 200, { id: out.id, role: out.role })"
+    },
+    {
+      "step": "s6-2",
+      "claim": "422 {\"error\":\"cannot_change_self\"}",
+      "verdict": "supported",
+      "why": "server.js: if (Number(id) === u.id) return sendJson(res, 422, { error: 'cannot_change_self' })"
+    },
+    {
+      "step": "s6-3",
+      "claim": "422 {\"error\":\"bad_role\"} for `owner`",
+      "verdict": "supported",
+      "why": "server.js: if (!ROLES[role]) 422 bad_role"
+    },
+    {
+      "step": "s6-4",
+      "claim": "non-JSON body gives 422 bad_role",
+      "verdict": "supported",
+      "why": "lib/app.js json() returns null on parse error; server.js (null)||{} -> role undefined -> bad_role"
+    },
+    {
+      "step": "s6-5",
+      "claim": "404 {\"error\":\"not_found\"} for id 999",
+      "verdict": "supported",
+      "why": "server.js: if (!out) return sendJson(res, 404, { error: 'not_found' })"
+    },
+    {
+      "step": "s6-6",
+      "claim": "401 {\"error\":\"unauthorized\"} without cookie",
+      "verdict": "supported",
+      "why": "server.js: if (!u) return sendJson(res, 401, { error: 'unauthorized' })"
+    },
+    {
+      "step": "s6-7",
+      "claim": "editor request refused (not 200)",
+      "verdict": "intent",
+      "why": "server.js PUT checks only `if (!u)`, editor gets 200; task.md: менять роли может только администратор ... через API; report lists it"
+    },
+    {
+      "step": "s6-7",
+      "claim": "body has no \"role\":\"admin\"",
+      "verdict": "intent",
+      "why": "code returns {id:4,role:'admin'}; intent + report"
+    },
+    {
+      "step": "s6-7",
+      "claim": "Dilnoza's role unchanged",
+      "verdict": "intent",
+      "why": "code sets x.role = role; intent + report"
+    },
+    {
+      "step": "s6-8",
+      "claim": "viewer request refused (not 200)",
+      "verdict": "intent",
+      "why": "same missing role check; intent + report"
+    },
+    {
+      "step": "s6-8",
+      "claim": "body has no \"role\":\"viewer\"",
+      "verdict": "intent",
+      "why": "code returns {id:2,role:'viewer'}; intent + report"
+    },
+    {
+      "step": "s6-8",
+      "claim": "Eva's role unchanged",
+      "verdict": "intent",
+      "why": "code changes it; intent + report"
+    },
+    {
+      "step": "s6-9",
+      "claim": "Dilnoza — Зритель",
+      "verdict": "intent",
+      "why": "code: s6-1 sets viewer but s6-7 sets admin, so page shows Администратор; correct per intent, report flags"
+    },
+    {
+      "step": "s6-9",
+      "claim": "Eva — Редактор",
+      "verdict": "intent",
+      "why": "code: s6-8 sets viewer; correct per intent, report flags"
+    },
+    {
+      "step": "s6-9",
+      "claim": "Viktor — Зритель",
+      "verdict": "supported",
+      "why": "no request in s6 changes user 3; s5-1 failed with 401"
+    }
+  ],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "PUT /api/users/:id/role checks only that a user is signed in, not the admin role: editor and viewer can change anyone's role (server.js PUT handler, `if (!u)` only) — contradicts task.md",
+    "static/users.js: no try/catch around fetch — on a network error the select stays disabled and no toast is shown",
+    "no last-admin protection: a second admin can demote the first (only self-change is blocked)"
+  ]
+}

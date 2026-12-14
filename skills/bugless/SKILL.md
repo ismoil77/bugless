@@ -49,12 +49,14 @@ The person only checks. Everything a machine can do before the check — startin
    - 3–8 lines on what was built and why, the user's focus, and the language of this conversation (steps are written in it);
    - what is running: addresses, logins, how the data is reached (database, API, console command);
    - "Read `${CLAUDE_SKILL_DIR}/steps-guide.md` first and follow it.";
-   - the mode and its step limit: normal (about 25), `quick` (at most 7), `ui` (appearance; the screenshot file names you made, see [Screenshots](#screenshots-ui)), `api` (steps with `request`);
+   - the mode and its step limit: normal (about 25), `quick` (at most 7), `ui` (appearance; the screenshot file names you made, see [Screenshots](#screenshots-ui)), `api` (steps with `request`, at most 20);
    - the templates that fit the diff (by name, chosen with `rules/choose-templates.md`), and the paths of `.bugless/context/`, `.bugless/rules.md`, `.bugless/templates/` and `.bugless/references/` if they exist.
 
    The helper prepares the data and files, writes `steps.json`, checks it and returns a short report. Without an Agent tool, follow `${CLAUDE_SKILL_DIR}/steps-guide.md` yourself.
 
    When it returns, check the result yourself: `node "${CLAUDE_SKILL_DIR}/server.js" "<absolute run dir>" --check`. If that fails or the report starts with `bugless: failed`, give the helper the error once more; if it still fails, show the error and stop. A `warning` line about the step count: ask the helper once to trim (not in a recheck, whose steps are all needed); if it still warns, go on.
+
+   **Then have a second helper review the steps**, in a fresh context, so it does not share the first helper's blind spots. Use the Agent tool (general-purpose, foreground) with the same run folder, the same lines on what was built, what is running, the mode and its limit, and "Read `${CLAUDE_SKILL_DIR}/review-guide.md` first and follow it." It writes down what a complete check must show before it reads the steps, tests every claim against the code, fixes `steps.json` in place and returns `bugless review: N fixes`. Skip it in `quick` mode and in a recheck. Run `--check` again after it; if the review broke the file, give the reviewer the error once, and if it still fails, go on with the first helper's file (keep a copy of it before the review: `steps.before-review.json` in the run folder).
 
    Then make sure what `prepared` promises still works, since preparing data can restart or reconfigure things: every address answers, and every login signs in the way the browser does it, with the same request its sign-in form sends and an `Origin: <app address>` header, for each app address that uses it (a request without `Origin` passes even when the browser would be refused).
    - Broken in the stand's setup (a config, a restarted service): fix it once, add the fix to `restore` if it changed a file or setting, tell the user what you changed, and check again.

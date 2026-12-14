@@ -1,0 +1,8 @@
+bugless: ok, 4 scenarios, 22 steps
+- Templates: permissions.md, api.md, list.md, navigation.md, plus rules/always.md and rules/security.md.
+- Prepared: all 4 seed logins checked with Origin. Added test user long-name@example.com (id 5, viewer) with an XSS string and a very long name. Created sessions for Aziz, Eva, Viktor; their cookies go into API-step requests (s3).
+- Restore: node seed.js. Cleanup: test user id 5.
+- Main bug: PUT /api/users/:id/role only checks that someone is logged in, not admin. Confirmed with curl: editor and viewer get 200. Steps s3-1, s3-2, s3-6 will fail.
+- Possible bug: static/users.js has no catch around fetch; step s1-9 expects «Не удалось изменить роль» and rollback on network error, likely to fail.
+- Not settled: no Cache-Control, so Back after logout may show the cached list (s4-1, from security.md); 360 px long name overflow (s1-10); lowered role in an open session not covered.
+- steps-guide.md contains unresolved git conflict markers.

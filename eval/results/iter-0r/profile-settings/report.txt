@@ -1,0 +1,7 @@
+bugless: ok, 4 scenarios, 23 steps
+- prepared: files/ holds photo.png, photo-2.jpg, big-3mb.png (3 MB) and evil.svg. Seed user timur@example.com / timur-pass. Login checked with Origin (302). Over-limit and SVG uploads tried with curl: 413 «Файл больше 2 МБ», 422 «Только PNG или JPEG».
+- templates: form.md, upload.md, navigation.md.
+- restore: node seed.js. cleanup: uploaded uploads/u1-*.
+- likely bug (s2-10): static/profile.js does not update the name in the header (nav .me) after saving, although the brief says it should. The step expects the brief's behaviour.
+- not covered: initials not recalculated after a name change until reload; bio server error has no element (unreachable due to maxlength); file type from extension; no error handling on upload/delete.
+- steps-guide.md contains unresolved merge-conflict markers.

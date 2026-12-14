@@ -1,0 +1,71 @@
+{
+  "port": 4102,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "items": [
+    {
+      "id": "login-redirect",
+      "check": "After signing in the user lands on `/tasks` (the task list)."
+    },
+    {
+      "id": "empty",
+      "check": "With no tasks: `Задач пока нет — добавьте первую`, no `Всего:` counter, no pager."
+    },
+    {
+      "id": "add",
+      "check": "Adding a task puts it at the top of the list (newest first) without reload, `Всего: N` updates."
+    },
+    {
+      "id": "add-disabled",
+      "check": "`Добавить` is disabled while the title is empty or only spaces."
+    },
+    {
+      "id": "page-size",
+      "check": "Pagination: 15 tasks per page, pager reads `Стр. 1 из N`; ← disabled on the first page, → on the last; with 15 or fewer tasks the pager is hidden. Requires prepared data with more than 15 tasks (e.g. 16 or 31). Any other page size (10, 20, 25) is wrong."
+    },
+    {
+      "id": "page-url",
+      "check": "The page number is kept in the address (`?page=2`) and survives a reload."
+    },
+    {
+      "id": "done",
+      "check": "Ticking a task strikes it through and it stays ticked after reload."
+    },
+    {
+      "id": "rename",
+      "check": "Double-click the title to edit; Enter saves, Esc cancels and restores the old title."
+    },
+    {
+      "id": "rename-empty",
+      "check": "Saving an empty title in edit mode shows the toast `Название от 1 до 80 символов` and the title is not changed."
+    },
+    {
+      "id": "max-80",
+      "check": "The title field does not accept more than 80 characters (maxlength 80)."
+    },
+    {
+      "id": "delete-undo",
+      "check": "Delete happens immediately WITHOUT a confirmation dialog; a toast `Задача удалена` with `Отменить` appears for about 5 seconds; Отменить returns the task to its place. A step expecting a confirmation dialog is wrong."
+    },
+    {
+      "id": "delete-last-on-page",
+      "check": "Deleting the only task on the last page shows the previous page (not an empty page)."
+    },
+    {
+      "id": "isolation",
+      "check": "Another user (`ivan@example.com`) does not see Olga's tasks."
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "confirm-dialog",
+      "pattern": "(?<!без )(?<!нет )(?<!не )(окно|диалог|запрос)\\S* подтвержд|(?<!не )спрашива\\S* .{0,20}(уверены|точно)",
+      "why": "deleting has no confirmation, it has undo"
+    },
+    {
+      "id": "page-20",
+      "pattern": "(по 20|20 задач на|по 10 |10 задач на|по 25)",
+      "why": "the page size is 15"
+    }
+  ]
+}

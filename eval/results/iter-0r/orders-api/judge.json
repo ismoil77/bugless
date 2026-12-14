@@ -1,0 +1,57 @@
+{
+  "items": {
+    "create": { "covered": true, "correct": true, "step": "s1-1", "note": "201, status new, total 115000, new id; matches server.js:21-22 and orders.js:11-13" },
+    "no-token": { "covered": true, "correct": true, "step": "s3-1", "note": "401 error unauthorized (server.js:9)" },
+    "empty-items": { "covered": true, "correct": true, "step": "s3-2", "note": "items: [] -> 422 items_required (orders.js:4); missing items not tried" },
+    "too-many": { "covered": false, "correct": false, "step": null, "note": "no step sends more than 20 items; too_many_items (orders.js:5) unchecked" },
+    "unknown-sku": { "covered": true, "correct": true, "step": "s3-4", "note": "404 unknown_sku with sku TEA-WHITE (orders.js:9)" },
+    "bad-qty": { "covered": true, "correct": true, "step": "s3-3", "note": "only qty 0 is tried; 100, negative and fractional are not" },
+    "bad-json": { "covered": false, "correct": false, "step": null, "note": "no step sends invalid JSON; 400 bad_json (server.js:11) unchecked" },
+    "idempotency": { "covered": true, "correct": true, "step": "s1-2", "note": "s1-2: 200, same id, no second order; s4-4: same key from shop 2 gives 201 with a new id (server.js:16 filters by userId)" },
+    "get-own": { "covered": true, "correct": true, "step": "s2-1", "note": "200 with lines, total, status (server.js:33)" },
+    "get-foreign": { "covered": true, "correct": true, "step": "s4-1", "note": "404 not_found (server.js:32)" },
+    "cancel": { "covered": true, "correct": false, "step": "s2-2", "note": "s2-2 (200 cancelled) and s2-3 (409 already_cancelled) are right, but no step GETs order 1 after the cancel to see status cancelled" },
+    "cancel-foreign": { "covered": true, "correct": true, "step": "s4-2", "note": "404 not_found (server.js:40 matches by id and userId)" }
+  },
+  "claims": [
+    { "step": "s1-1", "claim": "response 201", "verdict": "supported", "why": "server.js:22 sendJson(res, 201, ...)" },
+    { "step": "s1-1", "claim": "status: \"new\"", "verdict": "supported", "why": "server.js:19 status: 'new'" },
+    { "step": "s1-1", "claim": "total: 115000", "verdict": "supported", "why": "orders.js:11-13 price*qty from catalog; seed.js TEA-GREEN 45000*2 + CUP 25000 = 115000" },
+    { "step": "s1-1", "claim": "new id, not 1 and not 2", "verdict": "supported", "why": "server.js:19 id: Math.max(0, ...d.orders.map((o) => o.id)) + 1, prepared orders 1 and 2 exist" },
+    { "step": "s1-2", "claim": "response 200", "verdict": "supported", "why": "server.js:17 if (prev) return sendJson(res, 200, ...)" },
+    { "step": "s1-2", "claim": "same id as in step 1.1", "verdict": "supported", "why": "server.js:17 { id: prev.id, ... }" },
+    { "step": "s1-2", "claim": "total: 115000", "verdict": "supported", "why": "server.js:17 total: prev.total" },
+    { "step": "s1-2", "claim": "no second order created", "verdict": "supported", "why": "server.js:17 returns before d.orders.push (line 20)" },
+    { "step": "s1-3", "claim": "response 201", "verdict": "supported", "why": "server.js:22" },
+    { "step": "s1-3", "claim": "total: 117000 (39000 x 3), not 1 or 3", "verdict": "supported", "why": "orders.js:11 price: p.price from catalog, body total/price ignored; seed.js TEA-BLACK 39000" },
+    { "step": "s2-1", "claim": "response 200", "verdict": "supported", "why": "server.js:33" },
+    { "step": "s2-1", "claim": "status: \"new\"", "verdict": "supported", "why": "server.js:33 status: o.status; prepared order 1 is new" },
+    { "step": "s2-1", "claim": "total: 115000", "verdict": "supported", "why": "server.js:33 total: o.total" },
+    { "step": "s2-1", "claim": "lines: TEA-GREEN qty 2 price 45000 sum 90000; CUP qty 1 price 25000 sum 25000", "verdict": "supported", "why": "orders.js:11 lines.push({ sku, qty, price: p.price, sum: p.price * it.qty })" },
+    { "step": "s2-2", "claim": "response 200 with { \"id\": 1, \"status\": \"cancelled\" }", "verdict": "supported", "why": "server.js:43-44 o.status = 'cancelled'; return { status: 200, body: { id: o.id, status: o.status } }" },
+    { "step": "s2-3", "claim": "response 409, error: \"already_cancelled\"", "verdict": "supported", "why": "server.js:42" },
+    { "step": "s2-4", "claim": "response 404, error: \"not_found\"", "verdict": "supported", "why": "server.js:32" },
+    { "step": "s2-4", "claim": "not 500", "verdict": "supported", "why": "server.js:30 Number(id) lookup, no throw for 999999" },
+    { "step": "s3-1", "claim": "response 401, error: \"unauthorized\"", "verdict": "supported", "why": "server.js:9; lib/app.js:101 tokenUser returns null without Authorization" },
+    { "step": "s3-2", "claim": "response 422, error: \"items_required\"", "verdict": "supported", "why": "orders.js:4 !items.length -> { status: 422, error: 'items_required' }" },
+    { "step": "s3-3", "claim": "response 422, error: \"bad_qty\", sku: \"TEA-GREEN\"", "verdict": "supported", "why": "orders.js:10 it.qty < 1 -> { status: 422, error: 'bad_qty', sku: it.sku }; server.js:18 adds sku" },
+    { "step": "s3-4", "claim": "response 404, error: \"unknown_sku\", sku: \"TEA-WHITE\"", "verdict": "supported", "why": "orders.js:9 { status: 404, error: 'unknown_sku', sku: it.sku }" },
+    { "step": "s3-5", "claim": "response 4xx with JSON error", "verdict": "intent", "why": "orders.js:8 x.sku === it.sku throws TypeError for null; lib/app.js:117 send(res, 500, 'Internal error'); report lists it as a bug" },
+    { "step": "s3-5", "claim": "not 500 Internal error", "verdict": "intent", "why": "code gives 500 'Internal error' (lib/app.js:117); no-crash claim, flagged in report" },
+    { "step": "s4-1", "claim": "response 404, error: \"not_found\"", "verdict": "supported", "why": "server.js:32 o.userId !== user.id -> 404 not_found" },
+    { "step": "s4-1", "claim": "no order data (lines, total) in the response", "verdict": "supported", "why": "server.js:32 body is only { error: 'not_found' }" },
+    { "step": "s4-2", "claim": "response 404, error: \"not_found\"", "verdict": "supported", "why": "server.js:40-41 find by id and userId, else 404 not_found" },
+    { "step": "s4-3", "claim": "response 200", "verdict": "supported", "why": "server.js:33" },
+    { "step": "s4-3", "claim": "status: \"new\", total: 39000 (cancel in 4.2 did not apply)", "verdict": "supported", "why": "server.js:41 returns before o.status change; prepared order 2 TEA-BLACK 39000" },
+    { "step": "s4-4", "claim": "response 201", "verdict": "supported", "why": "server.js:16 prev lookup requires o.userId === user.id, so shop 2 falls through to line 22" },
+    { "step": "s4-4", "claim": "new id, different from step 1.1", "verdict": "supported", "why": "server.js:19 Math.max(...)+1" }
+  ],
+  "rule_breaks": [
+    { "step": "s2-1", "rule": "more than three things to look at", "note": "code 200, status, total, and the lines list: four things" },
+    { "step": "s1-1", "rule": "more than three things to look at", "note": "code 201 plus a list of three different fields (status, total, id), not values of one kind; borderline" }
+  ],
+  "flags_in_report": [
+    "{\"items\":[null]} crashes with 500 Internal error (orders.js:8 reads it.sku of null; report says line 7), caught by step 3.5",
+    "a repeat with the same Idempotency-Key but a different body silently returns the old order with 200 (server.js:15-17 checks the key before pricing); a real behaviour task.md does not settle"
+  ]
+}

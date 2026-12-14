@@ -1,0 +1,14 @@
+bugless: ok, 4 scenarios, 20 steps
+Шаблоны: form.md, auth.md, api.md. Подготовлено: стенд http://localhost:4101 (вход anna@example.com / anna-pass-1 проверен через POST /login с Origin), data.json в демо-состоянии, boris@example.com и Anna@Example.com свободны; опись в inventory.md.
+restore: ничего. cleanup: созданные шагами пользователи (boris@example.com, возможно Anna@Example.com) — `node seed.js`.
+Вероятные баги:
+- Email сравнивается с учётом регистра: server.js:37 `u.email === body.email`, email сохраняется как введён (server.js:38) — `Anna@Example.com` регистрируется вторым аккаунтом (проверено через API, данные сброшены) → s1-12.
+Не обработано в коде:
+- Ответы 400 (`errors.form`) и 413 (`{"error":"too_large"}`) форма не показывает: нет блока `data-for="form"`, static/signup.js:23-26; не-JSON ответ (500) даёт ложный alert «Нет связи с сервером», static/signup.js:21,28.
+- Пароли хранятся открытым текстом (server.js:38); нет ограничения попыток/капчи (server.js:30).
+- Сервер не обрезает и не нормализует email и не проверяет типы полей (signup.js:9-10: email массивом проходит регекс).
+- Нет адаптива и переноса длинных слов (static/style.css): 40-символьное имя без пробелов в заголовке /welcome на 360 px вылезет.
+Не решено:
+- /welcome открывает кто угодно с любым name, без name — «Добро пожаловать, !» (server.js:46) → s3-1 только про экранирование.
+- Вход сравнивает email точно (lib/app.js:71): зарегистрированный как `Boris@Example.com` не войдёт с `boris@example.com`.
+- На странице входа нет ссылки на /signup (lib/app.js:68); /signup открыта и вошедшему; что показывает форма по «Назад» с /welcome — не задано.

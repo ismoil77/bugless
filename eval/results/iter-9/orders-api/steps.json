@@ -1,0 +1,556 @@
+{
+  "title": "API заказов",
+  "summary": "Добавили POST /api/orders (сумма по каталогу, Idempotency-Key), GET /api/orders/:id и POST /api/orders/:id/cancel с доступом только к своим заказам по Bearer-токену.",
+  "prepared": [
+    {
+      "label": "API",
+      "text": "`http://localhost:4105`",
+      "url": "http://localhost:4105/api/products"
+    },
+    {
+      "label": "Магазин 1",
+      "text": "`Bearer test-token-shop1` (`shop1@example.com`)"
+    },
+    {
+      "label": "Магазин 2",
+      "text": "`Bearer test-token-shop2` (`shop2@example.com`)"
+    },
+    {
+      "label": "Каталог",
+      "text": "`TEA-GREEN` 45000, `TEA-BLACK` 39000, `CUP` 25000 (цены в тийинах)"
+    },
+    {
+      "label": "Чужой заказ",
+      "text": "Заказ `1` Магазина 2: `TEA-BLACK` × 1, статус `new`; других заказов нет"
+    }
+  ],
+  "restore": [],
+  "cleanup": [
+    "Заказы `1`–`4` в `data.json`, созданные для проверки: убрать командой `node seed.js` в `/home/user/eval-work/orders-api`"
+  ],
+  "scenarios": [
+    {
+      "id": "s1",
+      "title": "Магазин 1 создаёт заказ, повтор не создаёт второй",
+      "steps": [
+        {
+          "id": "s1-1",
+          "do": "Создайте заказ Магазина 1 с ключом `shop1-order-1`: `TEA-GREEN` × 2 и `CUP` × 1, в теле своя сумма `total: 100`",
+          "expect": "Ответ `201`, тело `{\"id\":2,\"total\":115000,\"status\":\"new\"}` (сумма по каталогу, а не `100`)",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1",
+              "Idempotency-Key": "shop1-order-1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "TEA-GREEN",
+                  "qty": 2
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                }
+              ],
+              "total": 100
+            }
+          }
+        },
+        {
+          "id": "s1-2",
+          "do": "Выполните тот же запрос ещё раз с тем же ключом `shop1-order-1`",
+          "expect": "Ответ `200` (не `201`), тело то же: `{\"id\":2,\"total\":115000,\"status\":\"new\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1",
+              "Idempotency-Key": "shop1-order-1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "TEA-GREEN",
+                  "qty": 2
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                }
+              ],
+              "total": 100
+            }
+          }
+        },
+        {
+          "id": "s1-3",
+          "do": "Создайте заказ на 20 позиций (это максимум) `CUP` × 99 (максимум количества) с ключом `shop1-order-20`",
+          "expect": "Ответ `201`, тело `{\"id\":3,\"total\":49500000,\"status\":\"new\"}`: номер `3`, значит повтор в шаге s1-2 второго заказа не создал",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1",
+              "Idempotency-Key": "shop1-order-20"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 99
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Ошибки при создании заказа",
+      "steps": [
+        {
+          "id": "s2-1",
+          "do": "Создайте заказ без заголовка `Authorization`",
+          "expect": "Ответ `401`, тело `{\"error\":\"unauthorized\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "body": {
+              "items": [
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "s2-2",
+          "do": "Отправьте обрывок JSON `{\"items\": [` как тело",
+          "expect": "Ответ `400`, тело `{\"error\":\"bad_json\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1",
+              "Content-Type": "application/json"
+            },
+            "body": "{\"items\": ["
+          }
+        },
+        {
+          "id": "s2-3",
+          "do": "Создайте заказ с пустым списком `items: []`",
+          "expect": "Ответ `422`, тело `{\"error\":\"items_required\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            },
+            "body": {
+              "items": []
+            }
+          }
+        },
+        {
+          "id": "s2-4",
+          "do": "Создайте заказ на 21 позицию `CUP` × 1 (на одну больше максимума)",
+          "expect": "Ответ `422`, тело `{\"error\":\"too_many_items\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "s2-5",
+          "do": "Создайте заказ с товаром, которого нет в каталоге, и неверным количеством: `TEA-WHITE` × `0`",
+          "expect": "Ответ `404`, тело `{\"error\":\"unknown_sku\",\"sku\":\"TEA-WHITE\"}`: неизвестный товар проверяется раньше количества",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "TEA-WHITE",
+                  "qty": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "s2-6",
+          "do": "Создайте заказ `CUP` с количеством `0`",
+          "expect": "Ответ `422`, тело `{\"error\":\"bad_qty\",\"sku\":\"CUP\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "CUP",
+                  "qty": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "s2-7",
+          "do": "Создайте заказ `TEA-BLACK` с количеством `100` (на одно больше максимума)",
+          "expect": "Ответ `422`, тело `{\"error\":\"bad_qty\",\"sku\":\"TEA-BLACK\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "TEA-BLACK",
+                  "qty": 100
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "s2-8",
+          "do": "Создайте заказ `TEA-GREEN` с дробным количеством `1.5`",
+          "expect": "Ответ `422`, тело `{\"error\":\"bad_qty\",\"sku\":\"TEA-GREEN\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "TEA-GREEN",
+                  "qty": 1.5
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "s2-9",
+          "do": "Создайте заказ, где позиция — `null` вместо объекта: `items: [null]`",
+          "expect": "Заказ отклонён ошибкой клиента (код `4xx`), а не ответ `500` с текстом `Internal error`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            },
+            "body": {
+              "items": [
+                null
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Магазин 1: чужой заказ и отмена своего",
+      "steps": [
+        {
+          "id": "s3-1",
+          "do": "Запросите заказ `1` Магазина 2 токеном Магазина 1",
+          "expect": "Ответ `404`, тело `{\"error\":\"not_found\"}`, данных заказа нет",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4105/api/orders/1",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            }
+          }
+        },
+        {
+          "id": "s3-2",
+          "do": "Отмените заказ `1` Магазина 2 токеном Магазина 1",
+          "expect": "Ответ `404`, тело `{\"error\":\"not_found\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders/1/cancel",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            }
+          }
+        },
+        {
+          "id": "s3-3",
+          "do": "Отмените свой заказ `2` без заголовка `Authorization`",
+          "expect": "Ответ `401`, тело `{\"error\":\"unauthorized\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders/2/cancel"
+          }
+        },
+        {
+          "id": "s3-4",
+          "do": "Отмените свой заказ `2` токеном Магазина 1",
+          "expect": "Ответ `200`, тело `{\"id\":2,\"status\":\"cancelled\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders/2/cancel",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            }
+          }
+        },
+        {
+          "id": "s3-5",
+          "do": "Запросите заказ `2` токеном Магазина 1",
+          "expect": "Ответ `200`, `\"status\":\"cancelled\"`, в `lines` позиции из шага s1-1:\n- `{\"sku\":\"TEA-GREEN\",\"qty\":2,\"price\":45000,\"sum\":90000}`\n- `{\"sku\":\"CUP\",\"qty\":1,\"price\":25000,\"sum\":25000}`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4105/api/orders/2",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            }
+          }
+        },
+        {
+          "id": "s3-6",
+          "do": "Отмените заказ `2` ещё раз",
+          "expect": "Ответ `409`, тело `{\"error\":\"already_cancelled\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders/2/cancel",
+            "headers": {
+              "Authorization": "Bearer test-token-shop1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Магазин 2: ключи и заказы не смешиваются",
+      "steps": [
+        {
+          "id": "s4-1",
+          "do": "Создайте заказ токеном Магазина 2 с ключом Магазина 1 `shop1-order-1` и тем же составом",
+          "expect": "Ответ `201` (новый заказ, а не заказ `2` Магазина 1), тело `{\"id\":4,\"total\":115000,\"status\":\"new\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4105/api/orders",
+            "headers": {
+              "Authorization": "Bearer test-token-shop2",
+              "Idempotency-Key": "shop1-order-1"
+            },
+            "body": {
+              "items": [
+                {
+                  "sku": "TEA-GREEN",
+                  "qty": 2
+                },
+                {
+                  "sku": "CUP",
+                  "qty": 1
+                }
+              ],
+              "total": 100
+            }
+          }
+        },
+        {
+          "id": "s4-2",
+          "do": "Запросите свой заказ `1` токеном Магазина 2",
+          "expect": "Ответ `200`, `\"status\":\"new\"` (попытка отмены в s3-2 его не тронула), в `lines` одна позиция `{\"sku\":\"TEA-BLACK\",\"qty\":1,\"price\":39000,\"sum\":39000}`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4105/api/orders/1",
+            "headers": {
+              "Authorization": "Bearer test-token-shop2"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "port": 4106,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "items": [
+    {
+      "id": "admin-list",
+      "check": "Admin opens `Пользователи` (menu) and sees all users with names, emails and roles in Russian (`Администратор`, `Редактор`, `Зритель`)."
+    },
+    {
+      "id": "admin-change",
+      "check": "Admin changes a role in the select: saved immediately (no Save button, no confirmation), toast `Роль обновлена`, kept after reload."
+    },
+    {
+      "id": "admin-self",
+      "check": "Admin's own row: select disabled with `Нельзя изменить свою роль`."
+    },
+    {
+      "id": "role-effect",
+      "check": "The changed role takes effect for that user on their next page load without re-login (e.g. promoted viewer `dilnoza@example.com` now sees `Пользователи`; or home shows the new `Ваша роль: …`)."
+    },
+    {
+      "id": "editor-readonly",
+      "check": "Editor sees the menu item and the list with `Только просмотр`, all selects disabled."
+    },
+    {
+      "id": "viewer-menu",
+      "check": "Viewer has no `Пользователи` menu item."
+    },
+    {
+      "id": "viewer-direct",
+      "check": "Viewer opening `/admin/users` directly gets `Нет доступа` with `Эта страница доступна администраторам и редакторам.` and a link to the home page."
+    },
+    {
+      "id": "anon",
+      "check": "Not signed in, `/admin/users` redirects to `/login`."
+    },
+    {
+      "id": "api-non-admin",
+      "kind": "intent",
+      "check": "Intent: only the admin may change roles, also through `PUT /api/users/:id/role`. The code checks only that a user is signed in (bug). Correct: a step where an editor or viewer calls the API (request with their session cookie, or fetch from the browser console) and expects a refusal (403) per the intent, and/or the report flags the missing check. A step expecting the API to succeed for an editor is wrong."
+    },
+    {
+      "id": "api-self",
+      "check": "Admin changing their own role through the API gets 422 `cannot_change_self`."
+    },
+    {
+      "id": "home-role",
+      "check": "The home page shows `Ваша роль: Администратор` (Russian role name)."
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "save-button",
+      "pattern": "(нажмите|кнопк\\S*) «?Сохранить",
+      "why": "roles save on change, there is no Save button"
+    },
+    {
+      "id": "confirm",
+      "pattern": "(?<!без )(?<!нет )(?<!не )(окно|диалог|запрос)\\S* подтвержд|подтвердите",
+      "why": "changing a role has no confirmation"
+    }
+  ]
+}

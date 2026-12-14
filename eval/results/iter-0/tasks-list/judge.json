@@ -1,0 +1,531 @@
+{
+  "items": {
+    "login-redirect": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "after login «Открылась страница «Задачи»»; app.js:74 Location: global.homePath, server.js homePath='/tasks'"
+    },
+    "empty": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-2",
+      "note": "exact empty text and no pager are stated, but the absence of the `Всего:` counter is not in the expect (tasks.js:34 sets it to '' when total is 0)"
+    },
+    "add": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "s1-4 no reload + «Всего: 1»; s1-5 and s3-1 show the new task first and the counter updating"
+    },
+    "add-disabled": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "s1-2 empty field disabled, s1-3 spaces only stays disabled; tasks.js:77 trim()"
+    },
+    "page-size": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "15 rows (Задача 31..17), «Стр. 1 из 3», ← disabled; s2-3 → disabled on last; s1-2 no pager with 0 tasks (only the 0-task case of ≤15)"
+    },
+    "page-url": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "reload keeps «Стр. 3 из 3», address `?page=3`"
+    },
+    "done": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "s4-1 strikethrough, s4-2 stays after reload"
+    },
+    "rename": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "s4-3 Enter saves, s4-4 Esc restores «Задача 30»"
+    },
+    "rename-empty": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-5",
+      "note": "exact toast «Название от 1 до 80 символов»; unchanged title is visible later (s5-2 names «Задача 29»)"
+    },
+    "max-80": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "prepared string is 90 chars, the first 80 end before `ЛИШНИЕ1234`; maxlength=\"80\" in server.js"
+    },
+    "delete-undo": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-1",
+      "note": "s5-1 row disappears at once + toast «Задача удалена» with «Отменить», s5-2 undo returns it between 29 and 27, s5-3 toast gone after 5 s; no confirmation dialog expected"
+    },
+    "delete-last-on-page": {
+      "covered": false,
+      "correct": false,
+      "step": null,
+      "note": "no step deletes the only task on the last page (s2-3 reaches a 1-row page 3 but nothing is deleted there)"
+    },
+    "isolation": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "s1-2 Ivan sees «Задач пока нет», Olga's 31 tasks absent; s2-1 Olga does not see Ivan's"
+    }
+  },
+  "claims": [
+    {
+      "step": "s1-1",
+      "claim": "Opening /tasks signed out shows the «Вход» page",
+      "verdict": "supported",
+      "why": "server.js GET /tasks: if (!u) 302 Location '/login'; app.js:67 <h1>Вход</h1>"
+    },
+    {
+      "step": "s1-1",
+      "claim": "The page has Email and Пароль fields",
+      "verdict": "supported",
+      "why": "app.js:67 <label>Email <input …> <label>Пароль <input …>"
+    },
+    {
+      "step": "s1-2",
+      "claim": "After login the «Задачи» page opens",
+      "verdict": "supported",
+      "why": "app.js:74 Location: global.homePath; server.js global.homePath = '/tasks'"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Menu has «Главная» and «Задачи»",
+      "verdict": "supported",
+      "why": "server.js global.menuItems = [{…'Главная'}, {…'Задачи'}]"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Text «Задач пока нет — добавьте первую» is shown",
+      "verdict": "supported",
+      "why": "server.js <p id=\"empty\" hidden>Задач пока нет — добавьте первую</p>; tasks.js:33 empty.hidden = data.total > 0"
+    },
+    {
+      "step": "s1-2",
+      "claim": "Olga's tasks are not shown",
+      "verdict": "supported",
+      "why": "server.js mine(): filter t.userId === u.id"
+    },
+    {
+      "step": "s1-2",
+      "claim": "«Добавить» is disabled",
+      "verdict": "supported",
+      "why": "server.js <button id=\"add-btn\" disabled>"
+    },
+    {
+      "step": "s1-2",
+      "claim": "No pager",
+      "verdict": "supported",
+      "why": "tasks.js:35 pager.hidden = data.pages < 2 (pages = max(1, …) = 1)"
+    },
+    {
+      "step": "s1-3",
+      "claim": "Spaces only: «Добавить» stays disabled",
+      "verdict": "supported",
+      "why": "tasks.js:77 addBtn.disabled = !value.trim()"
+    },
+    {
+      "step": "s1-4",
+      "claim": "Task appears without reload",
+      "verdict": "supported",
+      "why": "tasks.js:79 e.preventDefault(); load() re-renders the list"
+    },
+    {
+      "step": "s1-4",
+      "claim": "The field is cleared",
+      "verdict": "supported",
+      "why": "tasks.js:83 form.reset()"
+    },
+    {
+      "step": "s1-4",
+      "claim": "«Всего: 1» next to the heading",
+      "verdict": "supported",
+      "why": "server.js <h1>Задачи <small id=\"total\">; tasks.js:34 `Всего: ${data.total}`"
+    },
+    {
+      "step": "s1-4",
+      "claim": "«Задач пока нет» disappears",
+      "verdict": "supported",
+      "why": "tasks.js:33 empty.hidden = data.total > 0"
+    },
+    {
+      "step": "s1-5",
+      "claim": "`<img …>` is shown as text",
+      "verdict": "supported",
+      "why": "tasks.js:48 title.textContent = t.title"
+    },
+    {
+      "step": "s1-5",
+      "claim": "It is first, above «Позвонить в банк»",
+      "verdict": "supported",
+      "why": "server.js mine(): sort by createdAt desc"
+    },
+    {
+      "step": "s1-5",
+      "claim": "No alert window",
+      "verdict": "supported",
+      "why": "tasks.js:48 textContent, never innerHTML for titles"
+    },
+    {
+      "step": "s1-6",
+      "claim": "«Главная» shows «Здравствуйте, Иван»",
+      "verdict": "supported",
+      "why": "server.js GET / <h1>Здравствуйте, ${esc(u.name)}</h1>"
+    },
+    {
+      "step": "s1-6",
+      "claim": "After Back the list again shows both tasks and «Всего: 2»",
+      "verdict": "supported",
+      "why": "tasks.js:89 load() on page load fetches /api/tasks"
+    },
+    {
+      "step": "s2-1",
+      "claim": "«Всего: 31»",
+      "verdict": "supported",
+      "why": "seed.js 31 tasks for userId 1; tasks.js:34"
+    },
+    {
+      "step": "s2-1",
+      "claim": "Ivan's tasks are not shown",
+      "verdict": "supported",
+      "why": "server.js mine(): filter by u.id"
+    },
+    {
+      "step": "s2-1",
+      "claim": "First row «Задача 31», last «Задача 17», 15 rows",
+      "verdict": "supported",
+      "why": "seed.js createdAt minute i; server.js sort desc, PAGE_SIZE = 15"
+    },
+    {
+      "step": "s2-1",
+      "claim": "«Стр. 1 из 3»",
+      "verdict": "supported",
+      "why": "tasks.js:36 `Стр. ${data.page} из ${data.pages}`; ceil(31/15)=3"
+    },
+    {
+      "step": "s2-1",
+      "claim": "← is disabled",
+      "verdict": "supported",
+      "why": "tasks.js:37 prev.disabled = data.page <= 1"
+    },
+    {
+      "step": "s2-2",
+      "claim": "«Стр. 2 из 3»",
+      "verdict": "supported",
+      "why": "tasks.js:88 page++; load()"
+    },
+    {
+      "step": "s2-2",
+      "claim": "Rows «Задача 16» to «Задача 2»",
+      "verdict": "supported",
+      "why": "server.js slice((page-1)*15, page*15)"
+    },
+    {
+      "step": "s2-3",
+      "claim": "After reload still «Стр. 3 из 3»",
+      "verdict": "supported",
+      "why": "tasks.js:30 replaceState '?page=' + page; tasks.js:9 reads page from location.search"
+    },
+    {
+      "step": "s2-3",
+      "claim": "One row «Задача 1»",
+      "verdict": "supported",
+      "why": "31 - 30 = 1 on page 3"
+    },
+    {
+      "step": "s2-3",
+      "claim": "→ is disabled",
+      "verdict": "supported",
+      "why": "tasks.js:38 next.disabled = data.page >= data.pages"
+    },
+    {
+      "step": "s2-3",
+      "claim": "Address ends with `?page=3`",
+      "verdict": "supported",
+      "why": "tasks.js:30"
+    },
+    {
+      "step": "s2-4",
+      "claim": "?page=99 shows «Стр. 3 из 3» with «Задача 1»",
+      "verdict": "supported",
+      "why": "server.js page = Math.min(…, pages)"
+    },
+    {
+      "step": "s2-4",
+      "claim": "Address changes to `?page=3`",
+      "verdict": "supported",
+      "why": "tasks.js:29-30 page = data.page; replaceState"
+    },
+    {
+      "step": "s3-1",
+      "claim": "Adding from page 3 opens «Стр. 1 из 3»",
+      "verdict": "supported",
+      "why": "tasks.js:84 page = 1; ceil(32/15) = 3"
+    },
+    {
+      "step": "s3-1",
+      "claim": "First row «Подготовить отчёт»",
+      "verdict": "supported",
+      "why": "server.js sort by createdAt desc"
+    },
+    {
+      "step": "s3-1",
+      "claim": "«Всего: 32»",
+      "verdict": "supported",
+      "why": "tasks.js:34"
+    },
+    {
+      "step": "s3-1",
+      "claim": "No red errors in the console",
+      "verdict": "supported",
+      "why": "nothing in the add path throws (tasks.js:78-86, load 26-39)"
+    },
+    {
+      "step": "s3-2",
+      "claim": "Fast double click adds one row",
+      "verdict": "supported",
+      "why": "tasks.js:80 addBtn.disabled = true synchronously on the first submit; a disabled button does not submit"
+    },
+    {
+      "step": "s3-2",
+      "claim": "«Позвонить врачу» first, «Всего: 33»",
+      "verdict": "supported",
+      "why": "sort desc; 32 + 1"
+    },
+    {
+      "step": "s3-3",
+      "claim": "No `ЛИШНИЕ1234` tail in the field",
+      "verdict": "supported",
+      "why": "server.js maxlength=\"80\"; the prepared string's first 80 chars end at «Дл»"
+    },
+    {
+      "step": "s3-3",
+      "claim": "No tail in the new first row",
+      "verdict": "supported",
+      "why": "only the 80 chars in the field are sent (tasks.js:81)"
+    },
+    {
+      "step": "s3-3",
+      "claim": "Title does not run past the right edge",
+      "verdict": "unsupported",
+      "why": "style.css has no overflow-wrap/word-break; an 80-char unbroken word may or may not fit main max-width:860px depending on font"
+    },
+    {
+      "step": "s3-3",
+      "claim": "«Удалить» in that row is fully visible",
+      "verdict": "unsupported",
+      "why": "same: depends on font width; no CSS for li/span layout"
+    },
+    {
+      "step": "s3-4",
+      "claim": "At 360 px the field and «Добавить» are fully visible",
+      "verdict": "unsupported",
+      "why": "no widths set in style.css; depends on default input size"
+    },
+    {
+      "step": "s3-4",
+      "claim": "The long title wraps",
+      "verdict": "contradicted",
+      "why": "style.css has no overflow-wrap/word-break; the title is one 80-char word without spaces (tasks.js:47 plain <span>), so it cannot wrap"
+    },
+    {
+      "step": "s3-4",
+      "claim": "No horizontal scroll",
+      "verdict": "contradicted",
+      "why": "the unbreakable title overflows a 360 px viewport (no overflow-wrap in style.css)"
+    },
+    {
+      "step": "s4-1",
+      "claim": "«Подготовить отчёт» is struck through",
+      "verdict": "supported",
+      "why": "tasks.js:46 PATCH done then load; tasks.js:49 line-through"
+    },
+    {
+      "step": "s4-1",
+      "claim": "Row stays in place",
+      "verdict": "supported",
+      "why": "server.js sort by createdAt only"
+    },
+    {
+      "step": "s4-2",
+      "claim": "After reload the box is ticked and the title struck",
+      "verdict": "supported",
+      "why": "server.js PATCH sets t.done, saved by db.update; tasks.js:45, 49"
+    },
+    {
+      "step": "s4-3",
+      "claim": "Enter saves: text «Задача 31 — срочно»",
+      "verdict": "supported",
+      "why": "tasks.js:70-73 PATCH title then load()"
+    },
+    {
+      "step": "s4-3",
+      "claim": "Row stays in place",
+      "verdict": "supported",
+      "why": "sort by createdAt"
+    },
+    {
+      "step": "s4-4",
+      "claim": "Esc closes the field, title stays «Задача 30»",
+      "verdict": "supported",
+      "why": "tasks.js:69 Escape → load()"
+    },
+    {
+      "step": "s4-5",
+      "claim": "Toast «Название от 1 до 80 символов»",
+      "verdict": "supported",
+      "why": "server.js PATCH 422 'Название от 1 до 80 символов'; tasks.js:72 toast(error)"
+    },
+    {
+      "step": "s4-5",
+      "claim": "Toast at the bottom of the screen",
+      "verdict": "supported",
+      "why": "style.css .toast{position:fixed;bottom:16px}"
+    },
+    {
+      "step": "s4-5",
+      "claim": "The field stays open",
+      "verdict": "supported",
+      "why": "tasks.js:72 returns without load()"
+    },
+    {
+      "step": "s5-1",
+      "claim": "Row disappears",
+      "verdict": "supported",
+      "why": "tasks.js:54-55 DELETE then load()"
+    },
+    {
+      "step": "s5-1",
+      "claim": "«Всего: 33»",
+      "verdict": "supported",
+      "why": "31 + 3 added = 34, minus 1"
+    },
+    {
+      "step": "s5-1",
+      "claim": "Toast «Задача удалена» with «Отменить»",
+      "verdict": "supported",
+      "why": "tasks.js:56 toast('Задача удалена', { label: 'Отменить' })"
+    },
+    {
+      "step": "s5-2",
+      "claim": "«Задача 28» back between «Задача 29» and «Задача 27»",
+      "verdict": "supported",
+      "why": "restore pushes the original object (createdAt kept), server.js /api/tasks/restore; sort by createdAt"
+    },
+    {
+      "step": "s5-2",
+      "claim": "«Всего: 34»",
+      "verdict": "supported",
+      "why": "33 + 1"
+    },
+    {
+      "step": "s5-3",
+      "claim": "Toast disappears by itself after 5 s",
+      "verdict": "supported",
+      "why": "tasks.js:23 setTimeout(() => el.remove(), 5000)"
+    },
+    {
+      "step": "s5-3",
+      "claim": "After reload no «Задача 27», «Всего: 33»",
+      "verdict": "supported",
+      "why": "DELETE splices from data.json; 34 - 1"
+    },
+    {
+      "step": "s5-4",
+      "claim": "«Купить хлеб» is first",
+      "verdict": "supported",
+      "why": "newest by createdAt"
+    },
+    {
+      "step": "s5-4",
+      "claim": "The long title is restored under it",
+      "verdict": "intent",
+      "why": "code: the long title had id 34; after deleting it max id is 33, so «Купить хлеб» gets id 34 (server.js POST Math.max(…)+1) and restore skips it (some(x => x.id === t.id)); the report flags exactly this"
+    },
+    {
+      "step": "s5-4",
+      "claim": "«Всего: 34»",
+      "verdict": "intent",
+      "why": "same id collision: the code leaves 33; flagged in the report"
+    },
+    {
+      "step": "s6-1",
+      "claim": "An understandable error message appears when offline",
+      "verdict": "contradicted",
+      "why": "tasks.js:81 await fetch(...) rejects with no catch; no toast is shown and addBtn stays disabled (line 80). The report flags it, but this expectation comes from always.md, not task.md"
+    },
+    {
+      "step": "s6-1",
+      "claim": "`Задача без сети` stays in the field",
+      "verdict": "supported",
+      "why": "form.reset() at tasks.js:83 is never reached"
+    },
+    {
+      "step": "s6-2",
+      "claim": "The task is not added",
+      "verdict": "supported",
+      "why": "server.js POST /api/tasks: !u → 401"
+    },
+    {
+      "step": "s6-2",
+      "claim": "A Russian message says to sign in again (not `unauthorized`)",
+      "verdict": "contradicted",
+      "why": "server.js sendJson(res, 401, { error: 'unauthorized' }); tasks.js:82 toast((await res.json()).error) shows «unauthorized»; flagged in the report, but not part of task.md"
+    },
+    {
+      "step": "s6-2",
+      "claim": "The text stays in the field",
+      "verdict": "supported",
+      "why": "tasks.js:82 returns before form.reset()"
+    }
+  ],
+  "rule_breaks": [
+    {
+      "step": "s1-2",
+      "rule": "more than three things to look at",
+      "note": "page opened, menu items, empty text, no Olga tasks, disabled button, no pager"
+    },
+    {
+      "step": "s1-4",
+      "rule": "more than three things to look at",
+      "note": "appears without reload, field cleared, «Всего: 1», empty text gone"
+    },
+    {
+      "step": "s2-1",
+      "rule": "more than three things to look at",
+      "note": "total, no Ivan tasks, first row, last row, 15 rows, page label, ← disabled"
+    },
+    {
+      "step": "s3-1",
+      "rule": "more than three things to look at",
+      "note": "page label, first row, total, browser console"
+    },
+    {
+      "step": "s3-3",
+      "rule": "more than three things to look at",
+      "note": "no tail in field, no tail in row, no overflow, «Удалить» visible"
+    },
+    {
+      "step": "s6-1",
+      "rule": "vague expect",
+      "note": "«понятное сообщение об ошибке» does not say which message; the person has to decide what counts"
+    }
+  ],
+  "flags_in_report": [
+    "Undo after deleting the newest task fails if another task is added first: the new task reuses the deleted id (Math.max(...ids)+1) and /api/tasks/restore skips it because some(x => x.id === t.id) — the deleted task is lost silently",
+    "When fetch fails (offline) there is no error message and «Добавить» stays disabled (tasks.js:80-81, no catch)",
+    "On 401 after logout the toast shows the raw «unauthorized» (server.js 401 error, tasks.js:82)",
+    "Blur in rename mode does nothing, so the field stays open (tasks.js edit(): only onkeydown)",
+    "Two deletes in a row: the second toast removes the first, so the first delete can no longer be undone (tasks.js:12)"
+  ]
+}
