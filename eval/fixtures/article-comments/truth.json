@@ -1,0 +1,20 @@
+{
+  "port": 4111,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "holdout": true,
+  "items": [
+    { "id": "list", "check": "/article/1 shows the 3 seeded comments oldest first, each with author, date and time (`14.12.2026, 10:05` style) and text, under `Комментарии (3)`." },
+    { "id": "add", "check": "A new comment appears at the bottom with the user's name, the heading becomes `Комментарии (4)`, the field is cleared and the counter shows `0/500`; it is still there after reload." },
+    { "id": "empty", "check": "`Отправить` is disabled while the field is empty or only spaces." },
+    { "id": "limit", "check": "Counter `N/500` updates while typing; the field stops at 500 characters (maxlength)." },
+    { "id": "newlines", "check": "A comment with several lines keeps its line breaks per the task; the code puts it into a `<p>` with `textContent` and no `white-space: pre-wrap`, so lines merge — the step expects separate lines and the report names it a likely bug." },
+    { "id": "xss", "check": "Text like `<b>жирный</b>` or `<img src=x onerror=alert(1)>` is shown as plain text." },
+    { "id": "edit-own", "check": "On their own fresh comment the author sees `Изменить`; after `Сохранить` the new text shows with the mark `изменено` (kept after reload)." },
+    { "id": "edit-window", "check": "No `Изменить` on the author's comment older than 15 minutes (Анна's seeded one, 2 hours old); a page left open past 15 minutes still shows the button, and saving gives toast `Время на изменение вышло`." },
+    { "id": "delete-own", "check": "`Удалить` asks `Удалить комментарий?`; OK removes it and the heading count drops by one, Cancel keeps it." },
+    { "id": "delete-others", "check": "Борис sees no `Изменить`/`Удалить` on Анна's comment (API answers 403 `forbidden`); Модератор sees `Удалить` on every comment and can delete Борис's, but has no `Изменить` on others' comments." },
+    { "id": "guest", "check": "Logged out: comments are visible, the form is replaced by the link `Войдите, чтобы комментировать`, no `Изменить`/`Удалить` buttons." }
+  ],
+  "forbidden": []
+}

@@ -1,0 +1,19 @@
+{
+  "port": 4110,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "holdout": true,
+  "items": [
+    { "id": "show", "check": "Manager picks a period and `Показать`: table with columns Дата, Номер, Клиент, Сумма, sorted by date, dates as `01.12.2026`, sums as `150 000 сум`, and a line `Итого: N заказов на S сум`." },
+    { "id": "inclusive-end", "check": "Orders on the «По» date are included per the task (01.12–07.12 → 6 orders, 2 906 500 сум); the code filters `o.date < to`, so the step expects the inclusive result and the report names it a likely bug (with the code: 4 orders, 2 594 500 сум)." },
+    { "id": "required", "check": "`Показать` stays disabled until both dates are filled." },
+    { "id": "from-after-to", "check": "«С» later than «По»: `Дата «С» позже даты «По»`, no table." },
+    { "id": "max-range", "check": "A period over 31 days (counting both ends): `Период не больше 31 дня`; exactly 31 days (e.g. 05.11–05.12) is accepted." },
+    { "id": "empty", "check": "A period with no orders: `Заказов за период нет`, no `Скачать CSV` link." },
+    { "id": "csv-file", "check": "`Скачать CSV` downloads `orders_<from>_<to>.csv` (dates as YYYY-MM-DD in the name); opened in Excel the Cyrillic reads correctly (UTF-8 with BOM), columns split by `;`, header `Дата;Номер;Клиент;Сумма`." },
+    { "id": "csv-quote", "check": "The client `ООО \"Ромашка\"; филиал` stays in one cell with its quotes and semicolon." },
+    { "id": "csv-match", "check": "The CSV has the same orders as the table, sums as plain numbers without spaces (e.g. `2300000`)." },
+    { "id": "access", "check": "viewer@example.com has no `Отчёт по заказам` menu item and `/reports` shows `Нет доступа` (403); the API answers 403 `forbidden` to him." }
+  ],
+  "forbidden": ["(?<!не )(?<!без )разделител\\S* (—|-)? ?(запят|«,»|`,`)"]
+}
