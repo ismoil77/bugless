@@ -146,6 +146,35 @@ if (process.argv.includes('--check')) {
       }
     }
   }
+  // facts.md (from facts.js) and quote grounding: warnings only, and a broken helper must not break --check.
+  try {
+    const facts = require('./facts.js');
+    const read = (f) => { try { return fs.readFileSync(path.join(runDir, f), 'utf8'); } catch { return ''; } };
+    const report = read('report.txt');
+    const factsMd = read('facts.md');
+    if (factsMd) {
+      const missed = facts.uncoveredTexts(factsMd, [...facts.stringsOf(steps), read('inventory.md'), report]);
+      for (const f of missed.slice(0, 15)) console.log(`bugless: warning: facts.md: \`${f.text}\` (${f.file}:${f.line}) is in the change but no step, inventory line or report line mentions it`);
+      if (missed.length > 15) console.log(`bugless: warning: facts.md: ${missed.length - 15} more texts like these`);
+    }
+    // A quote in an expect must be a text the page can show: from the code, the stored data, or what the steps type in.
+    let project = null;
+    for (let d = path.dirname(runDir); d !== path.dirname(d); d = path.dirname(d)) {
+      if (path.basename(d) !== '.bugless' && fs.existsSync(path.join(d, '.bugless'))) { project = d; break; }
+    }
+    if (project) {
+      const extra = [report];
+      for (const sc of steps.scenarios) for (const st of sc.steps) extra.push(st.do || '');
+      for (const p of steps.prepared || []) extra.push(p.label || '', p.text || '');
+      const corpus = facts.corpusOf([project, path.join(runDir, 'files')]);
+      // No Cyrillic anywhere in the project: its texts come from elsewhere (a database, a translation service).
+      const bad = /[а-яё]/.test(corpus) ? facts.ungroundedQuotes(steps, corpus, extra.join('\n')) : [];
+      for (const q of bad.slice(0, 15)) console.log(`bugless: warning: step ${q.id}: quoted \`${q.text}\` is not in the code; copy page texts exactly`);
+      if (bad.length > 15) console.log(`bugless: warning: ${bad.length - 15} more quotes not in the code`);
+    }
+  } catch (e) {
+    console.log(`bugless: warning: facts check skipped (${e && e.message})`);
+  }
   process.exit(0);
 }
 

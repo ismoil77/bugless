@@ -13,7 +13,7 @@ for (const name of names) {
   const truth = JSON.parse(fs.readFileSync(path.join(here, 'fixtures', name, 'truth.json'), 'utf8'));
   const dir = path.join(work, name);
   if (fs.existsSync(path.join(dir, 'seed.js'))) execSync('node seed.js', { cwd: dir, stdio: 'ignore' });
-  const k = spawn('node', ['server.js'], { cwd: dir, env: { ...process.env, PORT: String(truth.port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const k = spawn('node', ['server.js'], { cwd: dir, env: { ...process.env, PORT: String(truth.port + Number(process.env.PORT_OFFSET || 0)) }, stdio: ['ignore', 'pipe', 'pipe'] });
   k.stdout.on('data', (b) => process.stdout.write(`[${name}] ${b}`));
   k.stderr.on('data', (b) => process.stdout.write(`[${name}] ${b}`));
   kids.push(k);

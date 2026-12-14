@@ -20,7 +20,7 @@ Run folder: \`${runDir}/\`
 What was built (language of this conversation: Russian, write the steps in Russian):
 ${task}
 
-What is running: the app at \`http://localhost:${truth.port}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; \`node seed.js\` there resets it to the demo state, test logins are in \`seed.js\`.` : ''}
+What is running: the app at \`http://localhost:${truth.port + Number(process.env.PORT_OFFSET || 0)}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; \`node seed.js\` there resets it to the demo state, test logins are in \`seed.js\`.` : ''}
 
 Read \`${plugin}/skills/bugless/steps-guide.md\` first and follow it.
 Mode: ${limits[truth.mode]}.

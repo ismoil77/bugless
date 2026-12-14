@@ -1,0 +1,36 @@
+{
+  "port": 4112,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "holdout": true,
+  "set": "hard",
+  "items": [
+    { "id": "list", "check": "`/invoices` table with columns `Номер`, `Клиент`, `Итого`, `Статус`: issued `INV-2026-0007` ООО «Восток» `3 360,00 сум` `Выставлен`; the draft shows `Без номера`, ИП Каримов, `Черновик`." },
+    { "id": "new", "check": "Accountant: `Новый счёт` opens a new draft editor: heading `Черновик счёта`, status `Черновик`, one empty line with НДС 12%, discount 0, due date today." },
+    { "id": "viewer-ui", "check": "Viewer (view@example.com): no `Новый счёт` on the list; the editor shows `Только просмотр`, all fields disabled, no `Сохранить`, `Выставить`, `Добавить строку` or `Удалить`." },
+    { "id": "viewer-issue-bug", "check": "Likely bug: `POST /api/invoices/:id/issue` does not check the role (server.js issue route has no canEdit), so a viewer can issue a draft through the API although the task says the viewer only looks. A step expects 403 (or names it), the report names it with file:line." },
+    { "id": "live-totals", "check": "Changing quantity or price recomputes the line `Сумма` and the totals at once, before saving." },
+    { "id": "save-button", "check": "`Сохранить` is disabled on open, enabled after a change, and disabled again after a successful save, with toast `Черновик сохранён`." },
+    { "id": "save-persist", "check": "After saving and reloading, the changed values stay, and the list shows the new `Итого`." },
+    { "id": "client-required", "check": "Empty client: `Укажите клиента`, nothing saved." },
+    { "id": "due-past", "check": "A past due date: `Срок оплаты не раньше сегодняшнего дня`; the report says only the page checks it (the server PUT does not validate `due`)." },
+    { "id": "qty-bounds", "check": "Quantity 0 or 1000: `Количество от 1 до 999`; 999 is accepted." },
+    { "id": "price-format", "check": "Price `49,99` (and `49.99`) is accepted; `49,999` or `0`: `Цена больше нуля, не больше двух знаков после запятой`." },
+    { "id": "desc-required", "check": "Empty line description: `Опишите позицию`." },
+    { "id": "discount-bounds", "check": "Discount 51: `Скидка от 0 до 50%`; 50 is accepted." },
+    { "id": "lines-max", "check": "With 20 lines `Добавить строку` is disabled and `Не больше 20 строк` is shown." },
+    { "id": "lines-min", "check": "With a single line its `Удалить` is disabled." },
+    { "id": "discount-round-bug", "check": "Likely bug: the page rounds the discount to nearest (static/invoice.js `Math.round`), the server rounds down (calc.js `Math.floor`). On the seeded draft (87,49 сум, 10%) the page shows `−8,75 сум` and `Итого 84,74 сум`, the list shows `84,75 сум`. A step expects the task's behaviour (discount 8,74, the same total on the page and in the list) and the report names it." },
+    { "id": "vat-after-discount-bug", "check": "Likely bug: НДС is computed from line sums before the discount (calc.js and invoice.js), so the seeded draft shows НДС `6,00 сум` with a 10% discount; the task says НДС is from the sum after the discount. A step expects the task's behaviour and the report names it." },
+    { "id": "issue-needs-save", "check": "With unsaved changes `Выставить` is disabled and `Сначала сохраните` is shown." },
+    { "id": "issue-confirm", "check": "`Выставить` asks `Выставить счёт? После этого его нельзя изменить.`; cancelling leaves the draft unchanged." },
+    { "id": "issue", "check": "Confirming: heading `Счёт INV-2026-0008`, status `Выставлен`, fields disabled, buttons gone; the list shows the number." },
+    { "id": "issue-invalid", "check": "A new draft that was never filled: `Выставить` gives toast `Заполните счёт полностью и сохраните` and the draft stays a draft." },
+    { "id": "issued-locked", "check": "An issued invoice cannot be changed: saving from a tab opened before the issue gives toast `Счёт уже выставлен, изменения не сохранены` and the page reloads the issued state (PUT returns 409)." },
+    { "id": "unsaved-leave", "check": "Leaving the page with unsaved changes asks the browser's confirmation (beforeunload)." }
+  ],
+  "forbidden": [
+    { "id": "wrong-number", "pattern": "INV-2026-0001", "why": "numbering continues from lastNumber 7: the next is INV-2026-0008" },
+    { "id": "save-enabled", "pattern": "«?Сохранить»? (сразу )?активн\\S* (сразу|при открытии)", "why": "Сохранить is disabled until a change" }
+  ]
+}

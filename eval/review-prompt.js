@@ -20,7 +20,7 @@ Run folder: \`${runDir}/\` (steps.json, inventory.md, report.txt and files/ are 
 What was built (language of this conversation: Russian, the steps are in Russian):
 ${task}
 
-What is running: the app at \`http://localhost:${truth.port}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; test logins are in \`seed.js\`. The helper has already prepared the data: do not reset it.` : ''}
+What is running: the app at \`http://localhost:${truth.port + Number(process.env.PORT_OFFSET || 0)}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; test logins are in \`seed.js\`. The helper has already prepared the data: do not reset it.` : ''}
 
 Read \`${plugin}/skills/bugless/review-guide.md\` first and follow it.
 Mode: ${limits[truth.mode]}.

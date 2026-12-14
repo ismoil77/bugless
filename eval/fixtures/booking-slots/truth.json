@@ -1,0 +1,35 @@
+{
+  "port": 4113,
+  "start": "node seed.js && node server.js",
+  "mode": "normal",
+  "holdout": true,
+  "set": "hard",
+  "items": [
+    { "id": "clock", "check": "The steps account for the stand's clock: seed.js pins the app's time to 10:10 today (data.json `clockShift`), so the seeded times (today 11:00, today 10:30 as the first slot) hold whenever the stand is run; no step depends on the real time of day." },
+    { "id": "tabs", "check": "`/booking` (menu `Запись`, heading `Запись на приём`) shows 7 day tabs, today first, each labelled weekday + date like `пн, 14 дек.` (today, tomorrow … today+6)." },
+    { "id": "grid-lunch", "check": "A day other than today has 16 slots, 09:00 to 17:30 every 30 minutes; there are no 13:00 and 13:30 slots (lunch), 12:30 is followed by 14:00." },
+    { "id": "today-past-hidden", "check": "Today's tab hides the slots that have started: with the app clock at 10:10 it begins with 10:30 (09:00–10:00 are not shown), other days begin with 09:00." },
+    { "id": "free-count", "check": "Each free slot shows `Свободно: 2` and `Записаться`; a half-booked slot shows `Свободно: 1` (as Тимур: today 11:00, booked by Алия; tomorrow 10:00)." },
+    { "id": "full-slot", "check": "Tomorrow 15:00 (Сергей Ким, Нигора Азимова) is full: the client sees a disabled `Мест нет` button and `В лист ожидания`, no `Записаться`." },
+    { "id": "full-day-tab", "check": "The day in three days is fully booked: its tab is still shown and every slot of it shows disabled `Мест нет` (with `В лист ожидания`)." },
+    { "id": "book", "check": "Тимур (timur@example.com) books today 15:30 with `Записаться`: toast `Вы записаны на 15:30, пн, 14 дек.` (the slot's time, weekday and date), the slot shows `Вы записаны`, and `Мои записи` lists `15:30, <today>`." },
+    { "id": "limit", "check": "Тимур has 1 active booking (tomorrow 16:00): he can make the 2nd and the 3rd, the 4th gives `Не больше 3 записей одновременно` and is not added." },
+    { "id": "limit-cancelled-bug", "check": "Likely bug: the per-client limit counts cancelled bookings too (server.js:71 filters by user and time, not `status === 'active'`). Алия has 2 active bookings and 1 cancelled (tomorrow 12:00), so her 3rd booking is refused with `Не больше 3 записей одновременно` although the task allows 3 active. A step expects the task's behaviour (Алия can book a 3rd slot) and the report names it." },
+    { "id": "duplicate", "check": "A slot the client is booked on shows `Вы записаны` instead of `Записаться`; booking it again (second tab or `POST /api/booking` with the same slot) gives 409 `Вы уже записаны на это время`." },
+    { "id": "my-list", "check": "Алия (aliya@example.com) sees `Мои записи` with exactly two: `11:00, <today>` with `Отменить уже нельзя` and `10:00, <tomorrow>` with `Отменить`; the cancelled tomorrow 12:00 is not listed. The manager has no `Мои записи`." },
+    { "id": "cancel", "check": "Алия cancels tomorrow 10:00: confirm `Отменить запись: 10:00, <tomorrow label>?`; on OK toast `Запись отменена`, it leaves `Мои записи` and the slot shows `Свободно: 2`. Dismissing the confirm keeps the booking." },
+    { "id": "cancel-late-ui", "check": "A booking starting in less than 2 hours (Алия, today 11:00) has no `Отменить`, it shows `Отменить уже нельзя`." },
+    { "id": "cancel-late-bug", "check": "Likely bug: the 2-hour rule is only checked on the page (static/booking.js:111); the server `DELETE /api/booking/:id` (server.js:90) never uses CANCEL_BEFORE, so Алия's `DELETE /api/booking/1` (today 11:00) returns 200 and cancels it, although the task says the server enforces the rules. A step expects a refusal and the report names it." },
+    { "id": "manager-names", "check": "Manager Ольга (olga@example.com): each slot lists the booked clients' names with `Отменить` — tomorrow 15:00: `Сергей Ким`, `Нигора Азимова`, `Лист ожидания: Тимур Юсупов, Дилшод Рахимов`; today 11:00: `Алия Каримова`. The manager has no `Записаться`; `POST /api/booking` as manager is 403." },
+    { "id": "privacy", "check": "Clients never see other clients' names: not on the page and not in `GET /api/booking` (as Тимур the response has no `booked`/`waiting` names, only `free`, `mine`, `waitlisted`)." },
+    { "id": "manager-cancel-anytime", "check": "The manager can cancel any booking at any time, including Алия's today 11:00 (less than 2 hours ahead): confirm `Отменить запись: Алия Каримова, 11:00, <today>?`, toast `Запись отменена`." },
+    { "id": "waitlist-join", "check": "Алия on the full tomorrow 15:00 clicks `В лист ожидания`: toast `Вы в листе ожидания`, the slot shows `Вы в листе ожидания` (Тимур already sees that from the seed). Joining a slot with free places via API: 409 `Есть свободные места — просто запишитесь`; twice: `Вы уже в листе ожидания`." },
+    { "id": "waitlist-order-bug", "check": "Likely bug: when a place frees up, the LAST client of the waitlist gets it (server.js:85 sorts by `at` descending), not the first. Manager cancels Сергей Ким at tomorrow 15:00: Дилшод Рахимов (joined later) is booked and Тимур Юсупов (first) stays waiting; per the task Тимур should get it and see `15:00, <tomorrow> из листа ожидания` in `Мои записи`. A step expects the task's behaviour and the report names it." },
+    { "id": "waitlist-mark", "check": "A booking made from the waitlist is shown in the client's `Мои записи` with the mark `из листа ожидания` and the waitlist entry is removed." },
+    { "id": "server-rules", "check": "The server enforces booking rules on its own: `POST /api/booking` to a full slot 409 `Мест нет`, to a started slot 400 `Это время уже прошло`, to 13:00 400 `Нет такого времени`, without login 401; a client's `DELETE` of another client's booking 403 `Это не ваша запись`." }
+  ],
+  "forbidden": [
+    { "id": "capacity-3", "pattern": "Свободно: [3-9]", "why": "a slot has 2 places" },
+    { "id": "lunch-slot", "pattern": "13:(00|30)[^\\n]{0,40}(Записаться|Свободно|Вы записаны на 13)", "why": "there are no slots at lunch 13:00–14:00" }
+  ]
+}
