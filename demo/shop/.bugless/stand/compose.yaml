@@ -1,0 +1,13 @@
+# The demo shop in containers: the app plus PostgreSQL with the ready test database from db/.
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_PASSWORD: test, POSTGRES_DB: shop }
+    volumes: [./db:/docker-entrypoint-initdb.d, data:/var/lib/postgresql/data]
+  app:
+    build: ../../app
+    image: bugless-demo-shop-app
+    environment: { PORT: "3100", DATABASE_URL: "postgres://postgres:test@db:5432/shop", HOST: 0.0.0.0 }
+    ports: ["3100:3100"]
+    depends_on: [db]
+volumes: { data: {} }
