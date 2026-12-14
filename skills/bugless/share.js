@@ -198,4 +198,80 @@ function quickTunnel(bin, port, keep = []) {
   });
 }
 
-module.exports = { cloudflared, quickTunnel, cloudflaredInstall, COOKIE, lanAddresses, loadToken, cookies, same, isOwner, tokenOf, setTokenCookie, isHttps, appProxy };
+// --- A link that stays: a persistent Microsoft Dev Tunnel (https://<id>-<port>.<region>.devtunnels.ms). Free, signs in once
+// with GitHub or Microsoft; the tunnel lives 30 days after the last use and keeps its address between runs.
+const DT_ASSET = { 'win32-x64': 'win-x64', 'linux-x64': 'linux-x64', 'darwin-x64': 'osx-x64', 'darwin-arm64': 'osx-arm64' };
+async function devtunnel(note = () => {}) {
+  if (process.env.BUGLESS_DEVTUNNEL) return process.env.BUGLESS_DEVTUNNEL;
+  const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['devtunnel'], { encoding: 'utf8' });
+  if (r.status === 0 && r.stdout.trim()) return r.stdout.split(/\r?\n/)[0].trim();
+  const exe = path.join(cfHome(), process.platform === 'win32' ? 'devtunnel.exe' : 'devtunnel');
+  if (fs.existsSync(exe)) return exe;
+  const asset = DT_ASSET[`${process.platform}-${process.arch}`];
+  if (!asset) throw new Error(`no devtunnel for ${process.platform}-${process.arch}: https://learn.microsoft.com/azure/developer/dev-tunnels/get-started`);
+  note('downloading devtunnel');
+  const resp = await fetch('https://aka.ms/TunnelsCliDownload/' + asset);
+  if (!resp.ok) throw new Error(`cannot download devtunnel (${resp.status})`);
+  fs.mkdirSync(cfHome(), { recursive: true });
+  fs.writeFileSync(exe + '.part', Buffer.from(await resp.arrayBuffer()));
+  fs.renameSync(exe + '.part', exe);
+  fs.chmodSync(exe, 0o755);
+  return exe;
+}
+
+const run = (bin, args) => spawnSync(bin, args, { encoding: 'utf8', timeout: 60000 });
+const loggedIn = (bin) => { const r = run(bin, ['user', 'show']); return r.status === 0 && /logged in as/i.test(r.stdout) && !/not logged in/i.test(r.stdout); };
+
+// Sign-in with a device code: onCode({ url, code }) for the page; resolves when the person has signed in.
+function devtunnelLogin(bin, onCode, keep = []) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, ['user', 'login', '-g', '-d'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    keep.push(child);
+    let log = '';
+    const read = (d) => {
+      log += d;
+      const url = log.match(/https:\/\/\S*device\S*/i), code = log.match(/code\s+([A-Z0-9]{4,}-[A-Z0-9]{4,})/i);
+      if (url && code) onCode({ url: url[0].replace(/[.,]$/, ''), code: code[1] });
+    };
+    child.stdout.on('data', read);
+    child.stderr.on('data', read);
+    child.on('error', reject);
+    child.on('exit', (c) => (c === 0 ? resolve() : reject(new Error('devtunnel sign-in failed: ' + log.trim().split('\n').slice(-2).join(' ')))));
+  });
+}
+
+// The project's tunnel: made once (anonymous access, 30 days), with the given ports; its id is kept in `state`.
+function devtunnelEnsure(bin, state, ports) {
+  if (state.id && run(bin, ['show', state.id]).status !== 0) state.id = null; // expired or deleted: make a new one
+  if (!state.id) {
+    const r = run(bin, ['create', '-a', '--expiration', '30d', '-d', 'bugless']);
+    const m = (r.stdout + r.stderr).match(/Tunnel ID\s*:\s*(\S+)/i);
+    if (r.status !== 0 || !m) throw new Error('devtunnel create failed: ' + (r.stderr || r.stdout).trim().split('\n').slice(-2).join(' '));
+    state.id = m[1];
+  } else run(bin, ['update', state.id, '--expiration', '30d']); // every use renews the 30 days
+  const have = run(bin, ['port', 'list', state.id]).stdout || '';
+  for (const p of ports) if (!new RegExp(`\\b${p}\\b`).test(have)) run(bin, ['port', 'create', state.id, '-p', String(p), '--protocol', 'http']);
+  return state;
+}
+
+// Hosts it; resolves with { port: host } once every port has its https address.
+function devtunnelHost(bin, id, ports, keep = []) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, ['host', id], { stdio: ['ignore', 'pipe', 'pipe'] });
+    keep.push(child);
+    let log = '';
+    const timer = setTimeout(() => (child.kill(), reject(new Error('devtunnel gave no address in 60 s: ' + log.trim().split('\n').slice(-2).join(' ')))), 60000);
+    const read = (d) => {
+      log = (log + d).slice(-8000);
+      const hosts = {};
+      for (const m of log.matchAll(/https:\/\/([a-z0-9-]+-(\d+)\.[a-z0-9.-]*devtunnels\.ms)/gi)) hosts[m[2]] = m[1].toLowerCase();
+      if (ports.every((p) => hosts[p])) (clearTimeout(timer), resolve(hosts));
+    };
+    child.stdout.on('data', read);
+    child.stderr.on('data', read);
+    child.on('error', (e) => (clearTimeout(timer), reject(e)));
+    child.on('exit', (code) => (clearTimeout(timer), reject(new Error(`devtunnel stopped (${code}): ` + log.trim().split('\n').slice(-2).join(' ')))));
+  });
+}
+
+module.exports = { devtunnel, loggedIn, devtunnelLogin, devtunnelEnsure, devtunnelHost, cloudflared, quickTunnel, cloudflaredInstall, COOKIE, lanAddresses, loadToken, cookies, same, isOwner, tokenOf, setTokenCookie, isHttps, appProxy };

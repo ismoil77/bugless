@@ -63,7 +63,8 @@ svg.i { width: 1rem; height: 1rem; flex-shrink: 0; fill: none; stroke: currentCo
 .brand-logo .tile { fill: var(--ink); }
 .brand-logo text { fill: var(--ink-foreground); font: 700 11.5px "Inter Tight", system-ui, sans-serif; letter-spacing: -.4px; }
 .brand-logo .dot { fill: var(--accent); }
-.topbar .run { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: .8125rem; }
+.topbar .run { color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: .8125rem; flex: 0 1 auto; }
+.topbar .top-progress .strip { width: 6rem; }
 .topbar .spacer { flex: 1; }
 /* Note and One step are icons (with a tooltip and a key): the run name and the shared buttons need the room. */
 #general-btn, #focus { width: 2.25rem; padding: 0 !important; justify-content: center; flex: none; }
@@ -607,12 +608,14 @@ const STRINGS = {
     standTry: 'Проверить у себя:',
     shareBtn: 'Поделиться', shareTitle: 'Поделиться проверкой', shareIntro: 'Дайте ссылку другому человеку: он откроет эту страницу, введёт имя и будет проверять вместе с вами. Вы увидите его курсор и отметки.',
     shLan: 'Та же Wi-Fi сеть', shLanHint: 'Самое быстрое: работает, пока вы оба в одной сети. Windows один раз спросит про брандмауэр: разрешите для частных сетей. Гостевой или офисный Wi-Fi часто не пускает устройства друг к другу.',
-    shHttps: 'Через интернет (HTTPS)', shHttpsHint: 'Ссылка https://…trycloudflare.com через Cloudflare, без аккаунта и без настройки. Живёт, пока открыт этот прогон; при новом запуске адрес новый.',
+    shHttps: 'Быстрая ссылка без входа', shHttpsHint: 'https://…trycloudflare.com через Cloudflare, без аккаунта. Ограничения в час нет: работает, пока запущен bugless. Но при каждом запуске адрес новый.',
+    pmTitle: 'Постоянная ссылка (через интернет)', pmHint: 'https://…devtunnels.ms через Microsoft Dev Tunnels, бесплатно. Адрес один и тот же при каждом запуске и живёт 30 дней после последнего использования (каждый запуск продлевает). Один раз войти через GitHub. При первом заходе проверяющий увидит страницу-предупреждение Microsoft: нажать «Continue».',
+    pmStarting: 'Поднимаю туннель… (10–30 секунд)', pmDownloading: 'Скачиваю devtunnel (один раз)…', pmLogin: 'Один раз войдите через GitHub: откройте страницу и введите код. Потом ссылка появится сама.', pmCode: 'Код', pmOpenLogin: 'Открыть вход GitHub',
     shOn: 'Включить', shOff: 'Выключить', shStateOn: 'включено', shStateOff: 'выключено', shStarting: 'Запускаю туннель… (обычно 5–15 секунд)', shDownloading: 'Скачиваю cloudflared (один раз, ~40 МБ)…',
     shRetry: 'Попробовать снова', shInstall: 'Поставьте cloudflared и попробуйте снова:', shNoIp: 'Компьютер не в сети: нет адреса Wi-Fi.', shNoNet: 'Cloudflare не ответил: нет интернета, или сеть его блокирует. Подробности:',
     shPage: 'Страница', shAppLink: 'Приложение', shHost: 'Постоянный адрес',
     shApp: (a) => `Приложение ${a} проверяющие открывают через ссылки в шагах: их пустит тот же токен.`, shNoApp: 'В шагах нет локального адреса приложения: проверяющие увидят только шаги.',
-    shPermanent: 'Нужна ссылка, которая не меняется? Dev Tunnels, именованный туннель Cloudflare или Tailscale: docs/share.md в плагине.',
+    shPermanent: 'Свой домен, именованный туннель Cloudflare или Tailscale: docs/share.md в плагине.',
     invite: '+ Позвать', online: 'на странице', renameTitle: 'Ваше имя', renameText: 'Так вас увидят другие проверяющие.', renameOk: 'Сохранить',
     claudeState: { session: 'Claude на связи: ответ появится здесь.', auto: 'Claude отвечает сам (claude -p на компьютере разработчика).', busy: 'Claude отвечает на другой вопрос, ваш следующий.',
       offOwner: 'Claude не подключён: вопрос сохранится, но ответа не будет, пока вы не запустите в Claude Code /bugless resume (или demo с --claude).', offGuest: 'Claude сейчас не подключён: вопрос сохранится, ответ появится здесь, когда разработчик его подключит.' },
@@ -656,12 +659,14 @@ const STRINGS = {
     standTry: 'Try it yourself:',
     shareBtn: 'Share', shareTitle: 'Share this review', shareIntro: 'Give the link to someone: they open this page, enter a name and check along with you. You see their cursor and marks.',
     shLan: 'Same Wi-Fi', shLanHint: 'Fastest: works while you are both on one network. Windows asks about the firewall once: allow private networks. Guest or office Wi-Fi often keeps devices apart.',
-    shHttps: 'Over the internet (HTTPS)', shHttpsHint: 'An https://…trycloudflare.com link through Cloudflare, no account, no setup. It lives while this run is open; a new start gives a new address.',
+    shHttps: 'Quick link, no sign-in', shHttpsHint: 'https://…trycloudflare.com through Cloudflare, no account. No one-hour limit: it works while bugless runs. But every start gives a new address.',
+    pmTitle: 'Permanent link (over the internet)', pmHint: 'https://…devtunnels.ms through Microsoft Dev Tunnels, free. The same address on every start; it lives 30 days after the last use (each start renews it). Sign in with GitHub once. On the first visit the reviewer sees a Microsoft warning page: press Continue.',
+    pmStarting: 'Starting the tunnel… (10–30 seconds)', pmDownloading: 'Downloading devtunnel (once)…', pmLogin: 'Sign in with GitHub once: open the page and enter the code. The link appears by itself after that.', pmCode: 'Code', pmOpenLogin: 'Open GitHub sign-in',
     shOn: 'Turn on', shOff: 'Turn off', shStateOn: 'on', shStateOff: 'off', shStarting: 'Starting the tunnel… (usually 5–15 seconds)', shDownloading: 'Downloading cloudflared (once, ~40 MB)…',
     shRetry: 'Try again', shInstall: 'Install cloudflared and try again:', shNoIp: 'This computer is not on a network: no Wi-Fi address.', shNoNet: 'Cloudflare did not answer: no internet, or the network blocks it. Details:',
     shPage: 'Page', shAppLink: 'App', shHost: 'Permanent address',
     shApp: (a) => `Reviewers open the app ${a} from the step links: the same token lets them in.`, shNoApp: 'The steps have no local app address: reviewers see the steps only.',
-    shPermanent: 'Need a link that never changes? Dev Tunnels, a named Cloudflare tunnel or Tailscale: docs/share.md in the plugin.',
+    shPermanent: 'Your own domain, a named Cloudflare tunnel or Tailscale: docs/share.md in the plugin.',
     invite: '+ Invite', online: 'on the page', renameTitle: 'Your name', renameText: 'Other reviewers see you by it.', renameOk: 'Save',
     claudeState: { session: 'Claude is here: the answer appears below.', auto: 'Claude answers by itself (claude -p on the developer\'s computer).', busy: 'Claude is answering another question; yours is next.',
       offOwner: 'Claude is not connected: the question is kept, but nobody answers until you run /bugless resume in Claude Code (or the demo with --claude).', offGuest: 'Claude is not connected right now: the question is kept and the answer appears here once the developer connects it.' },
@@ -1579,10 +1584,19 @@ async function openShare(info) {
   const https = el('div', { class: 'share-sec' }, el('h3', {}, icon('globe'), T.shHttps, state(h.status === 'on')), el('p', { class: 'hint' }, T.shHttpsHint), ...httpsBody,
     h.status === 'starting' ? null : el('button', { class: 'btn btn-sm ' + (h.status === 'on' ? 'btn-outline' : 'btn-primary'), type: 'button', onclick: toggle({ https: h.status !== 'on' }) },
       h.status === 'on' ? T.shOff : h.status === 'error' ? T.shRetry : T.shOn));
+  const pm = info.permanent || { status: 'off' };
+  const pmBody = pm.status === 'on' ? rows('permanent')
+    : pm.status === 'login' ? (pm.login ? [el('p', { class: 'hint' }, T.pmLogin), linkRow(T.pmCode, pm.login.code),
+        el('div', { class: 'links' }, el('a', { class: 'btn btn-primary btn-sm', href: pm.login.url, target: '_blank', rel: 'noopener' }, icon('external'), T.pmOpenLogin))] : [el('p', { class: 'hint' }, T.shStarting)])
+    : pm.status === 'starting' ? [el('p', { class: 'hint' }, pm.note ? T.pmDownloading : T.pmStarting)]
+    : pm.status === 'error' ? present(el('p', { class: 'err' }, pm.error), pm.install ? linkRow('', pm.install) : null) : [];
+  const permanent = el('div', { class: 'share-sec' }, el('h3', {}, icon('globe'), T.pmTitle, state(pm.status === 'on')), el('p', { class: 'hint' }, T.pmHint), ...pmBody,
+    ['starting', 'login'].includes(pm.status) ? null : el('button', { class: 'btn btn-sm ' + (pm.status === 'on' ? 'btn-outline' : 'btn-primary'), type: 'button', onclick: toggle({ permanent: pm.status !== 'on' }) },
+      pm.status === 'on' ? T.shOff : pm.status === 'error' ? T.shRetry : T.shOn));
   const fixed = rows('host').length ? el('div', { class: 'share-sec' }, el('h3', {}, icon('globe'), T.shHost), ...rows('host')) : null;
-  $('share-body').replaceChildren(...present(...dlgHead(T.shareTitle, T.shareIntro), lan, https, fixed,
+  $('share-body').replaceChildren(...present(...dlgHead(T.shareTitle, T.shareIntro), lan, permanent, https, fixed,
     el('p', { class: 'hint' }, info.app ? T.shApp(info.app) : T.shNoApp), el('p', { class: 'hint' }, T.shPermanent), closeBtn('sharedlg')));
-  if (h.status === 'starting') sharePoll = setTimeout(openShare, 1200);
+  if (h.status === 'starting' || ['starting', 'login'].includes(pm.status)) sharePoll = setTimeout(openShare, 1200);
 }
 
 // --- Live: who else has this page open, where their cursor is, what they marked. One event stream (/events).

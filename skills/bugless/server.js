@@ -216,10 +216,10 @@ const crypto = require('node:crypto');
 const hostOnly = (h) => h.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
 const projectRoot = path.resolve(runDir, '..', '..', '..'); // <project>/.bugless/threads/<run>
 const threadsDir = path.dirname(runDir);
-const cliHosts = shareArgs.filter((h) => h !== 'lan' && h !== 'https').map(hostOnly);
+const cliHosts = shareArgs.filter((h) => !['lan', 'https', 'permanent'].includes(h)).map(hostOnly);
 const cliAppHosts = flagValues('--app-host').map(hostOnly);
 // routes: public hosts a tunnel brings guests from, with the host of the app proxy behind the same tunnel
-const shareState = { lan: false, ips: [], routes: cliHosts.map((h, i) => ({ page: h, app: cliAppHosts[i] || cliAppHosts[0] || null })), https: { status: 'off' } };
+const shareState = { lan: false, ips: [], routes: cliHosts.map((h, i) => ({ page: h, app: cliAppHosts[i] || cliAppHosts[0] || null })), https: { status: 'off' }, permanent: { status: 'off' } };
 const sharing = () => shareState.lan || shareState.routes.length > 0;
 let token = null;
 const getToken = () => token || (token = share.loadToken(threadsDir));
@@ -606,6 +606,7 @@ async function handle(req, res) {
     try { d = JSON.parse(await readBody(req)); } catch { return send(res, 400, 'bad json'); }
     if (typeof d.lan === 'boolean') await setLan(d.lan);
     if (typeof d.https === 'boolean') d.https ? setHttps(true) : await setHttps(false); // a tunnel takes seconds: the dialog polls
+    if (typeof d.permanent === 'boolean') d.permanent ? setPermanent(true) : await setPermanent(false);
     printShare();
     emit('status', statusInfo());
     emitReviews();
@@ -790,18 +791,18 @@ server.once('listening', () => {
   server.on('error', (e) => fail('server error: ' + e.message));
   const url = `http://127.0.0.1:${port}/`;
   console.log('bugless: ' + url);
-  if (shareArgs.length) startSharing();
+  if (shareArgs.length || readShareFile().permanent) startSharing();
   if (!noOpen) openBrowser(url);
 });
 
 // --- Turning sharing on and off while the run is open (the Share dialog, or --share at start).
 // Wi-Fi: one more listener per LAN address, for the page and for the app proxy; 127.0.0.1 stays as it was.
-function mirror(srv, p, ip) {
+function mirror(srv, p, ip, quiet = false) {
   const s = http.createServer();
   for (const ev of ['request', 'upgrade']) for (const f of srv.listeners(ev)) s.on(ev, f);
   return new Promise((resolve) => {
     s.once('error', (e) => {
-      console.error(`bugless: share: cannot listen on ${ip}:${p}: ${e.message}`);
+      if (!quiet) console.error(`bugless: share: cannot listen on ${ip}:${p}: ${e.message}`);
       resolve(null);
     });
     s.listen(p, ip, () => resolve(s));
@@ -862,7 +863,7 @@ async function setHttps(on) {
   const h = shareState.https;
   if (!on) {
     for (const t of tunnels.splice(0)) t.kill();
-    shareState.routes = shareState.routes.filter((r) => !r.tunnel);
+    shareState.routes = shareState.routes.filter((r) => !r.tunnel || r.permanent);
     shareState.https = { status: 'off' };
     return;
   }
@@ -881,12 +882,72 @@ async function setHttps(on) {
     console.log(`bugless: share https://${page}/?t=${token}`);
   } catch (e) {
     for (const t of tunnels.splice(0)) t.kill();
-    shareState.routes = shareState.routes.filter((r) => !r.tunnel);
+    shareState.routes = shareState.routes.filter((r) => !r.tunnel || r.permanent);
     shareState.https = { status: 'error', error: e.message, install: bin ? null : share.cloudflaredInstall() }; // with cloudflared there, it is the network
     console.error('bugless: share https: ' + e.message);
   }
 }
-process.on('exit', () => tunnels.forEach((t) => t.kill()));
+// The permanent link: a Dev Tunnel of this project, on fixed local ports (the address has the port in it), so the link
+// is the same every run. Its id and ports are kept in .bugless/threads/.share.json; it comes back by itself on the next start.
+const shareFile = path.join(threadsDir, '.share.json');
+const readShareFile = () => { try { return JSON.parse(fs.readFileSync(shareFile, 'utf8')); } catch { return {}; } };
+const saveShareFile = (d) => { try { fs.writeFileSync(shareFile, JSON.stringify({ ...readShareFile(), ...d }, null, 2)); } catch {} };
+const dtProcs = [], fixedListeners = [];
+async function mirrorFree(srv, from) {
+  for (let p = from; p < from + 20; p++) {
+    const s = await mirror(srv, p, '127.0.0.1', true);
+    if (s) return { s, port: p };
+  }
+  throw new Error(`ports ${from}-${from + 19} are all taken`);
+}
+async function setPermanent(on) {
+  const stop = () => {
+    for (const c of dtProcs.splice(0)) c.kill();
+    for (const l of fixedListeners.splice(0)) (l.close(), l.closeAllConnections?.());
+    shareState.routes = shareState.routes.filter((r) => !r.permanent);
+  };
+  if (!on) {
+    stop();
+    shareState.permanent = { status: 'off' };
+    saveShareFile({ permanent: false });
+    return;
+  }
+  if (['starting', 'login', 'on'].includes(shareState.permanent.status)) return;
+  shareState.permanent = { status: 'starting' };
+  const saved = readShareFile();
+  let bin = null;
+  try {
+    getToken();
+    await startProxy();
+    bin = await share.devtunnel((note) => (shareState.permanent.note = note));
+    if (!share.loggedIn(bin)) {
+      shareState.permanent = { status: 'login' };
+      await share.devtunnelLogin(bin, (code) => (shareState.permanent = { status: 'login', login: code }), dtProcs);
+      shareState.permanent = { status: 'starting' };
+    }
+    const page = await mirrorFree(server, saved.pagePort || 4790);
+    fixedListeners.push(page.s);
+    const ports = [page.port];
+    let app = null;
+    if (proxy) {
+      app = await mirrorFree(proxy, saved.appPort && saved.appPort !== page.port ? saved.appPort : page.port + 1);
+      fixedListeners.push(app.s);
+      ports.push(app.port);
+    }
+    const st = share.devtunnelEnsure(bin, { id: saved.id || null }, ports);
+    const hosts = await share.devtunnelHost(bin, st.id, ports, dtProcs);
+    const route = { page: hosts[page.port], app: app ? hosts[app.port] : null, tunnel: true, permanent: true };
+    shareState.routes.push(route);
+    shareState.permanent = { status: 'on', page: route.page, app: route.app, id: st.id };
+    saveShareFile({ permanent: true, id: st.id, pagePort: page.port, appPort: app ? app.port : null });
+    console.log(`bugless: share permanent https://${route.page}/?t=${token}`);
+  } catch (e) {
+    stop();
+    shareState.permanent = { status: 'error', error: e.message, install: bin ? null : 'https://learn.microsoft.com/azure/developer/dev-tunnels/get-started' };
+    console.error('bugless: share permanent: ' + e.message);
+  }
+}
+process.on('exit', () => [...tunnels, ...dtProcs].forEach((t) => t.kill()));
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));
 
 // What the Share dialog shows the owner: the links with the token, and the state of each way.
@@ -894,9 +955,9 @@ function shareInfo() {
   const t = token ? `/?t=${token}` : '';
   const links = [
     ...shareState.ips.map((ip) => ({ kind: 'lan', page: `http://${ip}:${port}${t}`, app: appPort ? `http://${ip}:${appPort}` : null })),
-    ...shareState.routes.map((r) => ({ kind: r.tunnel ? 'https' : 'host', page: `https://${r.page}${t}`, app: r.app ? `https://${r.app}` : null })),
+    ...shareState.routes.map((r) => ({ kind: r.permanent ? 'permanent' : r.tunnel ? 'https' : 'host', page: `https://${r.page}${t}`, app: r.app ? `https://${r.app}` : null })),
   ];
-  return { lan: shareState.lan, https: shareState.https, links, app: appTarget, appPort, hosts: cliHosts, docs: 'docs/share.md' };
+  return { lan: shareState.lan, https: shareState.https, permanent: shareState.permanent, links, app: appTarget, appPort, hosts: cliHosts, docs: 'docs/share.md' };
 }
 
 function printShare() {
@@ -909,6 +970,7 @@ async function startSharing() {
   if (shareArgs.includes('lan')) await setLan(true);
   printShare();
   if (shareArgs.includes('https')) setHttps(true);
+  if (shareArgs.includes('permanent') || readShareFile().permanent) setPermanent(true); // the link stays on until turned off
 }
 
 function listen(p, triesLeft) {

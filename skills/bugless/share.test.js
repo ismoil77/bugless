@@ -344,3 +344,47 @@ let q = ''; process.stdin.on('data', (d) => (q += d)).on('end', () => {
   assert.equal(list[0].answer.trim(), 'Потому что slice(1).');
   assert.match(list[1].answer, /^⚠ Claude не ответил \(код 1\): Invalid API key/);
 });
+
+test('permanent link: Dev Tunnel sign-in by code, the same address next start, fixed local ports', { skip: process.platform === 'win32' }, async (t) => {
+  const { root, dir } = makeRun();
+  const fake = path.join(root, 'devtunnel');
+  const flag = path.join(root, 'logged-in');
+  fs.writeFileSync(fake, `#!/usr/bin/env node
+const fs = require('fs'); const a = process.argv.slice(2).join(' ');
+if (a === 'user show') { console.log(fs.existsSync(${JSON.stringify(flag)}) ? 'Logged in as ismoil using GitHub.' : 'Not logged in.'); process.exit(0); }
+if (a === 'user login -g -d') { console.log('To sign in, use a web browser to open the page https://github.com/login/device and enter the code ABCD-1234 to authenticate.'); setTimeout(() => { fs.writeFileSync(${JSON.stringify(flag)}, ''); process.exit(0); }, 400); }
+else if (a.startsWith('create')) { fs.appendFileSync(${JSON.stringify(root + '/creates')}, 'x'); console.log('Tunnel ID             : quiet-tree-42.euw'); }
+else if (a.startsWith('show') || a.startsWith('update') || a.startsWith('port')) {}
+else if (a.startsWith('host')) { console.log('Connect via browser: https://quiet-tree-42-4790.euw.devtunnels.ms, https://quiet-tree-42-4791.euw.devtunnels.ms'); setInterval(() => {}, 1000); }
+`);
+  fs.chmodSync(fake, 0o755);
+  process.env.BUGLESS_DEVTUNNEL = fake;
+  t.after(() => delete process.env.BUGLESS_DEVTUNNEL);
+  const waitFor = async (port, ok) => {
+    let info;
+    for (let i = 0; i < 80; i++) {
+      info = JSON.parse((await req(port, '/share')).body);
+      if (ok(info)) return info;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    assert.fail(JSON.stringify(info));
+  };
+  let s = await startPlain(dir);
+  await put(s.port, '/share', { permanent: true });
+  const login = await waitFor(s.port, (i) => i.permanent.login);
+  assert.deepEqual(login.permanent.login, { url: 'https://github.com/login/device', code: 'ABCD-1234' });
+  const on = await waitFor(s.port, (i) => i.permanent.status === 'on');
+  assert.equal(on.permanent.page, 'quiet-tree-42-4790.euw.devtunnels.ms');
+  const token = on.links.find((l) => l.kind === 'permanent').page.split('?t=')[1];
+  // The tunnel reaches the fixed port 4790 with its public Host: a guest with the token.
+  const run = JSON.parse((await req(4790, '/run', { host: on.permanent.page, headers: { cookie: 'bugless_t=' + token } })).body);
+  assert.equal(run.guest, true);
+  s.child.kill();
+  await new Promise((r) => setTimeout(r, 300));
+  // Next start: on by itself, same tunnel (no new create), same address.
+  s = await startPlain(dir);
+  t.after(() => s.child.kill());
+  const again = await waitFor(s.port, (i) => i.permanent.status === 'on');
+  assert.equal(again.permanent.page, 'quiet-tree-42-4790.euw.devtunnels.ms');
+  assert.equal(fs.readFileSync(path.join(root, 'creates'), 'utf8'), 'x');
+});
