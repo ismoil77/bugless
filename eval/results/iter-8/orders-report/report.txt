@@ -1,0 +1,15 @@
+bugless: ok, 3 scenarios, 24 steps
+Templates: dates.md, permissions.md, background-jobs.md (export), list.md, navigation.md.
+Prepared: logins manager@example.com / viewer@example.com checked (POST /login with Origin, 302); demo orders from seed.js; added order 1008 (10.12.2026, client `<img src=x onerror=alert(1)>`) to data.json.
+Restore: nothing. Cleanup: order 1008, removed by `node seed.js`.
+Likely bugs:
+- report.js:11 `o.date < to`: the «По» date is excluded, though the task says both dates count. The table, «Итого» and the CSV all lose the last day: 01.12–08.12 shows 6 orders / 2 906 500 instead of 7 / 2 982 500; a one-day period (08.12–08.12) shows «Заказов за период нет». Steps s2-3, s2-4, s2-7, s2-9, s2-10.
+- report.js:9-10: a well-formed but impossible date (`to=2026-13-01`) gives Date.parse NaN, so `days > MAX_DAYS` is false and the 31-day limit is skipped: /api/reports/orders.csv?from=2026-11-01&to=2026-13-01 downloads all 9 orders (05.11–10.12). The task says at most 31 days. Step s2-19 (added by review).
+Not handled in code:
+- static/report.js:11-15: «Показать» is not disabled while the request runs; no catch around fetch/res.json, so a network error or a non-JSON 500 shows nothing (only a console error).
+- report.js:7: bad_date only checks the format, so `2026-02-30` passes (200, empty list).
+- static/style.css: no media query, no overflow-x on the table, no overflow-wrap, so the result on 360 px and with long client names is not settled; /reports has no Cache-Control, so after «Выйти» the «Назад» button may still show the report.
+Not settled:
+- «Итого» has no plural forms (`1 заказов`, `2 заказов`), see s2-9 and s2-13. server.js:4 also lets the `admin` role in (the task says managers only; there is no admin in the seed).
+- The CSV has no `sep=;` line: Excel with a non-Russian list separator puts everything in one column (s2-8 assumes Russian settings). After the dates are changed without pressing «Показать», the table and the «Скачать CSV» link still use the old period. The dates are not kept in the address, so a reload empties the form. After sign-in the app always goes to `/`, not back to /reports (s1-3).
+- Review: 403/422 status codes of the browser-opened API addresses (s2-17, s2-18, s2-19, s3-3, s3-4) are seen only in DevTools; the steps check the bodies. 401 is checked with a `request` in s1-2.

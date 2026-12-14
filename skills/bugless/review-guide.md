@@ -19,12 +19,14 @@ Write a list for yourself of what a complete check of this change must show. Eac
 - **The intent**, sentence by sentence. Every promise in it (a limit, a message, who may do what, what is kept after a reload, an inclusive end date) is a question: "does a step show exactly this?".
 - **The code**: every visible text the change adds, every branch (each validation, each status code, each `if` that hides, disables or redirects), every number (limits, page sizes, time windows, defaults).
 - **These checks, which drafts miss most often**:
-  - Each role that sees a page or table: which columns, buttons and texts it sees, by name. A table seen by an admin and by an editor needs the columns named in a step for each.
+  - Each role that sees a page or table: which columns, buttons and texts it sees, by name, and the rows with their values (each user's name, email and role as that role sees them). A table seen by an admin and by an editor needs, for each of them, a step that names the columns and the rows; headers alone are not enough.
   - Each filter, select or tab: every value picked alone at least once (including "all"), not only in combination with other filters, and the result count for it.
   - Each action that changes saved state (a quantity, a name, a role, a setting): the new value read back after a page reload or in another place that reads it from the server.
   - Each time window or expiry (an edit window, a token lifetime, a date range): both sides of the edge. Inside the window the action works; outside it the person sees the refusal. A window is never skipped as "needs waiting": a record created just outside the edge in the prepared data, or a page opened before the edge and used after it, covers it.
   - Each refusal of the API that a page cannot reach (another user's record, a role without rights): its status code and error body, in a step with `request` or a step that says how to send it.
   - Each boundary number: the value exactly at the limit and one past it, on the side the code enforces it.
+  - Each form that is sent: what happens to the form afterwards (fields cleared or kept, counter back to zero, focus), as the code sets it. Put it in a step of its own if the step that sends is full.
+  - Each cancel (Esc, «Отмена», closing a dialog): done after a real change, with the old value expected back. A cancel tried on unchanged text passes whether it works or not.
 
 Write this list as `<run folder>/review.md`, one question per line. Leave the answers empty for now.
 
@@ -35,6 +37,8 @@ Now read `steps.json`, `inventory.md` and `report.txt`. For each question, find 
 - An inventory line that says `→ s3-2` counts only if s3-2 really says it. Read the step; the inventory is the other helper's claim, not evidence.
 - A question answered only "in passing" (a column named for one role but not the other, a filter value used only together with another filter) is `missing`.
 
+Then, for each answered question, ask what a mutation test would ask: if this branch were broken (Esc saved instead of cancelling, the filter ignored, the limit off by one, the check done on the wrong role), would the step fail? A step that would still pass checks nothing: change its input or its `expect` until it would fail.
+
 ## 4. Test every claim against the code
 
 Go through the steps in order. For each `expect`, split it into the separate things it claims (a text, a number, a state of a button, a redirect, a row in a list). For each claim, find the line of code that makes it true and note `file:line` in `review.md`.
@@ -44,6 +48,7 @@ Go through the steps in order. For each `expect`, split it into the separate thi
 - **A claim the code does not settle** (how long something takes, how a browser draws something the CSS does not set, a colour with no CSS for it): remove it or rewrite it into something the code settles.
 - **A claim the code contradicts**:
   - If the intent says it (the code has a bug): keep the claim as the intent says it, and make sure the report names the bug under "Likely bugs" with `file:line` and the step id. Add it if it is missing.
+  - When you add a step for such a bug, expect only what the intent settles ("no file is downloaded", "the change is refused and the role stays"). Never invent how the fixed code would answer: a message, an error code or a status the intent and the code do not name is a guess, and a guess is a wrong claim.
   - If the intent does not say it: the step is wrong. Rewrite the claim to what the code does.
 - **A claim about something that is not in the code at all** (a confirmation dialog, a message the code never shows): remove it, and add the missing behaviour to the report under "Not handled in code" if the intent or the rules expect it.
 
