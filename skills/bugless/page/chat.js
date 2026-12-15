@@ -104,7 +104,7 @@ function suggestions(t) {
     .map(([c, al]) => ({ label: '/' + (LANG === 'ru' ? al[0] : c), hint: T.cmd[c][0] + ' · ' + T.cmd[c][1], put: '/' + (LANG === 'ru' ? al[0] : c) + ' ' })) };
   m = before.match(/(^|\s)@([\p{L}\p{N}_.-]*)$/u);
   if (m) {
-    const who = ['Claude', ...new Set([...people.map((p) => p.name), ...reviewsList.map((r) => r.name)].filter((n) => !isMe(n)))];
+    const who = ['Claude', ...new Set([...people.map((p) => p.name), ...reviewsList.map((r) => r.name)].filter((n) => !isMe(n) && n.toLowerCase() !== 'claude'))];
     return { from: pos - m[2].length - 1, list: who.filter((n) => n.toLowerCase().startsWith(m[2].toLowerCase())).map((n) => ({ label: '@' + n, hint: n === 'Claude' ? T.cmd.claude[1] : '', put: '@' + n + ' ' })) };
   }
   m = before.match(/(^|\s)#([\d.]*)$/u);

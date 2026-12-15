@@ -515,7 +515,7 @@ function answerNext() {
     clearTimeout(timer);
     answerChild = null;
     const answer = (result || text).trim() || fallback;
-    fs.writeFileSync(base + '.answer.md', answer + '\n');
+    if (!fs.existsSync(base + '.answer.md')) fs.writeFileSync(base + '.answer.md', answer + '\n'); // the session may have answered it itself (bugless_answer)
     fs.rmSync(base + '.progress.json', { force: true });
     // The session that started the run sees the question and the answer in this server's output.
     console.log(`bugless: answered ${base}.json in ${Math.round((Date.now() - started) / 1000)} s\n  ${answer.split('\n').join('\n  ')}`);
@@ -667,6 +667,113 @@ async function readBody(req, limit = 5 * 1024 * 1024) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+// --- Claude as a participant: the Claude Code session that started the run acts on the page through its MCP server
+// (mcp.js): it is on the page (avatar), reads who is where and what they marked, writes in the chat, marks a step with a
+// frame and answers questions. Only this computer's own requests (127.0.0.1 with its own Host), never a guest's or a tunnel's.
+const CLAUDE = 'Claude', CLAUDE_COLOR = '#ff7a2f', CLAUDE_TAB = 'claude-mcp';
+const refOf = new Map(); // step id -> "1.2", as on the page
+steps.scenarios.forEach((sc, i) => sc.steps.forEach((st, j) => refOf.set(st.id, `${i + 1}.${j + 1}`)));
+const stepByRef = (v) => {
+  const s = String(v || '').trim().replace(/^#/, '');
+  return refOf.has(s) ? s : [...refOf].find(([, r]) => r === s)?.[0] || null;
+};
+const MARK_PARTS = ['step', 'do', 'expect', 'comment']; // what of a step a frame may cover; the page finds the block
+function claudeHere(on, active) {
+  if (!on) return presence.delete(CLAUDE_TAB) && emitPresence();
+  const was = presence.get(CLAUDE_TAB);
+  presence.set(CLAUDE_TAB, { id: CLAUDE_TAB, owner: true, claude: true, name: CLAUDE, anchor: null, rx: null, ry: null, at: Date.now(), color: CLAUDE_COLOR,
+    active: active !== undefined ? active : was ? was.active : null, lead: false, view: null, draft: null });
+  emitPresence();
+}
+function agentState() {
+  const reviews = listReviews();
+  const online = new Map();
+  for (const p of presence.values()) if (!online.has(p.name.toLowerCase())) online.set(p.name.toLowerCase(), p);
+  const people = [...online.values()].map((p) => {
+    const r = reviews.find((x) => sameName(x.name, p.name));
+    return { name: p.name, owner: p.owner, claude: !!p.claude, step: p.active ? refOf.get(p.active) || null : null, stepId: p.active || null,
+      done: r ? STATUSES.reduce((n, s) => n + r.counts[s], 0) : 0, total: allSteps().length, finished: !!(r && r.finished) };
+  });
+  // People who marked something but have no page open now.
+  for (const r of reviews) if (!online.has(r.name.toLowerCase())) people.push({ name: r.name, owner: r.owner, offline: true, done: STATUSES.reduce((n, s) => n + r.counts[s], 0), total: r.total, finished: r.finished });
+  return {
+    run: runName, url: `http://127.0.0.1:${port}/`, shared: sharing(), title: steps.title || null, people, assign: readAssign(),
+    scenarios: steps.scenarios.map((sc, i) => ({ id: sc.id, n: i + 1, title: sc.title, steps: sc.steps.map((st) => ({ id: st.id, ref: refOf.get(st.id), do: st.do,
+      marks: Object.fromEntries(reviews.filter((r) => r.marks[st.id]).map((r) => [r.name, r.marks[st.id]])) })) })),
+    asks: listAsks().filter((a) => !a.answer).map((a) => ({ id: a.id, step: a.step, ref: refOf.get(a.step) || null, kind: a.kind || 'free', text: a.text, from: a.from || ownerName, taken: a.seen })),
+  };
+}
+function agentResults() {
+  const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  const all = [];
+  const own = read(path.join(runDir, 'results.json'));
+  if (own) all.push({ name: own.reviewer || ownerName, owner: true, data: own });
+  try { for (const n of fs.readdirSync(reviewsDir).filter((x) => x.endsWith('.json')).sort()) { const r = read(path.join(reviewsDir, n)); if (r && r.reviewer) all.push({ name: r.reviewer, owner: false, data: r }); } } catch {}
+  const marks = readChat().filter((m) => m.ping && typeof m.anchor === 'string' && m.anchor.startsWith('step-'));
+  const general = all.flatMap(({ name, data }) => { const g = data.steps?._general || {}; const text = g.comment || data.note || ''; return text || g.media?.length ? [{ name, comment: text, media: g.media || [] }] : []; });
+  return {
+    run: runName, runDir, general,
+    reviewers: all.map(({ name, owner, data }) => ({ name, owner, finished: data.finished === true, updatedAt: data.updatedAt || null })),
+    steps: allSteps().map((st) => ({ id: st.id, ref: refOf.get(st.id), do: st.do, expect: st.expect,
+      by: all.flatMap(({ name, data }) => { const e = data.steps?.[st.id]; return e && (e.status || e.comment || e.media?.length) ? [{ name, status: e.status || null, comment: e.comment || '', media: e.media || [] }] : []; }),
+      pings: marks.filter((m) => m.anchor === 'step-' + st.id).map((m) => ({ from: m.from, text: m.text || '', at: m.at })) })),
+  };
+}
+async function handleAgent(req, res, p, url) {
+  if (!share.isOwner(req, port) || req.headers.origin) return send(res, 403, 'owner only'); // no browser page, no guest, no tunnel
+  if (req.headers['x-bugless-run'] !== runName) return send(res, 409, 'another run');
+  const json = (d) => send(res, 200, JSON.stringify(d), TYPES['.json']);
+  if (req.method === 'GET') {
+    if (p === '/agent/state') return json(agentState());
+    if (p === '/agent/results') return json(agentResults());
+    if (p === '/agent/chat') {
+      const n = Math.max(1, Math.min(200, Number(url.searchParams.get('limit')) || 30));
+      return json(readChat().filter((m) => canSee(m, CLAUDE) || canSee(m, ownerName)).slice(-n));
+    }
+    return send(res, 404, 'not found');
+  }
+  if (req.method !== 'PUT') return send(res, 404, 'not found');
+  let d;
+  try { d = JSON.parse((await readBody(req, 64 * 1024)) || '{}'); } catch { return send(res, 400, 'bad json'); }
+  if (!d || typeof d !== 'object') return send(res, 400, 'bad json');
+  if (p === '/agent/presence') {
+    const active = d.step === null ? null : d.step !== undefined ? stepByRef(d.step) : undefined;
+    claudeHere(d.on !== false, active);
+    return send(res, 204);
+  }
+  if (p === '/agent/chat') {
+    const text = typeof d.text === 'string' ? d.text.trim().slice(0, 4000) : '';
+    if (!text) return send(res, 400, 'empty');
+    const to = typeof d.to === 'string' && cleanName(d.to) ? cleanName(d.to) : null;
+    claudeHere(true);
+    return json(addChat({ kind: 'msg', from: CLAUDE, claude: true, text, ...(to ? { to } : {}) }));
+  }
+  if (p === '/agent/mark') {
+    const id = stepByRef(d.step);
+    if (!id) return send(res, 400, 'no such step');
+    const part = MARK_PARTS.includes(d.target) ? d.target : 'step';
+    const text = typeof d.text === 'string' ? d.text.trim().slice(0, 300) : '';
+    claudeHere(true, id);
+    // whole: the page draws the frame around the block itself (the step, or its part), whatever its size on each screen.
+    return json(addChat({ kind: 'event', ping: true, claude: true, from: CLAUDE, color: CLAUDE_COLOR, anchor: 'step-' + id, rx: 0, ry: 0, whole: true, ...(part !== 'step' ? { part } : {}), text }));
+  }
+  if (p === '/agent/answer') {
+    const id = typeof d.ask === 'string' && SAFE_NAME.test(d.ask) ? d.ask.replace(/\.json$/, '') : null;
+    const text = typeof d.text === 'string' ? d.text.trim() : '';
+    if (!id || !fs.existsSync(path.join(asksDir, id + '.json'))) return send(res, 404, 'no such question');
+    if (!text) return send(res, 400, 'empty');
+    const base = path.join(asksDir, id);
+    if (fs.existsSync(base + '.answer.md')) return send(res, 409, 'already answered');
+    fs.writeFileSync(base + '.seen', '');
+    fs.writeFileSync(base + '.answer.md', text.slice(0, 20000) + '\n');
+    fs.rmSync(base + '.progress.json', { force: true });
+    feedAnswers(listAsks());
+    emit('asks', {});
+    return send(res, 204);
+  }
+  return send(res, 404, 'not found');
+}
+
 async function handle(req, res) {
   // A foreign Host means DNS rebinding: another site resolving its name to 127.0.0.1 to read the run.
   // While sharing, any Host may come (a LAN address, a tunnel), but then only with the token, which such a site does not have.
@@ -681,6 +788,7 @@ async function handle(req, res) {
   } catch {
     return send(res, 400, 'bad path');
   }
+  if (p.startsWith('/agent/')) return handleAgent(req, res, p, url);
   if (guest) {
     if (!share.same(share.tokenOf(req), token)) return send(res, 403, 'bugless: open the run with the link that has the access token (?t=...)');
     if (req.method === 'GET' && url.searchParams.has('t')) {
@@ -1035,6 +1143,9 @@ server.once('listening', () => {
   server.on('error', (e) => fail('server error: ' + e.message));
   const url = `http://127.0.0.1:${port}/`;
   console.log('bugless: ' + url);
+  // How the MCP server (mcp.js) of the session finds this run: its port and our pid; gone when this server stops.
+  try { fs.writeFileSync(serverFile, JSON.stringify({ port, run: runName, pid: process.pid, url, startedAt: new Date().toISOString() }, null, 2)); } catch {}
+  process.on('exit', () => { try { if (JSON.parse(fs.readFileSync(serverFile, 'utf8')).pid === process.pid) fs.rmSync(serverFile); } catch {} });
   if (shareArgs.length || readShareFile().permanent) startSharing();
   if (standConfig() && standState().stale) (console.log("bugless: the stand was packed by an older bugless: packing it again"), startPack());
   if (!noOpen) openBrowser(url);
@@ -1242,5 +1353,6 @@ function listen(p, triesLeft) {
 }
 
 const TRIES = 20;
+const serverFile = path.join(runDir, 'server.json');
 for (const r of listReviews()) lastMarks.set(r.name, r.marks); // marks from before this start are not news
 listen(fixedPort || preferredPort(runName), TRIES);

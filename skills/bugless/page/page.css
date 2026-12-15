@@ -723,3 +723,9 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .follow-chip { border-radius: 10px; }
 .topbar .top-progress { margin-right: .25rem; }
 .avatars { margin-right: .25rem; }
+
+/* Claude on the page (mcp.js): its avatar in the top bar and its frames around a step or a part of it */
+.av.claude { color: var(--accent-foreground); font-weight: 700; }
+.ping.whole .ping-box { border-radius: 10px; background: color-mix(in srgb, var(--c) 5%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 16%, transparent); }
+.ping.whole b { max-width: min(28rem, 70vw); }
+.ping.claude b { color: var(--accent-foreground); }
