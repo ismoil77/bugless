@@ -145,5 +145,5 @@ function paintSides() {
     return row;
   }), ...(names.size < 2 ? [el('p', { class: 'nav-hint' }, T.peopleNone)] : []),
   ...(!runInfo.guest && bannedList.length ? [el('div', { class: 'banned' }, el('span', {}, T.bannedList), ...bannedList.map((n) =>
-    el('button', { class: 'chip', type: 'button', title: T.unkickHint, onclick: () => kick(n, false) }, n + ' ↺')))] : []));
+    el('button', { class: 'chip', type: 'button', title: T.unkickHint, onclick: () => kick(n, false) }, icon('undo'), n)))] : []));
 }

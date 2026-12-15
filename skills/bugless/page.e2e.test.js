@@ -347,3 +347,28 @@ test('the chat drawer: reviewers and the feed do not overlap, Esc and the scrim 
   assert.ok(await o.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
   assert.deepEqual(errors, []);
 });
+
+test('hints: a title becomes a styled tooltip on hover and keyboard focus, Escape hides it', { skip }, async (t) => {
+  const { owner, errors } = await setup(t);
+  const o = await owner();
+  const tip = o.locator('#bugless-tip');
+  // no native title left: the hints went to data-tip, an icon-only button keeps one as its name
+  assert.equal(await o.locator('body [title]').count(), 0);
+  assert.ok(await o.locator('#focus').getAttribute('data-tip'));
+  assert.ok(await o.locator('#focus').getAttribute('aria-label'));
+  // a title set later turns into a hint too
+  await o.evaluate(() => { const b = document.createElement('button'); b.id = 'late'; b.textContent = 'Late'; b.title = 'A late hint'; document.querySelector('.topbar').append(b); });
+  await o.waitForFunction(() => document.getElementById('late').dataset.tip === 'A late hint' && !document.getElementById('late').hasAttribute('title'));
+  await o.hover('.take');
+  await tip.waitFor({ state: 'visible', timeout: 2000 });
+  assert.equal(await tip.textContent(), await o.locator('.take').first().getAttribute('data-tip'));
+  await o.mouse.move(5, 450);
+  await tip.waitFor({ state: 'hidden', timeout: 2000 });
+  await o.locator('#focus').focus();
+  await o.keyboard.press('Shift+Tab');
+  await o.keyboard.press('Tab'); // keyboard focus on the button
+  await tip.waitFor({ state: 'visible', timeout: 2000 });
+  await o.keyboard.press('Escape');
+  await tip.waitFor({ state: 'hidden', timeout: 2000 });
+  assert.deepEqual(errors, []);
+});

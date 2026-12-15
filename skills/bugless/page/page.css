@@ -658,3 +658,19 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .person .kick svg.i { width: .875rem; height: .875rem; }
 .banned { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; padding: .5rem; font-size: .75rem; color: var(--muted-foreground); }
 .removed { max-width: 32rem; margin: 20vh auto; padding: 0 1.5rem; text-align: center; }
+
+/* Tooltips (page/tooltip.js, placed by Floating UI) and Lucide icons next to text */
+.tip { position: fixed; inset: auto; left: 0; top: 0; margin: 0; z-index: 1000; max-width: 18rem; width: max-content; padding: .3125rem .5rem;
+  border: 0; border-radius: 6px; overflow: visible; background: var(--ink); color: var(--ink-foreground);
+  font-family: inherit; font-size: .75rem; font-weight: 500; line-height: 1.35; letter-spacing: 0; text-align: left; white-space: normal; overflow-wrap: anywhere;
+  pointer-events: none; box-shadow: 0 6px 20px -6px rgb(var(--shadow-color) / .4); animation: tip-in .12s ease-out; }
+.tip[hidden], .tip[popover]:not(:popover-open) { display: none; }
+.tip[data-side=bottom] { --tip-from: -3px; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(var(--tip-from, 3px)); } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
+.scenario-head .take { display: inline-flex; align-items: center; gap: .3125rem; }
+.scenario-head .take svg.i { width: .8125rem; height: .8125rem; stroke-width: 2.5; }
+.scenario-num svg.i { width: 1.125rem; height: 1.125rem; vertical-align: -.125rem; }
+.dlg li .n svg.i { width: .9375rem; height: .9375rem; vertical-align: -.125rem; }
+.banned .chip { display: inline-flex; align-items: center; gap: .3125rem; }
+.banned .chip svg.i { width: .8125rem; height: .8125rem; }

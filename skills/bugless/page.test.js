@@ -56,3 +56,17 @@ test('page: it loads every script and the styles in page/, and each script parse
   for (const f of files) assert.doesNotThrow(() => new Function(fs.readFileSync(path.join(__dirname, 'page', f), 'utf8')), f);
   assert.strictEqual(files.at(-1), 'init.js'); // the start runs after everything it calls is defined
 });
+
+test('page: the icon sprite has each id once, and every icon the scripts use is in it', () => {
+  const ids = [...html.matchAll(/<symbol id="i-([a-z0-9-]+)"/g)].map((m) => m[1]);
+  assert.deepStrictEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], 'no id twice');
+  const all = html + src;
+  const used = new Set([
+    ...[...all.matchAll(/#i-([a-z0-9-]+)/g)].map((m) => m[1]),
+    ...[...all.matchAll(/\bicon(?:\(|: )'([a-z0-9-]+)'/g)].map((m) => m[1]),
+    ...[...all.matchAll(/(?:STATUS_ICON|TOAST_ICONS) = \{([^}]*)\}/g)].flatMap((m) => [...m[1].matchAll(/'([a-z0-9-]+)'/g)].map((x) => x[1])),
+    ...[...all.matchAll(/thumbIcon\([^)]*\? '([a-z-]+)' : '([a-z-]+)'\)/g)].flatMap((m) => [m[1], m[2]]),
+  ]);
+  assert.ok(used.size > 20);
+  for (const u of used) assert.ok(ids.includes(u), `icon i-${u} is in the sprite`);
+});
