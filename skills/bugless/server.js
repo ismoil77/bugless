@@ -797,14 +797,17 @@ async function handle(req, res) {
     emitPresence();
     return send(res, 204);
   }
-  // A mark on the page: "look here", with a few words. Everyone sees a dot at that place; the chat keeps a line with a link.
+  // A mark on the page: "look here", with a few words. Everyone sees a dot or a frame at that place; the chat keeps a line with a link.
   if (p === '/ping') {
     let d;
     try { d = JSON.parse(await readBody(req, 16 * 1024)); } catch { return send(res, 400, 'bad json'); }
     if (!d || typeof d.anchor !== 'string' || !/^[\w-]{1,90}$/.test(d.anchor) || !Number.isFinite(d.rx) || !Number.isFinite(d.ry)) return send(res, 400, 'bad place');
     const from = guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName;
     const color = typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : null;
-    addChat({ kind: 'event', ping: true, from, color, anchor: d.anchor, rx: Math.round(d.rx * 1000) / 1000, ry: Math.round(d.ry), text: typeof d.text === 'string' ? d.text.trim().slice(0, 300) : '' });
+    // An area, not a point: rw is its width in column widths, rh its height in pixels; both or neither, clamped to a sane size.
+    const area = Number.isFinite(d.rw) && Number.isFinite(d.rh) && d.rw > 0 && d.rh > 0
+      ? { rw: Math.round(Math.min(d.rw, 2) * 1000) / 1000, rh: Math.round(Math.min(d.rh, 20000)) } : {};
+    addChat({ kind: 'event', ping: true, from, color, anchor: d.anchor, rx: Math.round(d.rx * 1000) / 1000, ry: Math.round(d.ry), ...area, text: typeof d.text === 'string' ? d.text.trim().slice(0, 300) : '' });
     return send(res, 204);
   }
   // Two roles: the developer who started the run decides; everyone who came by the link reviews. Only the developer removes someone.

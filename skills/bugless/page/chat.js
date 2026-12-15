@@ -57,11 +57,12 @@ function addFeed(m, live) {
     if (m.status && els[m.step]) node = el('div', { class: 'ev' }, el('span', {}, T.evMark(m.from, '')), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index), el('span', { class: 'pill ' + m.status }, T.tag[m.status]));
     else if (m.answer) node = el('div', { class: 'ev' }, ...(els[m.step] ? [el('span', {}, T.evAnswer('')), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index)] : [el('span', {}, T.evAnswerGeneral)]));
     else if (m.assign) node = el('div', { class: 'ev' }, el('span', {}, T.evAssign(m.from, m.who, scNum(m.assign))));
-    else if (m.ping) node = el('div', { class: 'ev' }, el('span', {}, T.evPing(m.from, m.text)), el('button', { class: 'ref', type: 'button', onclick: () => showPing(m, true) }, T.pingShow));
+    // A mark: the whole line (and its button) brings the mark back and scrolls to it.
+    else if (m.ping) node = el('div', { class: 'ev ping-ev', onclick: () => showPing(m, true) }, el('span', {}, T.evPing(m.from, m.text)), el('button', { class: 'ref', type: 'button' }, T.pingShow));
     else if (m.kick !== undefined) node = el('div', { class: 'ev' }, el('span', {}, m.kick ? T.evKick(m.from, m.who) : T.evUnkick(m.from, m.who)));
     else return;
     if (live && m.assign && isMe(m.who)) toast('info', T.youAssigned(scNum(m.assign)));
-    if (live && m.ping) { showPing(m, false); if (!isMe(m.from)) toast('info', T.pinged(m.from), { description: m.text || '', icon: 'target', action: { label: T.pingShow, run: () => showPing(m, true) } }); }
+    if (live && m.ping) { showPing(m, false); if (!isMe(m.from)) toast('info', T.pinged(m.from), { description: m.text || '', icon: 'mark', duration: 10000, action: { label: T.pingShow, run: () => showPing(m, true) } }); }
   } else {
     const mine = isMe(m.from) && !m.claude;
     node = el('div', { class: 'msg' + (m.claude ? ' claude' : '') + (mine ? ' mine' : '') },

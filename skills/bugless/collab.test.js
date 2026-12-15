@@ -178,8 +178,30 @@ test('ping: a mark on the page goes into the chat', async (t) => {
   assert.equal(a.color, '#123abc');
   assert.equal(b.text, 'x'.repeat(300));
   assert.equal(b.text.length, 300);
+  assert.equal(a.rw, undefined, 'a point has no size');
+  assert.equal(a.rh, undefined);
   // The owner sees it as well.
   assert.equal(JSON.parse((await req(s.port, '/chat')).body).filter((m) => m.ping).length, 2);
+});
+
+test('ping: an area carries its size, rounded and clamped; a half or broken size makes a point', async (t) => {
+  const { dir } = makeRun();
+  const s = await startServer(dir, '--share', PUBLIC);
+  t.after(() => s.child.kill());
+  const mark = (extra) => put(s, '/ping', asGuest(s, 'Аня'), { anchor: 's1-1', rx: 0.1, ry: 5, text: 'frame', ...extra });
+  assert.equal((await mark({ rw: 0.4567891, rh: 120.4 })).status, 204);
+  assert.equal((await mark({ rw: 9, rh: 1e9 })).status, 204);
+  assert.equal((await mark({ rw: 0.5 })).status, 204);
+  assert.equal((await mark({ rw: -1, rh: 30 })).status, 204);
+  assert.equal((await mark({ rw: '0.5', rh: '30' })).status, 204);
+  const chat = JSON.parse((await req(s.port, '/chat', asGuest(s, 'Аня'))).body).filter((m) => m.ping);
+  assert.equal(chat.length, 5);
+  assert.equal(chat[0].rw, 0.457);
+  assert.equal(chat[0].rh, 120);
+  assert.equal(chat[0].ping, true);
+  assert.equal(chat[1].rw, 2, 'width clamped');
+  assert.equal(chat[1].rh, 20000, 'height clamped');
+  for (const m of chat.slice(2)) assert.ok(!('rw' in m) && !('rh' in m), 'no area: ' + JSON.stringify(m));
 });
 
 test('kick: only the developer removes a reviewer, by name, until they let them back', async (t) => {

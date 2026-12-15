@@ -1,4 +1,4 @@
-// Together: colours, hiding cursors, a mark on the page, "follow me", the developer as the admin.
+// Together: colours, hiding cursors, a mark on the page (a frame or a point, like a Figma comment), "follow me", the developer as the admin.
 // Loaded by page.html as a classic script: it shares the global scope with the other page/*.js, in the order listed there.
 'use strict';
 
@@ -30,14 +30,20 @@ function keepColorFree() {
 // Cursors: hide the others', or stop showing mine. Each person decides for themselves.
 const cursorPrefs = () => ({ others: localStorage.getItem('bugless:hideCursors') !== '1', mine: localStorage.getItem('bugless:hideMine') !== '1' });
 
-// A mark: click the "Метка" button, then the place; a few words go with it. Everyone sees a pulsing dot there for a while,
-// and the chat keeps a line that shows it again.
-let pinging = false;
+// A mark, like a comment in Figma: press "Метка", then drag a frame around an area or click a point, and write a few words.
+// Everyone sees the frame (or a pulsing dot) in the author's colour for a while; the chat keeps a line that brings it back.
+let pinging = false, pingDrag = null, pingForm = null, pingSwallow = 0;
+// Where a press is the page's own and not a mark: the panels, the top bar, windows, the toasts, the mark's own bars.
+const PING_OFF = '.side, .side-scrim, .topbar, .reviewers, footer, dialog, .toasts, .follow-bar, .ping-hint, .ping-form';
 function setPinging(on) {
+  if (on) closePingForm();
   pinging = on;
   document.body.classList.toggle('pinging', on);
   $('tool-ping')?.classList.toggle('on', on);
-  if (on) toast('info', T.pingHow, { duration: 3000, icon: 'target' });
+  $('ping-hint')?.remove();
+  if (on) document.body.append(el('div', { id: 'ping-hint', class: 'ping-hint', role: 'status' }, icon('mark'), el('span', {}, T.pingHow),
+    el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => setPinging(false) }, T.pingCancel)));
+  else if (pingDrag) (pingDrag.box.remove(), (pingDrag = null));
 }
 function anchorAt(x, y) {
   const col = column();
@@ -52,34 +58,114 @@ function anchorAt(x, y) {
   }
   return best ? { anchor: best.key, rx: (x - col.left) / col.width, ry: y - best.r.top } : null;
 }
-document.addEventListener('click', (e) => {
-  if (!pinging || e.target.closest('.side, .topbar, dialog, .toasts, .reviewers, .ping-form')) return;
+const myPingColor = () => myColor() || colorOf(myName());
+// The frame being drawn, in page coordinates, so that scrolling with the wheel while drawing stretches it.
+function pingDragRect(d) {
+  const x = d.cx + scrollX, y = d.cy + scrollY;
+  return { left: Math.min(d.x0, x), top: Math.min(d.y0, y), width: Math.abs(x - d.x0), height: Math.abs(y - d.y0) };
+}
+function paintPingDrag() {
+  const r = pingDragRect(pingDrag);
+  Object.assign(pingDrag.box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+}
+const pingTarget = (e) => pinging && !e.target.closest?.(PING_OFF);
+document.addEventListener('pointerdown', (e) => {
+  if (!pingTarget(e) || e.button !== 0) return;
   e.preventDefault();
   e.stopPropagation();
-  const at = anchorAt(e.clientX, e.clientY);
+  const box = el('div', { class: 'ping-draft' });
+  box.style.setProperty('--c', myPingColor());
+  $('cursors').append(box);
+  pingDrag = { x0: e.clientX + scrollX, y0: e.clientY + scrollY, cx: e.clientX, cy: e.clientY, box, id: e.pointerId };
+  paintPingDrag();
+}, true);
+addEventListener('pointermove', (e) => {
+  if (!pingDrag || e.pointerId !== pingDrag.id) return;
+  pingDrag.cx = e.clientX;
+  pingDrag.cy = e.clientY;
+  paintPingDrag();
+}, true);
+addEventListener('scroll', () => pingDrag && paintPingDrag(), { passive: true });
+// A touch that turns into scrolling is not a mark.
+addEventListener('pointercancel', () => pingDrag && (pingDrag.box.remove(), (pingDrag = null)), true);
+addEventListener('pointerup', (e) => {
+  if (!pingDrag || e.pointerId !== pingDrag.id) return;
+  e.stopPropagation();
+  const d = pingDrag, r = pingDragRect(d);
+  pingDrag = null;
+  pingSwallow = Date.now(); // the click that follows this release is the mark's, not the page's
   setPinging(false);
-  if (!at) return;
-  const input = el('input', { type: 'text', maxlength: 300, placeholder: T.pingPlaceholder });
-  const form = el('form', { class: 'ping-form', style: `left:${e.clientX + scrollX}px;top:${e.clientY + scrollY}px` }, input,
-    el('button', { class: 'btn btn-primary btn-sm', type: 'submit' }, T.pingSend));
-  const close = () => form.remove();
-  form.onsubmit = async (ev) => {
+  const point = r.width < 6 && r.height < 6;
+  const at = point ? anchorAt(d.x0 - scrollX, d.y0 - scrollY) : anchorAt(r.left - scrollX, r.top - scrollY);
+  if (!at) return d.box.remove();
+  if (point) {
+    d.box.classList.add('point');
+    Object.assign(d.box.style, { left: d.x0 + 'px', top: d.y0 + 'px', width: '0px', height: '0px' });
+  } else {
+    at.rw = r.width / column().width;
+    at.rh = r.height;
+  }
+  openPingForm(at, d.box);
+}, true);
+// While marking, the page's own clicks do nothing (the wheel still scrolls).
+for (const type of ['mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'contextmenu']) document.addEventListener(type, (e) => {
+  const swallow = type === 'click' && Date.now() - pingSwallow < 500 && !e.target.closest?.(PING_OFF);
+  if (!pingTarget(e) && !swallow) return;
+  if (swallow) pingSwallow = 0;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (!pinging || e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopPropagation();
+  setPinging(false);
+}, true);
+
+// The words for a mark: a box by the frame, placed by Floating UI so it stays on the screen. It closes only by Send, Cancel or Esc.
+function closePingForm() {
+  if (!pingForm) return;
+  pingForm.stop();
+  pingForm.node.remove();
+  pingForm.box.remove();
+  pingForm = null;
+}
+function openPingForm(at, box) {
+  closePingForm();
+  const { computePosition, autoUpdate, offset, flip, shift } = FloatingUIDOM;
+  const text = el('textarea', { rows: 3, maxLength: 300, placeholder: T.pingPlaceholder, 'aria-label': T.ping });
+  const node = el('form', { class: 'ping-form' }, text, el('div', { class: 'ping-form-row' },
+    el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: closePingForm }, T.pingCancel),
+    el('button', { class: 'btn btn-primary btn-sm', type: 'submit' }, T.pingSend)));
+  node.style.setProperty('--c', myPingColor());
+  node.onsubmit = async (ev) => {
     ev.preventDefault();
-    close();
-    const r = await fetch('ping', { method: 'PUT', headers: { 'X-Bugless-Run': runName }, body: JSON.stringify({ ...at, text: input.value, name: myName(), color: myColor() || null }) }).catch(() => null);
+    const body = JSON.stringify({ ...at, text: text.value, name: myName(), color: myColor() || null });
+    closePingForm();
+    const r = await fetch('ping', { method: 'PUT', headers: { 'X-Bugless-Run': runName }, body }).catch(() => null);
     if (!r || !r.ok) toast('error', T.saveFailed);
   };
-  input.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') (ev.stopPropagation(), close()); });
-  input.addEventListener('blur', () => setTimeout(() => form.isConnected && !form.contains(document.activeElement) && close(), 150));
-  document.body.append(form);
-  input.focus();
-}, true);
+  text.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closePingForm(); }
+    else if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); node.requestSubmit(); }
+  });
+  document.body.append(node);
+  const place = () => computePosition(box, node, { strategy: 'fixed', placement: 'bottom-start', middleware: [offset(8), flip(), shift({ padding: 8 })] })
+    .then(({ x, y }) => Object.assign(node.style, { left: x + 'px', top: y + 'px' }));
+  pingForm = { node, box, stop: autoUpdate(box, node, place) };
+  text.focus({ preventScroll: true });
+}
+
+// Everyone's marks: a frame or a dot with a label, fading after 20 s. "Показать" brings one back, scrolls to it and flashes it.
 const pingEls = new Map();
-function showPing(m, scroll) {
+function showPing(m, reveal) {
   let node = pingEls.get(m.id);
   if (!node) {
-    node = el('div', { class: 'ping' }, el('i'), el('b', {}, m.from + (m.text ? ': ' + m.text : '')));
+    const area = m.rw > 0 && m.rh > 0;
+    node = el('div', { class: 'ping' + (area ? ' area' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'),
+      el('b', {}, m.from + (m.text ? ': ' + m.text : '')));
     node.style.setProperty('--c', m.color || colorOf(m.from));
+    node.addEventListener('animationend', () => node.classList.remove('flash'));
     $('cursors').append(node);
     pingEls.set(m.id, node);
   }
@@ -88,16 +174,31 @@ function showPing(m, scroll) {
   node.classList.remove('gone');
   node.timer = setTimeout(() => node.classList.add('gone'), 20000);
   paintPings();
-  if (scroll) {
-    const at = placeOf(m);
-    if (at) scrollTo({ top: at[1] - innerHeight / 2, behavior: 'smooth' });
-  }
+  if (reveal) revealPing(node);
+}
+function revealPing(node) {
+  const m = node.ping;
+  // The mark is on a step that is closed here: open that step first.
+  const step = m.anchor.startsWith('step-') && m.anchor.slice(5);
+  if (!placeOf(m) && step && els[step]) (activate(step, false), paintPings());
+  const at = placeOf(m);
+  if (!at) return;
+  if (narrow()) document.body.classList.remove('chat-open', 'nav-open');
+  const h = m.rh > 0 ? m.rh : 0, room = innerHeight - 160;
+  scrollTo({ top: Math.max(0, h > room ? at[1] - 100 : at[1] + h / 2 - innerHeight / 2), behavior: 'smooth' });
+  node.classList.remove('flash');
+  void node.offsetWidth; // restart the animation
+  node.classList.add('flash');
 }
 function paintPings() {
+  if (!pingEls.size) return;
+  const col = column();
   for (const node of pingEls.values()) {
     const at = placeOf(node.ping);
     node.hidden = !at;
-    if (at) node.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
+    if (!at) continue;
+    node.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
+    if (node.ping.rw > 0) (node.style.setProperty('--w', (node.ping.rw * col.width).toFixed(1) + 'px'), node.style.setProperty('--h', node.ping.rh + 'px'));
   }
 }
 
@@ -163,7 +264,7 @@ function showRemoved() {
 }
 
 function setupTools() {
-  const tool = (id, label, onclick, extra = '') => el('button', { class: 'tool' + extra, id, type: 'button', onclick }, label);
+  const tool = (id, label, onclick, extra = '') => el('button', { class: 'tool' + extra, id, type: 'button', onclick }, ...[].concat(label));
   const p = cursorPrefs();
   const cur = tool('tool-cursors', '', () => {
     const now = cursorPrefs();
@@ -178,7 +279,7 @@ function setupTools() {
   });
   const box = el('div', { class: 'container tools' },
     cur,
-    tool('tool-ping', T.ping, () => setPinging(!pinging)),
+    tool('tool-ping', [icon('mark'), T.ping], () => setPinging(!pinging)),
     tool('tool-lead', el('span', { id: 'tool-lead-text' }, T.lead), () => setLeading(!leading)));
   $('reviewers').append(box);
   document.body.append(el('div', { id: 'follow-bar', class: 'follow-bar', hidden: true }, el('span'), el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => follow(null) }, T.followStop)));

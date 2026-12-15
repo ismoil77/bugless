@@ -544,7 +544,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
 .toast.warning .toast-icon { background: var(--warning-soft); color: var(--warning-text); }
 .toast.info .toast-icon { background: var(--muted); color: var(--accent); }
 .toast-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.toast-title, .toast-desc { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast-title, .toast-desc { margin: 0; white-space: normal; overflow-wrap: anywhere; } /* wrap: a cut title hid who and what */
 .toast-title { color: var(--heading); font-weight: 600; line-height: 1.25rem; }
 .toast-desc { font-size: .75rem; line-height: 1rem; color: var(--muted-foreground); }
 .toast-close { width: 1.75rem; height: 1.75rem; flex-shrink: 0; display: grid; place-items: center; padding: 0; border: 0;
@@ -588,15 +588,33 @@ body.finished .top-progress, body.finished #finish { display: none; }
 .swatch-pick { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--card); background: var(--c); box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
 .swatch-pick.on { box-shadow: 0 0 0 2px var(--c); }
 .swatch-pick:disabled { opacity: .25; cursor: not-allowed; }
-body.pinging, body.pinging * { cursor: crosshair !important; }
+/* Marks, like Figma comments: a frame or a dot in the author's colour, a label that wraps, the hint bar and the words box. */
+body.pinging { user-select: none; -webkit-user-select: none; }
+body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap) * { cursor: crosshair !important; }
+#tool-ping { display: inline-flex; align-items: center; gap: .3125rem; }
+#tool-ping svg.i { width: .875rem; height: .875rem; }
+.ping-hint { position: fixed; left: 50%; bottom: 3.5rem; transform: translateX(-50%); z-index: 76; display: flex; align-items: center; gap: .625rem; max-width: calc(100vw - 2rem); padding: .375rem .375rem .375rem .875rem; border-radius: 999px; background: var(--ink); color: var(--ink-foreground); font-size: .8125rem; line-height: 1.25rem; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .45); }
+.ping-hint span { white-space: normal; overflow-wrap: anywhere; }
+.ping-hint .btn { flex-shrink: 0; }
+.ping-draft { position: absolute; pointer-events: none; border: 2px dashed var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 10%, transparent); box-sizing: border-box; }
+.ping-draft.point { border: 0; background: none; }
+.ping-draft.point::before { content: ''; position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #fff; }
 .ping { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .6s; }
 .ping.gone { opacity: 0; }
 .ping i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #fff; }
 .ping i::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid var(--c); animation: ping 1.4s ease-out infinite; }
 @keyframes ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
-.ping b { position: absolute; left: 12px; top: 8px; white-space: nowrap; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; padding: .125rem .5rem; border-radius: 6px; background: var(--c); color: #fff; font-size: .75rem; font-weight: 600; }
-.ping-form { position: absolute; z-index: 80; display: flex; gap: .375rem; padding: .375rem; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 10px 30px -10px rgb(0 0 0 / .35); transform: translate(8px, 8px); }
-.ping-form input { width: 16rem; height: 2rem; padding: 0 .5rem; border: 1px solid var(--input); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; font-size: .8125rem; }
+.ping-box { position: absolute; left: 0; top: 0; width: var(--w, 0); height: var(--h, 0); box-sizing: border-box; border: 2px solid var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 8%, transparent); }
+.ping b { position: absolute; left: 12px; top: 8px; width: max-content; max-width: 18rem; padding: .125rem .5rem; border-radius: 6px; background: var(--c); color: #fff; font-size: .75rem; line-height: 1.125rem; font-weight: 600;
+  white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.ping.area b { left: -2px; top: auto; bottom: 100%; margin-bottom: 4px; border-bottom-left-radius: 2px; }
+.ping.flash .ping-box, .ping.flash i { animation: ping-flash .5s ease-in-out 3; }
+@keyframes ping-flash { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 35%, transparent); } }
+.ping-form { position: fixed; left: 0; top: 0; z-index: 80; display: flex; flex-direction: column; gap: .375rem; width: min(20rem, calc(100vw - 1rem)); padding: .5rem; border-radius: 10px; background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--c); box-shadow: 0 10px 30px -10px rgb(0 0 0 / .35); }
+.ping-form textarea { width: 100%; min-height: 4.5rem; resize: vertical; padding: .375rem .5rem; box-sizing: border-box; border: 1px solid var(--input); border-radius: 6px; background: var(--background); color: var(--foreground); font: inherit; font-size: .8125rem; line-height: 1.25rem; }
+.ping-form-row { display: flex; justify-content: flex-end; gap: .375rem; }
+.ev.ping-ev { cursor: pointer; }
+.ev.ping-ev:hover > span { color: var(--foreground); }
 .follow-bar { position: fixed; left: 50%; bottom: 3.5rem; transform: translateX(-50%); z-index: 75; display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem 1rem; border-radius: 999px; background: var(--ink); color: var(--ink-foreground); font-size: .8125rem; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .45); }
 .follow-bar[hidden] { display: none; }
 .toast-action { margin-top: .375rem; }
