@@ -1227,11 +1227,14 @@ async function startSharing() {
   if (shareArgs.includes('permanent') || readShareFile().permanent) setPermanent(true); // the link stays on until turned off
 }
 
+let fixedWaits = 0;
 function listen(p, triesLeft) {
   server.removeAllListeners('error');
   server.once('error', (e) => {
     if (e.code !== 'EADDRINUSE') fail('cannot listen: ' + e.message);
     if (!fixedPort && triesLeft > 1) return listen(p + 1, triesLeft - 1);
+    // The fixed port of a long-lived link: an old server just stopped may still hold it for a moment, so wait up to 10 s.
+    if (fixedPort && (fixedWaits = (fixedWaits || 0) + 1) <= 20) return setTimeout(() => listen(p, triesLeft), 500);
     fail(fixedPort ? `port ${p} is taken: a long-lived link points at it, so stop what holds it` : `ports ${p - TRIES + 1}-${p} are all taken: stop old bugless servers or whatever holds them`);
   });
   // Only this computer connects here; sharing on the Wi-Fi adds listeners on the LAN addresses (setLan).
