@@ -40,6 +40,7 @@ async function loadReviews() {
 
 // Where my cursor is, relative to the step under it: everyone's steps open differently, so page coordinates would not match.
 let pointer = {}, lastSent = 0, sendTimer = null;
+let pingDraft = null; // the frame I am drawing or writing about (together.js): the others see it live
 // A cursor is sent as "which block of the page, and where in it", not as page pixels: windows differ in width, and
 // steps open differently for each person, so the same pixel is a different thing on another screen (the way Cord and
 // Liveblocks do it for documents). Across: a share of the content column, so a pointer on the empty margin stays on that
@@ -71,7 +72,7 @@ function sendPresence(force) {
   if (wait > 0) return sendTimer || (sendTimer = setTimeout(() => { sendTimer = null; sendPresence(true); }, wait));
   lastSent = Date.now();
   fetch('presence', { method: 'PUT', keepalive: true, headers: { 'X-Bugless-Run': runName },
-    body: JSON.stringify({ id: TAB, name: myName(), active: activeId || null, ...pointer, color: myColor() || null, lead: leading, view: leading ? viewAnchor() : null }) }).catch(() => {});
+    body: JSON.stringify({ id: TAB, name: myName(), active: activeId || null, ...pointer, color: myColor() || null, lead: leading, view: leading ? viewAnchor() : null, draft: pingDraft }) }).catch(() => {});
 }
 
 function placeOf(p) {
@@ -86,6 +87,7 @@ const cursorEls = new Map();
 function paintCursors() {
   const seen = new Set();
   paintPings();
+  paintDrafts();
   for (const p of cursorPrefs().others ? people : []) {
     const at = placeOf(p);
     if (!at) continue;
@@ -151,7 +153,7 @@ function paintTakes() {
     sc.takers.replaceChildren(...others.map((r) => el('span', { class: 'taker', title: T.takenBy(r.name) },
       el('i', { style: `background:${colorOf(r.name)}` }), r.name)));
     sc.take.classList.toggle('on', mine.has(sc.id));
-    sc.take.replaceChildren(...(mine.has(sc.id) ? [icon('check'), T.takeMine] : [T.take]));
+    sc.take.replaceChildren(...(mine.has(sc.id) ? [icon('check'), T.takeMine] : [icon('take'), T.take]));
     sc.take.title = mine.has(sc.id) ? T.takeDrop : others.length ? T.takeAlso : T.takeHint;
   }
 }

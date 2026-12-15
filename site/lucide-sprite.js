@@ -15,7 +15,7 @@ const ICONS = {
   sun: 'sun', moon: 'moon', share: 'share-2', server: 'server', wifi: 'wifi', globe: 'globe',
   external: 'external-link', clip: 'paperclip', download: 'download', upload: 'upload', copy: 'copy',
   spark: 'sparkles', play: 'play', pen: 'pen-line', expand: 'maximize-2', left: 'chevron-left', right: 'chevron-right',
-  undo: 'undo-2',
+  undo: 'undo-2', mark: 'square-dashed-mouse-pointer', cursor: 'mouse-pointer-2', 'cursor-off': 'mouse-pointer-ban', 'cursor-mine': 'eye-off', lead: 'presentation', take: 'hand',
 };
 
 const page = path.join(__dirname, '..', 'skills', 'bugless', 'page.html');

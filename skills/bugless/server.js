@@ -791,6 +791,9 @@ async function handle(req, res) {
       color: typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color.toLowerCase() : null,
       lead: d.lead === true, // "follow me": the others may scroll along with this person
       view: d.view && typeof d.view.anchor === 'string' && /^[\w-]{1,90}$/.test(d.view.anchor) ? { anchor: d.view.anchor, dy: num(d.view.dy) } : null,
+      // a mark being drawn or written: the others see the frame before it is sent
+      draft: d.draft && typeof d.draft.anchor === 'string' && /^[\w-]{1,90}$/.test(d.draft.anchor) && num(d.draft.rx) !== null && num(d.draft.ry) !== null
+        ? { anchor: d.draft.anchor, rx: num(d.draft.rx), ry: num(d.draft.ry), rw: num(d.draft.rw) > 0 ? Math.min(2, num(d.draft.rw)) : null, rh: num(d.draft.rh) > 0 ? Math.min(20000, num(d.draft.rh)) : null } : null,
     });
     const me = presence.get(d.id); // a colour is one person's: someone else on the page has it already, so not this one
     if (me.color && [...presence.values()].some((o) => o.id !== d.id && o.color === me.color && !sameName(o.name, me.name))) me.color = null;

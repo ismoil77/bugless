@@ -426,9 +426,9 @@ button.sec-head:hover { color: var(--heading); }
 .scenario-head .takers { display: inline-flex; gap: .375rem; margin-left: auto; font-size: .75rem; }
 .scenario-head .taker { display: inline-flex; align-items: center; gap: .3rem; padding: .0625rem .5rem; border-radius: 999px; background: var(--muted); color: var(--foreground); }
 .scenario-head .taker i { width: .5rem; height: .5rem; border-radius: 50%; }
-.scenario-head .take { align-self: center; font: inherit; font-size: .75rem; padding: .125rem .625rem; border-radius: 999px; cursor: pointer;
-  border: 1px dashed var(--border); background: transparent; color: var(--muted-foreground); white-space: nowrap; }
-.scenario-head .take:hover { color: var(--foreground); border-style: solid; }
+.scenario-head .take { align-self: center; height: 1.75rem; font: inherit; font-size: .75rem; font-weight: 500; padding: 0 .75rem 0 .625rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--card); color: var(--foreground); white-space: nowrap; box-shadow: 0 1px 2px rgb(0 0 0 / .04); transition: background .15s, border-color .15s; }
+.scenario-head .take:hover { background: var(--muted); }
 .scenario-head .take.on { border: 1px solid var(--ink); background: var(--ink); color: var(--ink-foreground); }
 .scenario-head .takers:empty + .take { margin-left: auto; }
 .others { display: flex; flex-wrap: wrap; gap: .375rem; font-size: .75rem; margin: 0 0 .5rem; }
@@ -625,8 +625,6 @@ body.finished .top-progress, body.finished #finish { display: none; }
 /* Marks, like Figma comments: a frame or a dot in the author's colour, a label that wraps, the hint bar and the words box. */
 body.pinging { user-select: none; -webkit-user-select: none; }
 body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap) * { cursor: crosshair !important; }
-#tool-ping { display: inline-flex; align-items: center; gap: .3125rem; }
-#tool-ping svg.i { width: .875rem; height: .875rem; }
 .ping-hint { position: fixed; left: 50%; bottom: 3.5rem; transform: translateX(-50%); z-index: 76; display: flex; align-items: center; gap: .625rem; max-width: calc(100vw - 2rem); padding: .375rem .375rem .375rem .875rem; border-radius: 999px; background: var(--ink); color: var(--ink-foreground); font-size: .8125rem; line-height: 1.25rem; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .45); }
 .ping-hint span { white-space: normal; overflow-wrap: anywhere; }
 .ping-hint .btn { flex-shrink: 0; }
@@ -649,8 +647,14 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .ping-form-row { display: flex; justify-content: flex-end; gap: .375rem; }
 .ev.ping-ev { cursor: pointer; }
 .ev.ping-ev:hover > span { color: var(--foreground); }
-.follow-bar { position: fixed; left: 50%; bottom: 3.5rem; transform: translateX(-50%); z-index: 75; display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem 1rem; border-radius: 999px; background: var(--ink); color: var(--ink-foreground); font-size: .8125rem; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .45); }
-.follow-bar[hidden] { display: none; }
+.follow-chip { flex: none; display: inline-flex; align-items: center; gap: .375rem; height: 2.25rem; padding: 0 .25rem 0 .625rem; border-radius: 999px; background: var(--ink); color: var(--ink-foreground); font-size: .8125rem; font-weight: 500; max-width: 12rem; }
+.follow-chip[hidden] { display: none; }
+.follow-chip i { width: .5rem; height: .5rem; flex: none; border-radius: 50%; box-shadow: 0 0 0 2px rgb(255 255 255 / .25); animation: follow-pulse 1.6s ease-in-out infinite; }
+.follow-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.follow-chip button { width: 1.75rem; height: 1.75rem; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; opacity: .75; }
+.follow-chip button:hover { opacity: 1; background: rgb(255 255 255 / .12); }
+.follow-chip svg.i { width: .875rem; height: .875rem; }
+@keyframes follow-pulse { 50% { opacity: .45; } }
 .toast-action { margin-top: .375rem; }
 .person .kick { margin-left: .25rem; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; opacity: 0; }
 .person:hover .kick, .person .kick:focus-visible { opacity: 1; }
@@ -674,3 +678,19 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .dlg li .n svg.i { width: .9375rem; height: .9375rem; vertical-align: -.125rem; }
 .banned .chip { display: inline-flex; align-items: center; gap: .3125rem; }
 .banned .chip svg.i { width: .8125rem; height: .8125rem; }
+
+/* The together tools in the top bar: one pill of three icon buttons, dark when on. */
+.top-tools { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); }
+.top-tools:empty { display: none; }
+.top-tool { position: relative; width: 2rem; height: 2rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--foreground); cursor: pointer; }
+.top-tool:hover { background: var(--muted); }
+.top-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.top-tool.on { background: var(--ink); color: var(--ink-foreground); }
+.top-tool svg.i { width: 1rem; height: 1rem; }
+#tool-lead.on::after { content: ''; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 2px var(--ink); }
+/* A mark someone is drawing or writing right now: dashed, a little see-through. */
+.ping.draft .ping-box { border-style: dashed; background: color-mix(in srgb, var(--c) 6%, transparent); }
+.ping.draft b { opacity: .9; font-weight: 500; }
+.ping.draft i::after { animation: none; }
+/* On a phone the top bar is short of room: no cursors there anyway, so only the mark stays. */
+@media (max-width: 40rem) { #tool-cursors, #tool-lead { display: none; } .top-tools { border: 0; padding: 0; } .topbar .container { gap: .25rem; } }

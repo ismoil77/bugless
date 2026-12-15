@@ -233,34 +233,36 @@ test('a mark: drag a frame, write, send; the others see the frame and "Пока�
   assert.equal(await g.evaluate(() => activeId), before, 'the press did not open the step under it');
   await g.waitForTimeout(300);
   assert.ok(await form.isVisible(), 'the words box does not close by itself');
+  // the owner sees the frame while the guest is still writing
+  await o.locator('.ping.draft.area', { hasText: 'выделяет' }).waitFor({ state: 'attached', timeout: 3000 });
   await form.fill('look at this');
   await form.press('Enter');
   await g.locator('.ping-form').waitFor({ state: 'detached' });
 
-  const mark = o.locator('.ping.area');
+  const mark = o.locator('.ping.area:not(.draft)');
   await mark.waitFor({ state: 'attached', timeout: 4000 });
   assert.match(await mark.locator('b').textContent(), /Anna: look at this/);
   const box = await mark.locator('.ping-box').boundingBox();
   assert.ok(Math.abs(box.width - 200) <= 4 && Math.abs(box.height - 50) <= 4, 'the frame has the drawn size: ' + JSON.stringify(box));
   const inView = (page) => page.waitForFunction(() => {
-    const b = document.querySelector('.ping.area .ping-box').getBoundingClientRect();
+    const b = document.querySelector('.ping.area:not(.draft) .ping-box').getBoundingClientRect();
     return b.top >= 0 && b.bottom <= innerHeight;
   }, null, { timeout: 4000 });
-  assert.equal(await o.evaluate(() => { const b = document.querySelector('.ping.area .ping-box').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; }), false, 'not on screen yet');
+  assert.equal(await o.evaluate(() => { const b = document.querySelector('.ping.area:not(.draft) .ping-box').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; }), false, 'not on screen yet');
   const toast = o.locator('.toast', { hasText: 'Anna отметил(а) место' });
   await toast.waitFor({ timeout: 3000 });
   await toast.getByRole('button', { name: 'Показать' }).click();
   await inView(o);
-  assert.ok(await o.evaluate(() => document.querySelector('.ping.area').classList.contains('flash')));
+  assert.ok(await o.evaluate(() => document.querySelector('.ping.area:not(.draft)').classList.contains('flash')));
 
   // The chat line does the same.
   await o.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await o.waitForFunction(() => document.querySelector('.ping.area .ping-box').getBoundingClientRect().top < 0);
+  await o.waitForFunction(() => document.querySelector('.ping.area:not(.draft) .ping-box').getBoundingClientRect().top < 0);
   await o.locator('#feed .ping-ev').click();
   await inView(o);
 
   // The author sees their own frame without a toast.
-  await g.locator('.ping.area').waitFor({ state: 'attached' });
+  await g.locator('.ping.area:not(.draft)').waitFor({ state: 'attached' });
   assert.equal(await g.locator('.toast', { hasText: 'отметил(а) место' }).count(), 0);
 
   // A plain click makes a point mark.
@@ -268,7 +270,7 @@ test('a mark: drag a frame, write, send; the others see the frame and "Пока�
   await g.mouse.click(r.x + 40, r.y + 10);
   await g.locator('.ping-form textarea').waitFor({ state: 'visible' });
   await g.locator('.ping-form').getByRole('button', { name: 'Отправить' }).click();
-  await o.locator('.ping:not(.area) i').waitFor({ state: 'attached', timeout: 4000 });
+  await o.locator('.ping:not(.area):not(.draft) i').waitFor({ state: 'attached', timeout: 4000 });
   assert.deepEqual(errors, []);
 });
 

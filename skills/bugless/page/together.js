@@ -34,7 +34,7 @@ const cursorPrefs = () => ({ others: localStorage.getItem('bugless:hideCursors')
 // Everyone sees the frame (or a pulsing dot) in the author's colour for a while; the chat keeps a line that brings it back.
 let pinging = false, pingDrag = null, pingForm = null, pingSwallow = 0;
 // Where a press is the page's own and not a mark: the panels, the top bar, windows, the toasts, the mark's own bars.
-const PING_OFF = '.side, .side-scrim, .topbar, .reviewers, footer, dialog, .toasts, .follow-bar, .ping-hint, .ping-form';
+const PING_OFF = '.side, .side-scrim, .topbar, .reviewers, footer, dialog, .toasts, .follow-chip, .ping-hint, .ping-form';
 function setPinging(on) {
   if (on) closePingForm();
   pinging = on;
@@ -43,7 +43,7 @@ function setPinging(on) {
   $('ping-hint')?.remove();
   if (on) document.body.append(el('div', { id: 'ping-hint', class: 'ping-hint', role: 'status' }, icon('mark'), el('span', {}, T.pingHow),
     el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => setPinging(false) }, T.pingCancel)));
-  else if (pingDrag) (pingDrag.box.remove(), (pingDrag = null));
+  else if (pingDrag) (pingDrag.box.remove(), (pingDrag = null), shareDraft(null));
 }
 function anchorAt(x, y) {
   const col = column();
@@ -84,10 +84,21 @@ addEventListener('pointermove', (e) => {
   pingDrag.cx = e.clientX;
   pingDrag.cy = e.clientY;
   paintPingDrag();
+  shareDraft();
 }, true);
+// The frame I draw goes to the others while I draw it and while I write, so they see it at once, as in Figma.
+function shareDraft(at) {
+  if (at === undefined && pingDrag) {
+    const r = pingDragRect(pingDrag);
+    at = anchorAt(r.left - scrollX, r.top - scrollY);
+    if (at) (at.rw = r.width / column().width, (at.rh = r.height));
+  }
+  pingDraft = at || null;
+  sendPresence(true);
+}
 addEventListener('scroll', () => pingDrag && paintPingDrag(), { passive: true });
 // A touch that turns into scrolling is not a mark.
-addEventListener('pointercancel', () => pingDrag && (pingDrag.box.remove(), (pingDrag = null)), true);
+addEventListener('pointercancel', () => pingDrag && (pingDrag.box.remove(), (pingDrag = null), shareDraft(null)), true);
 addEventListener('pointerup', (e) => {
   if (!pingDrag || e.pointerId !== pingDrag.id) return;
   e.stopPropagation();
@@ -97,7 +108,7 @@ addEventListener('pointerup', (e) => {
   setPinging(false);
   const point = r.width < 6 && r.height < 6;
   const at = point ? anchorAt(d.x0 - scrollX, d.y0 - scrollY) : anchorAt(r.left - scrollX, r.top - scrollY);
-  if (!at) return d.box.remove();
+  if (!at) return (d.box.remove(), shareDraft(null));
   if (point) {
     d.box.classList.add('point');
     Object.assign(d.box.style, { left: d.x0 + 'px', top: d.y0 + 'px', width: '0px', height: '0px' });
@@ -105,6 +116,7 @@ addEventListener('pointerup', (e) => {
     at.rw = r.width / column().width;
     at.rh = r.height;
   }
+  shareDraft(at);
   openPingForm(at, d.box);
 }, true);
 // While marking, the page's own clicks do nothing (the wheel still scrolls).
@@ -129,6 +141,7 @@ function closePingForm() {
   pingForm.node.remove();
   pingForm.box.remove();
   pingForm = null;
+  shareDraft(null);
 }
 function openPingForm(at, box) {
   closePingForm();
@@ -202,6 +215,32 @@ function paintPings() {
   }
 }
 
+// Someone is drawing a frame or writing about it: a dashed frame in their colour, "Salam выделяет…".
+const draftEls = new Map();
+function paintDrafts() {
+  const seen = new Set(), col = column();
+  for (const p of people) {
+    const d = p.draft;
+    const at = d && placeOf(d);
+    if (!at) continue;
+    seen.add(p.id);
+    let node = draftEls.get(p.id);
+    const area = d.rw > 0 && d.rh > 0;
+    if (!node || node.area !== area) {
+      node?.remove();
+      node = el('div', { class: 'ping draft' + (area ? ' area' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'), el('b'));
+      node.area = area;
+      $('cursors').append(node);
+      draftEls.set(p.id, node);
+    }
+    node.style.setProperty('--c', p.color || colorOf(p.name));
+    node.querySelector('b').textContent = T.pingDrafting(p.name);
+    node.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
+    if (area) (node.style.setProperty('--w', (d.rw * col.width).toFixed(1) + 'px'), node.style.setProperty('--h', d.rh + 'px'));
+  }
+  for (const [id, node] of draftEls) if (!seen.has(id)) (node.remove(), draftEls.delete(id));
+}
+
 // "Follow me": the one who explains turns it on; the others are asked, and who agrees scrolls and opens steps along with them
 // until they scroll themselves or press "Перестать".
 let leading = false, following = null, declined = new Set();
@@ -213,7 +252,7 @@ function viewAnchor() {
 function setLeading(on) {
   leading = on;
   $('tool-lead')?.classList.toggle('on', on);
-  $('tool-lead-text') && ($('tool-lead-text').textContent = on ? T.leadOn : T.lead);
+  paintTools();
   if (on) toast('success', T.leadStarted, { duration: 3500 });
   sendPresence(true);
 }
@@ -221,7 +260,11 @@ function follow(p) {
   following = p ? p.id : null;
   const bar = $('follow-bar');
   bar.hidden = !p;
-  if (p) bar.querySelector('span').textContent = T.followingWho(p.name);
+  if (p) {
+    bar.querySelector('span').textContent = T.followingShort(p.name);
+    bar.querySelector('i').style.background = p.color || colorOf(p.name);
+    bar.dataset.tip = T.followingWho(p.name);
+  }
   if (p) followTick();
 }
 function followTick() {
@@ -263,10 +306,10 @@ function showRemoved() {
   document.body.replaceChildren(el('div', { class: 'removed' }, el('h1', {}, T.removedTitle), el('p', {}, T.removedText)));
 }
 
+// The three tools live in the top bar, so they are at hand anywhere on the page: icons, with a hint on hover.
 function setupTools() {
-  const tool = (id, label, onclick, extra = '') => el('button', { class: 'tool' + extra, id, type: 'button', onclick }, ...[].concat(label));
-  const p = cursorPrefs();
-  const cur = tool('tool-cursors', '', () => {
+  const tool = (id, name, onclick) => el('button', { class: 'top-tool', id, type: 'button', onclick }, icon(name));
+  const cur = tool('tool-cursors', 'cursor', () => {
     const now = cursorPrefs();
     // one button, three steps: everyone's cursors → only theirs (mine hidden) → none
     if (now.others && now.mine) localStorage.setItem('bugless:hideMine', '1');
@@ -276,22 +319,29 @@ function setupTools() {
     pointer = cursorPrefs().mine ? pointer : { rx: null };
     sendPresence(true);
     paintCursors();
+    toast('info', $('tool-cursors').getAttribute('aria-label'), { duration: 1800, icon: 'cursor' });
   });
-  const box = el('div', { class: 'container tools' },
-    cur,
-    tool('tool-ping', [icon('mark'), T.ping], () => setPinging(!pinging)),
-    tool('tool-lead', el('span', { id: 'tool-lead-text' }, T.lead), () => setLeading(!leading)));
-  $('reviewers').append(box);
-  document.body.append(el('div', { id: 'follow-bar', class: 'follow-bar', hidden: true }, el('span'), el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => follow(null) }, T.followStop)));
+  $('top-tools').append(cur,
+    tool('tool-ping', 'mark', () => setPinging(!pinging)),
+    tool('tool-lead', 'lead', () => setLeading(!leading)));
+  // Following someone: a small chip next to the tools, with their colour and a cross to stop.
+  $('top-tools').after(el('div', { id: 'follow-bar', class: 'follow-chip', hidden: true, role: 'status' }, el('i'), el('span'),
+    el('button', { type: 'button', 'aria-label': T.followStop, 'data-tip': T.followStop, onclick: () => follow(null) }, icon('x'))));
   paintTools();
   if (!runInfo.guest) fetch('banned', { cache: 'no-store' }).then((r) => r.json()).then((b) => { bannedList = b; paintSides(); }).catch(() => {});
+}
+function setTip(b, label, hint) {
+  b.setAttribute('aria-label', label);
+  b.dataset.tip = hint ? label + '. ' + hint : label;
+  b.removeAttribute('title');
 }
 function paintTools() {
   const p = cursorPrefs(), b = $('tool-cursors');
   if (!b) return;
-  b.textContent = p.others && p.mine ? T.cursorsAll : p.others ? T.cursorsMineHidden : T.cursorsNone;
-  b.title = T.cursorsHint;
-  b.classList.toggle('on', !(p.others && p.mine));
-  $('tool-ping').title = T.pingHint;
-  $('tool-lead').title = T.leadHint;
+  const state = p.others && p.mine ? 'all' : p.others ? 'mine' : 'none';
+  b.replaceChildren(icon(state === 'all' ? 'cursor' : state === 'mine' ? 'cursor-mine' : 'cursor-off'));
+  setTip(b, state === 'all' ? T.cursorsAll : state === 'mine' ? T.cursorsMineHidden : T.cursorsNone, T.cursorsHint);
+  b.classList.toggle('on', state !== 'all');
+  setTip($('tool-ping'), T.ping, T.pingHint);
+  setTip($('tool-lead'), leading ? T.leadOn : T.lead, T.leadHint);
 }
