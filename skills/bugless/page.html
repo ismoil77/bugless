@@ -77,9 +77,13 @@
     <div class="legend" id="counts"></div>
   </div>
 </div>
-<aside class="side side-left" id="nav"><div class="side-head"><b id="nav-title"></b><span class="tabular side-sub" id="nav-sub"></span></div><div class="side-body" id="nav-body"></div></aside>
-<aside class="side side-right" id="chatp"><div class="side-head"><b id="chat-title"></b></div>
-  <div class="people" id="people"></div>
+<aside class="side side-left" id="nav"><div class="side-head"><b id="nav-title"></b><span class="tabular side-sub" id="nav-sub"></span><button class="side-x" id="nav-x" type="button"><svg class="i"><use href="#i-x"/></svg></button></div><div class="side-body" id="nav-body"></div></aside>
+<aside class="side side-right" id="chatp"><div class="side-head"><b id="chat-title"></b><button class="side-x" id="chat-x" type="button"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <section class="side-sec people-sec" id="people-sec">
+    <button class="sec-head" id="people-toggle" type="button" aria-expanded="true" aria-controls="people"><svg class="i chev"><use href="#i-right"/></svg><span id="people-label"></span><span class="tabular sec-count" id="people-count"></span></button>
+    <div class="people" id="people"></div>
+  </section>
+  <div class="sec-head chat-sec-head"><span id="feed-label"></span></div>
   <div class="feed" id="feed" aria-live="polite"></div>
   <form class="composer" id="composer"><div class="suggest" id="suggest" role="listbox" hidden></div><div class="to" id="chat-to" hidden></div>
     <textarea id="chat-input" rows="1" maxlength="4000"></textarea><button class="send" type="submit" id="chat-send"><svg class="i"><use href="#i-send"/></svg></button></form>

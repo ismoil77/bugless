@@ -271,3 +271,79 @@ test('a mark: drag a frame, write, send; the others see the frame and "Пока�
   await o.locator('.ping:not(.area) i').waitFor({ state: 'attached', timeout: 4000 });
   assert.deepEqual(errors, []);
 });
+
+test('the menu button opens the steps drawer in focus mode, on a laptop and a wide screen', { skip }, async (t) => {
+  for (const width of [1280, 1500]) {
+    const { owner, errors } = await setup(t, { viewport: { width, height: 800 } });
+    const o = await owner();
+    await o.click('#focus');
+    await o.waitForFunction(() => document.body.classList.contains('focus'));
+    assert.ok(await o.locator('#nav-btn').isVisible(), `${width}: the menu button shows in focus mode`);
+    await o.locator('#nav').waitFor({ state: 'hidden' }); // closed at first (on a wide screen it slides away)
+    await o.click('#nav-btn');
+    await o.locator('#nav').waitFor({ state: 'visible' });
+    await o.waitForTimeout(300); // the slide-in
+    const box = await o.locator('#nav').boundingBox();
+    assert.ok(await o.locator('#nav .nav-step').first().isVisible(), `${width}: the drawer shows the steps, not an empty panel`);
+    assert.ok(box.x >= 0 && box.width > 200 && box.y >= 55, `${width}: the drawer is on screen, under the top bar`);
+    await o.click('#nav-btn'); // the top bar stays clickable above the dimmed page
+    await o.locator('#nav').waitFor({ state: 'hidden' });
+    await o.click('#nav-btn');
+    await o.locator('#nav').waitFor({ state: 'visible' });
+    await o.keyboard.press('Escape');
+    await o.locator('#nav').waitFor({ state: 'hidden' });
+    assert.deepEqual(errors, []);
+  }
+});
+
+test('on a wide screen the menu button slides the docked steps panel away and back', { skip }, async (t) => {
+  const { owner, errors } = await setup(t, { viewport: { width: 1500, height: 800 } });
+  const o = await owner();
+  assert.ok(await o.locator('#nav-btn').isVisible(), 'the menu button shows');
+  assert.ok(await o.locator('#nav').isVisible());
+  const x0 = (await o.locator('main').boundingBox()).x;
+  await o.click('#nav-btn');
+  await o.locator('#nav').waitFor({ state: 'hidden' });
+  assert.ok((await o.locator('main').boundingBox()).x < x0, 'the page moves into the free room');
+  await o.click('#nav-btn');
+  await o.locator('#nav').waitFor({ state: 'visible' });
+  assert.deepEqual(errors, []);
+});
+
+test('the chat drawer: reviewers and the feed do not overlap, Esc and the scrim close it', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t, { viewport: { width: 1280, height: 800 } });
+  const o = await owner();
+  const guests = [];
+  for (const n of ['Anna', 'Boris', 'Vika', 'Gleb']) guests.push(await guest(n));
+  await guests[0].click('#chat-btn'); // on a laptop the chat is a drawer
+  for (let i = 0; i < 8; i++) await say(guests[0], `line ${i} ` + 'words '.repeat(12));
+  await o.click('#chat-btn');
+  await o.locator('#chatp').waitFor({ state: 'visible' });
+  await o.waitForFunction(() => document.querySelectorAll('#people .person').length >= 5);
+  await feedHas(o, 'line 7');
+  await o.waitForTimeout(250);
+  const [people, feed, panel] = await Promise.all(['#people', '#feed', '#chatp'].map((s) => o.locator(s).boundingBox()));
+  assert.ok(people.y + people.height <= feed.y, `the reviewers list ends above the feed (${people.y + people.height} <= ${feed.y})`);
+  assert.ok(panel.y >= 55 && panel.y + panel.height <= 801, 'the drawer sits under the top bar and fits the window');
+  const first = await o.locator('#feed .msg').first().boundingBox();
+  await o.locator('#feed').evaluate((f) => (f.scrollTop = 0));
+  const top = await o.locator('#feed .msg').first().boundingBox();
+  assert.ok(top.y >= feed.y, 'scrolled to the top, the first message is not under the reviewers list');
+  assert.ok(first, 'there are messages');
+  // the last message is in view
+  const last = await o.locator('#feed').evaluate((f) => (f.scrollTop = f.scrollHeight, f.lastElementChild.getBoundingClientRect().bottom <= f.getBoundingClientRect().bottom + 1));
+  assert.ok(last);
+  // fold the list: the feed grows
+  await o.click('#people-toggle');
+  assert.ok(!(await o.locator('#people').isVisible()));
+  assert.ok((await o.locator('#feed').boundingBox()).height > feed.height);
+  await o.click('#people-toggle');
+  await o.keyboard.press('Escape'); // the chat input has focus: its Esc closes the drawer
+  await o.locator('#chatp').waitFor({ state: 'hidden' });
+  await o.click('#chat-btn');
+  await o.locator('#chatp').waitFor({ state: 'visible' });
+  await o.mouse.click(100, 400); // the dimmed page
+  await o.locator('#chatp').waitFor({ state: 'hidden' });
+  assert.ok(await o.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
+  assert.deepEqual(errors, []);
+});
