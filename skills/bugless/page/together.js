@@ -37,7 +37,7 @@ const cursorPrefs = () => ({ others: localStorage.getItem('bugless:hideCursors')
 // Everyone sees the frame (or a pulsing dot) in the author's colour for a while; the chat keeps a line that brings it back.
 let pinging = false, pingDrag = null, pingForm = null, pingSwallow = 0;
 // Where a press is the page's own and not a mark: the panels, the top bar, windows, the toasts, the mark's own bars.
-const PING_OFF = '.side, .side-scrim, .topbar, footer, dialog, .toasts, .follow-chip, .ping-hint, .ping-form, .ping-pin, .ping-card';
+const PING_OFF = '.side, .side-scrim, .topbar, footer, dialog, .toasts, .follow-chip, .ping-hint, .ping-form, .ping-pin, .ping-card, .ping > i';
 function setPinging(on) {
   if (on) closePingForm();
   pinging = on;
@@ -190,7 +190,11 @@ function showPing(m, reveal) {
     const area = (m.rw > 0 && m.rh > 0) || m.whole;
     const pin = el('button', { class: 'ping-pin', type: 'button', 'aria-label': T.evPing(m.from, m.text), 'data-tip': (m.claude ? T.claudeName : m.from) + (m.text ? ': ' + m.text : ''),
       onclick: (e) => { e.stopPropagation(); toggleCard(node); } }, el('span', { class: 'avatar-l' }, m.claude ? 'C' : initials(m.from)));
-    node = el('div', { class: 'ping' + (area ? ' area' : '') + (m.whole ? ' whole' : '') + (m.claude ? ' claude' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'), pin);
+    // A point mark's dot opens the comment too: before, a click on it went through to the page under it (a button,
+    // a text box) and the page jumped. Neither the dot nor the pin takes the focus, so nothing scrolls on a click.
+    const dot = area ? el('span', { class: 'ping-box' }) : el('i', { onclick: (e) => { e.stopPropagation(); toggleCard(node); } });
+    node = el('div', { class: 'ping' + (area ? ' area' : '') + (m.whole ? ' whole' : '') + (m.claude ? ' claude' : '') }, dot, pin);
+    for (const n of [pin, area ? null : dot]) n && n.addEventListener('mousedown', (e) => e.preventDefault());
     node.style.setProperty('--c', m.claude ? 'var(--accent)' : colorOf(m.from));
     if (!m.claude) node.dataset.who = m.from;
     node.addEventListener('animationend', () => node.classList.remove('flash'));
@@ -251,7 +255,7 @@ function closeCard() {
   openCard = null;
   paintPings();
 }
-document.addEventListener('pointerdown', (e) => openCard && !e.target.closest('.ping-card, .ping-pin') && closeCard());
+document.addEventListener('pointerdown', (e) => openCard && !e.target.closest('.ping-card, .ping-pin, .ping > i') && closeCard());
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openCard) (e.stopPropagation(), closeCard()); }, true);
 function setMarksHidden(on) {
   localStorage.setItem('bugless:hideMarks', on ? '1' : '0');

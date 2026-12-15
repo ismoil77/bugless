@@ -762,6 +762,7 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .ping .ping-box { border-width: 1.5px; background: color-mix(in srgb, var(--c) 5%, transparent); opacity: .55; transition: opacity .15s, background .15s; }
 .ping:hover .ping-box, .ping.open .ping-box, .ping.flash .ping-box, .ping.forced .ping-box { opacity: 1; background: color-mix(in srgb, var(--c) 10%, transparent); }
 .ping:not(.area) i::after { animation: none; }
+.ping:not(.area) > i { pointer-events: auto; cursor: pointer; } /* the dot is a handle too: a click opens the comment, not the page under it */
 .ping:not(.draft) > b { display: none; }
 body.marks-hidden .ping:not(.forced):not(.draft) { display: none; }
 .ping-card { position: fixed; left: 0; top: 0; z-index: 82; width: min(18rem, calc(100vw - 1rem)); padding: .75rem; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
