@@ -115,7 +115,7 @@ function renderGeneral() {
   card.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); card.classList.remove('drop'); [...e.dataTransfer.files].forEach((f) => upload(GENERAL, f)); });
   Object.assign(generalEls, { comment, media });
   $('main').append(el('section', { class: 'general' },
-    el('div', { class: 'scenario-head' }, el('span', { class: 'scenario-num' }, '✎'), el('h2', { class: 'scenario-title' }, T.general)), card));
+    el('div', { class: 'scenario-head' }, el('span', { class: 'scenario-num' }, icon('pen')), el('h2', { class: 'scenario-title' }, T.general)), card));
   paintMedia(GENERAL, media);
 }
 function goGeneral() {
@@ -176,7 +176,7 @@ function openReview() {
     ...need.map((id) => el('li', { onclick: () => { $('review').close(); activate(id); } },
       el('span', { class: 'n' }, els[id].index), el('span', { class: 'pill ' + (statusOf(id) || 'none') }, statusOf(id) ? T.tag[statusOf(id)] : T.count.none),
       el('span', {}, findStep(id).do.replace(/`/g, '')))),
-    el('li', { onclick: () => { $('review').close(); goGeneral(); } }, el('span', { class: 'n' }, '✎'),
+    el('li', { onclick: () => { $('review').close(); goGeneral(); } }, el('span', { class: 'n' }, icon('pen')),
       el('span', {}, results.steps[GENERAL]?.comment?.trim() ? `${T.general}: ${clip(results.steps[GENERAL].comment.trim(), 120)}` : T.reviewNoGeneral)));
   $('review-ok').textContent = T.reviewOk;
   $('review-back').textContent = T.reviewBack;

@@ -151,7 +151,7 @@ function paintTakes() {
     sc.takers.replaceChildren(...others.map((r) => el('span', { class: 'taker', title: T.takenBy(r.name) },
       el('i', { style: `background:${colorOf(r.name)}` }), r.name)));
     sc.take.classList.toggle('on', mine.has(sc.id));
-    sc.take.textContent = mine.has(sc.id) ? T.takeMine : T.take;
+    sc.take.replaceChildren(...(mine.has(sc.id) ? [icon('check'), T.takeMine] : [T.take]));
     sc.take.title = mine.has(sc.id) ? T.takeDrop : others.length ? T.takeAlso : T.takeHint;
   }
 }
