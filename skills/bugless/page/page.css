@@ -294,13 +294,18 @@ dialog[open] { animation: dlg-in .14s ease-out; }
 .icon-btn .badge[hidden] { display: none; }
 .icon-btn .badge { position: absolute; top: -5px; right: -5px; min-width: 1.125rem; height: 1.125rem; padding: 0 4px; border-radius: 99px; background: var(--accent);
   color: var(--accent-foreground); font-size: .6875rem; font-weight: 700; line-height: 1.125rem; text-align: center; }
-.side { position: fixed; top: 3.5rem; bottom: 2.6rem; z-index: 9; display: flex; flex-direction: column; background: var(--card); min-height: 0; }
+.side { position: fixed; top: 3.5rem; bottom: 2.6rem; z-index: 9; display: flex; flex-direction: column; background: var(--card); min-height: 0; overflow: hidden; }
 .side-left { left: 0; width: 16.5rem; border-right: 1px solid var(--border); }
 .side-right { right: 0; width: 22rem; border-left: 1px solid var(--border); }
-.side-head { display: flex; align-items: baseline; gap: .5rem; padding: .875rem 1rem .5rem; color: var(--heading); font-size: .875rem; }
+.side-head { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 3rem; padding: .625rem .625rem .375rem 1rem; color: var(--heading); font-size: .875rem; }
 .side-sub { margin-left: auto; color: var(--faint); font-size: .75rem; }
+/* The cross shows only where the panel is a drawer (it slides over the page). */
+.side-x { display: none; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; margin-left: auto; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; }
+.side-sub + .side-x { margin-left: .25rem; }
+.side-x:hover { background: var(--muted); color: var(--foreground); }
+.side-x svg.i { width: 1rem; height: 1rem; }
 .side-body { overflow: auto; padding: 0 .5rem 1rem; flex: 1; }
-.side-scrim { display: none; }
+.side-scrim { display: none; position: fixed; inset: 3.5rem 0 0; z-index: 65; background: rgb(0 0 0 / .25); } /* under the top bar: its buttons stay usable */
 html { overflow-x: clip; } /* a closed drawer sits just off the right edge: no sideways scroll because of it */
 @media (min-width: 84rem) {
   body.sides .page-head-wrap, body.sides main, body.sides .reviewers .container { margin-left: calc(16.5rem + max(1.5rem, (100vw - 38.5rem - 54rem) / 2)); margin-right: auto; }
@@ -308,12 +313,28 @@ html { overflow-x: clip; } /* a closed drawer sits just off the right edge: no s
 @media (max-width: 83.99rem) {
   .icon-btn { display: grid; }
   .side { z-index: 70; box-shadow: 0 10px 40px -10px rgb(var(--shadow-color) / .45); transition: transform .2s ease, visibility 0s linear .2s; bottom: 0; visibility: hidden; }
-  .side-left { transform: translateX(-102%); }
+  .side-left { transform: translateX(-102%); width: min(18rem, 88vw); }
   .side-right { transform: translateX(102%); width: min(22rem, 92vw); }
+  .side-x { display: grid; }
   body.nav-open .side-left, body.chat-open .side-right { transform: none; visibility: visible; transition: transform .2s ease; }
-  body.nav-open .side-scrim, body.chat-open .side-scrim { display: block; position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .25); }
+  body.nav-open .side-scrim, body.chat-open .side-scrim { display: block; }
 }
-body.focus .side-left { display: none; }
+/* Wide screens: the menu button slides the docked steps panel away and back (the page re-centres).
+   In focus mode the panel steps aside and the menu button brings it back as a drawer over the page. */
+@media (min-width: 84rem) {
+  #nav-btn { display: grid; }
+  body.sides:not(.focus) .side-left { transition: transform .2s ease, visibility 0s; }
+  body.sides.nav-hidden:not(.focus) .side-left { transform: translateX(-102%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+  body.sides.nav-hidden .page-head-wrap, body.sides.nav-hidden main, body.sides.nav-hidden .reviewers .container,
+  body.sides.focus main, body.sides.focus .reviewers .container { margin-left: max(1.5rem, (100vw - 22rem - 54rem) / 2); }
+  body.sides:not(.nav-hidden):not(.focus) #nav-btn { background: var(--muted); }
+  body.focus .side-left { z-index: 70; bottom: 0; box-shadow: 0 10px 40px -10px rgb(var(--shadow-color) / .45); transform: translateX(-102%); visibility: hidden;
+    transition: transform .2s ease, visibility 0s linear .2s; }
+  body.focus .side-left .side-x { display: grid; }
+  body.focus.nav-open .side-left { transform: none; visibility: visible; transition: transform .2s ease; }
+  body.focus.nav-open .side-scrim { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition: none !important; } }
 .nav-sc { margin-top: .25rem; border-radius: 8px; }
 .nav-sc-head { display: flex; align-items: center; gap: .5rem; padding: .375rem .5rem; border-radius: 8px; cursor: grab; font-weight: 600; color: var(--heading); font-size: .8125rem; }
 .nav-sc-head:hover { background: var(--muted); }
@@ -333,7 +354,20 @@ body.focus .side-left { display: none; }
 .nav-step .x { color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
 .nav-step .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-hint { margin: .75rem .5rem 0; font-size: .75rem; color: var(--faint); line-height: 1.35; }
-.people { display: flex; flex-direction: column; gap: 2px; padding: 0 .5rem .5rem; border-bottom: 1px solid var(--border); max-height: 34%; overflow: auto; }
+/* The right panel: reviewers (their own scroll, can be folded), a divider, then the chat feed fills the rest above the composer. */
+.side-sec { flex: none; display: flex; flex-direction: column; min-height: 0; padding-bottom: .5rem; border-bottom: 1px solid var(--border); }
+.sec-head { flex: none; display: flex; align-items: center; gap: .375rem; width: 100%; padding: .375rem 1rem; border: 0; background: none; text-align: left;
+  font: inherit; font-size: .75rem; font-weight: 600; color: var(--muted-foreground); }
+button.sec-head { cursor: pointer; border-radius: 0; }
+button.sec-head:hover { color: var(--heading); }
+.sec-head .chev { width: .875rem; height: .875rem; margin-left: -.125rem; transform: rotate(90deg); transition: transform .15s ease; }
+.sec-count { margin-left: auto; color: var(--faint); font-weight: 500; }
+.people-sec.folded { padding-bottom: .25rem; }
+.people-sec.folded .chev { transform: none; }
+.people-sec.folded .people { display: none; }
+.chat-sec-head { padding-top: .625rem; }
+.people { display: flex; flex-direction: column; gap: 2px; padding: 0 .5rem; max-height: clamp(4.5rem, 26vh, 14rem); overflow: auto; overscroll-behavior: contain; }
+.people .nav-hint { margin: .25rem .5rem .125rem; }
 .person { display: flex; align-items: center; gap: .5rem; padding: .375rem .5rem; border-radius: 8px; font-size: .8125rem; cursor: pointer; border: 1px dashed transparent; }
 .person:hover { background: var(--muted); }
 .person.drop { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
@@ -342,7 +376,7 @@ body.focus .side-left { display: none; }
 .person .nm { font-weight: 500; color: var(--heading); }
 .person .sub { color: var(--faint); font-size: .75rem; margin-left: auto; white-space: nowrap; }
 .person .sc { color: var(--muted-foreground); font-size: .6875rem; }
-.feed { flex: 1; overflow: auto; padding: .75rem 1rem; display: flex; flex-direction: column; gap: .625rem; min-height: 0; }
+.feed { flex: 1 1 0; overflow: auto; overscroll-behavior: contain; padding: .25rem 1rem 1rem; display: flex; flex-direction: column; gap: .75rem; min-height: 5rem; }
 .feed .empty { color: var(--faint); font-size: .8125rem; line-height: 1.45; margin: auto 0; }
 .msg { display: flex; gap: .5rem; font-size: .8125rem; line-height: 1.4; }
 .msg .av { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .625rem; font-weight: 700; flex: none; }
@@ -360,13 +394,13 @@ body.focus .side-left { display: none; }
 .mention { color: var(--accent); font-weight: 600; }
 .ev { font-size: .75rem; color: var(--muted-foreground); display: flex; gap: .375rem; align-items: center; flex-wrap: wrap; padding-left: 2rem; }
 .ev .pill { font-size: .6875rem; padding: 0 .4rem; }
-.composer { position: relative; display: flex; align-items: flex-end; gap: .375rem; margin: 0 .75rem; padding: .375rem .375rem .375rem .75rem;
+.composer { flex: none; position: relative; display: flex; align-items: flex-end; gap: .375rem; margin: 0 .75rem; padding: .375rem .375rem .375rem .75rem;
   border: 1px solid var(--input); border-radius: 12px; background: var(--card); }
 .composer:focus-within { border-color: var(--ring, var(--accent)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-.composer textarea { flex: 1; border: 0; outline: 0; resize: none; background: none; color: var(--foreground); font: inherit; font-size: .8125rem; line-height: 1.25rem; max-height: 8rem; padding: .25rem 0; }
+.composer textarea { flex: 1; border: 0; outline: 0; resize: none; background: none; color: var(--foreground); font: inherit; font-size: .8125rem; line-height: 1.25rem; min-height: 1.75rem; max-height: 8rem; padding: .25rem 0; }
 .composer .send { width: 2rem; height: 2rem; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-foreground); display: grid; place-items: center; cursor: pointer; flex: none; }
 .composer .to { position: absolute; left: .5rem; top: -1.6rem; font-size: .6875rem; color: var(--accent); font-weight: 600; }
-.composer-hint { margin: .375rem 1rem .75rem; font-size: .6875rem; color: var(--faint); }
+.composer-hint { flex: none; margin: .375rem 1rem .75rem; font-size: .6875rem; color: var(--faint); }
 .suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); background: var(--card); border: 1px solid var(--border); border-radius: 10px;
   box-shadow: 0 10px 30px -10px rgb(var(--shadow-color) / .35); padding: .25rem; max-height: 16rem; overflow: auto; z-index: 3; }
 .suggest button { display: flex; gap: .5rem; align-items: baseline; width: 100%; border: 0; background: none; padding: .375rem .5rem; border-radius: 6px; font: inherit; font-size: .8125rem;

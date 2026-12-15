@@ -29,10 +29,48 @@ function setupSides() {
   $('chat-btn').title = T.chatBtn;
   $('chat-input').placeholder = T.chatPlaceholder;
   $('chat-hint').textContent = T.chatHint;
-  const toggle = (cls) => { document.body.classList.toggle(cls); if (cls === 'chat-open' && document.body.classList.contains(cls)) (unread = 0, paintBadge(), $('chat-input').focus()); };
-  $('nav-btn').onclick = () => (document.body.classList.remove('chat-open'), toggle('nav-open'));
-  $('chat-btn').onclick = () => (document.body.classList.remove('nav-open'), toggle('chat-open'));
-  $('side-scrim').onclick = () => document.body.classList.remove('nav-open', 'chat-open');
+  $('people-label').textContent = T.peopleLabel;
+  $('feed-label').textContent = T.feedLabel;
+  for (const [id, title] of [['nav-btn', T.navBtn], ['chat-btn', T.chatBtn], ['nav-x', T.close], ['chat-x', T.close]]) $(id).setAttribute('aria-label', title);
+  $('nav-x').title = $('chat-x').title = T.close;
+  const body = document.body;
+  const toggle = (cls) => { body.classList.toggle(cls); if (cls === 'chat-open' && body.classList.contains(cls)) (unread = 0, paintBadge(), $('chat-input').focus()); };
+  // The menu button always does something you can see: a drawer over the page on narrow screens and in focus mode,
+  // on a wide screen it slides the docked panel away and back (remembered per browser).
+  const navHidden = (on) => { body.classList.toggle('nav-hidden', on); localStorage.setItem('bugless:nav-hidden', on ? '1' : ''); };
+  if (localStorage.getItem('bugless:nav-hidden') === '1') body.classList.add('nav-hidden');
+  $('nav-btn').onclick = () => {
+    body.classList.remove('chat-open');
+    if (navIsDrawer()) toggle('nav-open');
+    else navHidden(!body.classList.contains('nav-hidden'));
+  };
+  $('chat-btn').onclick = () => (body.classList.remove('nav-open'), toggle('chat-open'));
+  $('side-scrim').onclick = closeDrawers;
+  $('nav-x').onclick = () => (closeDrawers(), $('nav-btn').focus());
+  $('chat-x').onclick = () => (closeDrawers(), $('chat-btn').focus());
+  // Esc closes an open drawer (fields and menus handle their own Esc first; an open dialog keeps it).
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !body.matches('.nav-open, .chat-open') || document.querySelector('dialog[open]')) return;
+    const was = body.classList.contains('nav-open') ? 'nav-btn' : 'chat-btn';
+    closeDrawers();
+    if (!document.activeElement || document.activeElement === body || $('nav').contains(document.activeElement) || $('chatp').contains(document.activeElement)) $(was).focus();
+  });
+  // Leaving or entering focus mode on a wide screen changes what the left panel is: drop a stale "open".
+  let wasFocus = body.classList.contains('focus');
+  new MutationObserver(() => { const f = body.classList.contains('focus'); if (f !== wasFocus) (wasFocus = f, body.classList.remove('nav-open')); }).observe(body, { attributes: true, attributeFilter: ['class'] });
+  // The reviewers list folds away to give the chat more room; remembered per browser.
+  const fold = (on) => {
+    $('people-sec').classList.toggle('folded', on);
+    $('people-toggle').setAttribute('aria-expanded', String(!on));
+    $('people-toggle').title = on ? T.peopleUnfold : T.peopleFold;
+  };
+  fold(localStorage.getItem('bugless:people-folded') === '1');
+  // The feed keeps its last message in view when the panel around it changes size (people come and go, the list folds).
+  const feed = $('feed');
+  let feedAtEnd = true;
+  feed.addEventListener('scroll', () => (feedAtEnd = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40), { passive: true });
+  new ResizeObserver(() => feedAtEnd && (feed.scrollTop = feed.scrollHeight)).observe(feed);
+  $('people-toggle').onclick = () => { const on = !$('people-sec').classList.contains('folded'); fold(on); localStorage.setItem('bugless:people-folded', on ? '1' : ''); };
   setupComposer();
   loadChat();
   fetch('assign', { cache: 'no-store' }).then((r) => r.json()).then((a) => { assignMap = a; paintTakes(); paintSides(); }).catch(() => {});
@@ -41,6 +79,9 @@ function setupSides() {
   paintSides();
 }
 const narrow = () => matchMedia('(max-width: 83.99rem)').matches;
+// The steps panel is a drawer on narrow screens and in focus mode; the chat panel only on narrow screens.
+const navIsDrawer = () => narrow() || document.body.classList.contains('focus');
+function closeDrawers() { document.body.classList.remove('nav-open', 'chat-open'); }
 
 function dragData(e, data) { e.dataTransfer.setData('application/x-bugless', JSON.stringify(data)); e.dataTransfer.effectAllowed = 'link'; }
 function dropZone(node, onDrop) {
@@ -73,7 +114,7 @@ function paintSides() {
       el('span', { class: 'c' }, `${ids.filter((id) => statusOf(id)).length}/${ids.length}`));
     const box = el('div', { class: 'nav-sc' }, head, ...sc.steps.map((st) => el('button', {
       class: 'nav-step' + (st.id === activeId ? ' on' : ''), type: 'button', title: st.do,
-      onclick: () => { activate(st.id); els[st.id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (narrow()) document.body.classList.remove('nav-open'); },
+      onclick: () => { activate(st.id); els[st.id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (navIsDrawer()) document.body.classList.remove('nav-open'); },
     }, el('span', { class: 'd ' + (statusOf(st.id) || '') }), el('span', { class: 'x' }, els[st.id].index), el('span', { class: 't' }, String(st.do).replace(/`/g, '')))));
     head.addEventListener('dragstart', (e) => (dragData(e, { scenario: sc.id }), box.classList.add('dragging')));
     head.addEventListener('dragend', () => box.classList.remove('dragging'));
@@ -87,6 +128,7 @@ function paintSides() {
   for (const r of reviewsList) add(r.name, { owner: r.owner });
   for (const r of reviewsList) Object.assign(names.get(r.name.toLowerCase()) || {}, { review: r });
   for (const p of people) Object.assign(names.get(p.name.toLowerCase()) || {}, { online: true, active: p.active });
+  $('people-count').textContent = String(names.size);
   $('people').replaceChildren(...[...names.values()].map((p) => {
     const d = p.me ? done : Object.values(p.review?.counts || {}).reduce((a, b) => a + b, 0);
     const at = p.me ? activeId : p.active;
