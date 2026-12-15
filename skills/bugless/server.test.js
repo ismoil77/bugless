@@ -64,6 +64,24 @@ test('serves page, steps and run name', async (t) => {
   assert.deepEqual(await (await fetch(s.url + 'results.json')).json(), {});
 });
 
+test('serves the page scripts and styles from page/, and nothing else from there', async (t) => {
+  const s = await startServer(makeRun());
+  t.after(() => s.child.kill());
+  const html = await (await fetch(s.url)).text();
+  const assets = [...html.matchAll(/(?:src|href)="(page\/[a-z0-9-]+\.(?:js|css))"/g)].map((m) => m[1]);
+  assert.ok(assets.includes('page/page.css') && assets.includes('page/init.js'));
+  for (const a of assets) {
+    const r = await fetch(s.url + a);
+    assert.equal(r.status, 200, a);
+    assert.match(r.headers.get('content-type'), a.endsWith('.css') ? /^text\/css/ : /^text\/javascript/);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    assert.equal(await r.text(), fs.readFileSync(path.join(__dirname, a), 'utf8'));
+  }
+  for (const p of ['page/..%2Fserver.js', 'page/%2e%2e%2fpage.html', 'page/nope.js', 'page/page.html', 'page/']) {
+    assert.equal((await fetch(s.url + p)).status, 404, p);
+  }
+});
+
 test('creates .bugless/threads/.gitignore', async (t) => {
   const dir = makeRun();
   const s = await startServer(dir);

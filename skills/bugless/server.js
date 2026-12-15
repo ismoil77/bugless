@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Serves a bugless run: page.html, steps.json, results.json, media/, prepared files/ and live questions in asks/.
+// Serves a bugless run: page.html (with its scripts and styles in page/), steps.json, results.json, media/, prepared files/ and live questions in asks/.
 // Exits on finish; --check only validates steps.json; --wait blocks until the page sends a question, so the session wakes on it.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -609,12 +609,15 @@ function send(res, code, body = '', type = 'text/plain; charset=utf-8') {
 
 // The page's own policy: it loads nothing from other origins.
 const PAGE_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+// The page's own scripts and styles in page/ (page.html loads them); a name, never a path.
+const PAGE_ASSET = /^[a-z0-9-]+\.(js|css)$/;
+const PAGE_ASSET_TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 // Types the page shows as thumbnails; any other attached or prepared file is sent as a download.
 const INLINE = /^(image\/(png|jpeg|gif|webp)|video\/)/;
-function serveFile(res, file, { page = false, userFile = false } = {}) {
+function serveFile(res, file, { page = false, userFile = false, type: as } = {}) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found');
-    const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const type = as || TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
     const headers = { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
     if (page) headers['Content-Security-Policy'] = PAGE_CSP;
     if (userFile) {
@@ -693,6 +696,10 @@ async function handle(req, res) {
 
   if (req.method === 'GET') {
     if (p === '/') return serveFile(res, path.join(__dirname, 'page.html'), { page: true });
+    if (p.startsWith('/page/')) {
+      const name = p.slice(6);
+      return PAGE_ASSET.test(name) ? serveFile(res, path.join(__dirname, 'page', name), { type: PAGE_ASSET_TYPES[name.split('.').pop()] }) : send(res, 404, 'not found');
+    }
     if (p === '/favicon.ico') { // the same "bl" mark as the page's icon link, for browsers that ask for the file anyway
       const m = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8').match(/rel="icon" href="data:image\/svg\+xml,([^"]+)"/);
       return m ? send(res, 200, decodeURIComponent(m[1]), 'image/svg+xml') : send(res, 404, 'not found');

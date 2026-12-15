@@ -70,6 +70,10 @@ test('a guest needs the token; the link puts it into a cookie', async (t) => {
   assert.match(link.headers['set-cookie'][0], new RegExp('bugless_t=' + s.token + '; Path=/; HttpOnly'));
   const page = await req(s.port, '/', { host: PUBLIC, headers: { cookie: 'bugless_t=' + s.token } });
   assert.equal(page.status, 200);
+  // The page's scripts and styles in page/ come the same way: with the cookie, not without.
+  assert.equal((await req(s.port, '/page/init.js', { host: PUBLIC })).status, 403);
+  assert.equal((await req(s.port, '/page/init.js', { host: PUBLIC, headers: { cookie: 'bugless_t=' + s.token } })).status, 200);
+  assert.equal((await req(s.port, '/page/page.css', { host: PUBLIC, headers: { cookie: 'bugless_t=' + s.token } })).status, 200);
   const run = JSON.parse((await req(s.port, '/run', { host: PUBLIC, headers: { cookie: 'bugless_t=' + s.token } })).body);
   assert.equal(run.guest, true);
   assert.equal(run.shared, true);

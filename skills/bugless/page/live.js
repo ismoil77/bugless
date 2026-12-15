@@ -1,0 +1,226 @@
+// Live: who else has the page open, their cursors and marks, who checks what (/events).
+// Loaded by page.html as a classic script: it shares the global scope with the other page/*.js, in the order listed there.
+'use strict';
+
+// --- Live: who else has this page open, where their cursor is, what they marked. One event stream (/events).
+const TAB = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+let people = [], reviewsList = [], claudeNow = 'off', live = false;
+const myName = () => (runInfo.guest ? reviewer : localStorage.getItem('bugless:me') || runInfo.me || '');
+const hashColor = (name) => { let h = 7; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 72% 42%)`; };
+// The colour a person picked (sent with their presence), else one made from the name.
+const colorOf = (name) => (isMe(name) && myColor()) || people.find((p) => p.color && String(p.name).toLowerCase() === String(name).toLowerCase())?.color || hashColor(name);
+const initials = (n) => String(n).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+
+function connectLive() {
+  const es = new EventSource('events?id=' + TAB + '&name=' + encodeURIComponent(myName()));
+  es.addEventListener('removed', () => (es.close(), showRemoved()));
+  es.addEventListener('banned', (e) => { bannedList = JSON.parse(e.data); paintSides(); });
+  es.addEventListener('chat', (e) => addFeed(JSON.parse(e.data), true));
+  es.addEventListener('assign', (e) => { assignMap = JSON.parse(e.data); paintTakes(); paintSides(); });
+  es.onopen = () => { live = true; sendPresence(true); };
+  es.onerror = () => { live = false; };
+  es.addEventListener('presence', (e) => { people = JSON.parse(e.data).filter((p) => p.id !== TAB); keepColorFree(); paintPeople(); followTick(); });
+  es.addEventListener('reviews', (e) => { reviewsList = JSON.parse(e.data); paintPeople(); });
+  es.addEventListener('asks', () => refreshAsks());
+  es.addEventListener('status', (e) => {
+    const s = JSON.parse(e.data);
+    claudeFromSession = s.claudeSession || '';
+    setClaude(s.claude);
+    if (s.shared !== runInfo.shared) (runInfo.shared = s.shared, loadReviews());
+  });
+  addEventListener('resize', paintCursors);
+  setInterval(paintCursors, 1000); // steps open and close under the cursors
+  setInterval(() => sendPresence(true), 10000);
+}
+
+async function loadReviews() {
+  try { reviewsList = await (await fetch('reviews', { cache: 'no-store' })).json(); } catch {}
+  paintPeople();
+}
+
+// Where my cursor is, relative to the step under it: everyone's steps open differently, so page coordinates would not match.
+let pointer = {}, lastSent = 0, sendTimer = null;
+// A cursor is sent as "which block of the page, and where in it", not as page pixels: windows differ in width, and
+// steps open differently for each person, so the same pixel is a different thing on another screen (the way Cord and
+// Liveblocks do it for documents). Across: a share of the content column, so a pointer on the empty margin stays on that
+// margin at the same distance from the content. Down: pixels from the top of the block under the pointer.
+function anchors() {
+  const list = [['top', document.querySelector('.topbar')], ['rev', $('reviewers')], ['head', document.querySelector('.page-head-wrap')], ['prep', $('prepared')]];
+  scenarios.forEach((sc, i) => list.push(['sc' + i, sc.root.querySelector('.scenario-head')]));
+  for (const id of order) list.push(['step-' + id, els[id].root]);
+  document.querySelectorAll('.general').forEach((g, i) => list.push(['gen' + i, g]));
+  return list.filter(([, n]) => n && n.offsetParent !== null || (n && getComputedStyle(n).position === 'sticky'));
+}
+const column = () => $('main').getBoundingClientRect();
+document.addEventListener('pointermove', (e) => {
+  // Over the side panels, the top bar or a window the pointer is not on the checklist: the others see no cursor then.
+  if (e.target.closest?.('.side, .topbar, dialog, .toasts, .side-scrim')) {
+    if (pointer.rx !== null) (pointer = { rx: null }), sendPresence();
+    return;
+  }
+  if (!cursorPrefs().mine) return; // "my cursor: hidden"
+  pointer = anchorAt(e.clientX, e.clientY) || { rx: null }; // the block under it: steps first, they are the smallest
+  sendPresence();
+}, { passive: true });
+addEventListener('scroll', () => paintCursors(), { passive: true }); // the sticky top bar moves with the screen
+document.documentElement.addEventListener('pointerleave', () => { pointer = { rx: null }; sendPresence(); });
+
+function sendPresence(force) {
+  if (!live || !runName || (!force && !people.length && !runInfo.shared)) return; // alone: nobody to show it to
+  const wait = 70 - (Date.now() - lastSent);
+  if (wait > 0) return sendTimer || (sendTimer = setTimeout(() => { sendTimer = null; sendPresence(true); }, wait));
+  lastSent = Date.now();
+  fetch('presence', { method: 'PUT', keepalive: true, headers: { 'X-Bugless-Run': runName },
+    body: JSON.stringify({ id: TAB, name: myName(), active: activeId || null, ...pointer, color: myColor() || null, lead: leading, view: leading ? viewAnchor() : null }) }).catch(() => {});
+}
+
+function placeOf(p) {
+  if (p.rx === null || p.rx === undefined || !p.anchor) return null;
+  const a = anchors().find(([key]) => key === p.anchor);
+  if (!a) return null; // that block is hidden here (one-step mode): no cursor rather than a wrong one
+  const r = a[1].getBoundingClientRect(), col = column();
+  return [col.left + scrollX + p.rx * col.width, r.top + scrollY + Math.max(0, Math.min(p.ry, r.height - 4))];
+}
+
+const cursorEls = new Map();
+function paintCursors() {
+  const seen = new Set();
+  paintPings();
+  for (const p of cursorPrefs().others ? people : []) {
+    const at = placeOf(p);
+    if (!at) continue;
+    seen.add(p.id);
+    let c = cursorEls.get(p.id);
+    if (!c) {
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 20 20');
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', 'M2 1.5 17 9.2l-6.6 1.6-3.3 6.4z');
+      path.setAttribute('stroke', '#fff');
+      path.setAttribute('stroke-width', '1.4');
+      path.setAttribute('stroke-linejoin', 'round');
+      svg.append(path);
+      c = el('div', { class: 'cursor' }, svg, el('b'));
+      $('cursors').append(c);
+      cursorEls.set(p.id, c);
+    }
+    const color = colorOf(p.name);
+    c.querySelector('path').setAttribute('fill', color);
+    c.querySelector('b').style.background = color;
+    c.querySelector('b').textContent = p.name;
+    if (!c.pos) c.pos = [...at];
+    c.target = at;
+  }
+  for (const [id, c] of cursorEls) if (!seen.has(id)) (c.remove(), cursorEls.delete(id));
+  if (cursorEls.size && !glideFrame) glideFrame = requestAnimationFrame(glide);
+}
+// Updates come ~15 times a second: each frame the cursor covers a share of the way to the last one, so it glides
+// instead of jumping, without waiting for the next point (the "lerp" way; perfect-cursors' splines would add a delay).
+let glideFrame = 0, glideLast = 0;
+function glide(now) {
+  const k = 1 - Math.exp(-Math.min(now - (glideLast || now), 100) / 60);
+  glideLast = now;
+  let moving = false;
+  for (const c of cursorEls.values()) {
+    if (!c.target) continue;
+    const dx = c.target[0] - c.pos[0], dy = c.target[1] - c.pos[1];
+    if (Math.abs(dx) + Math.abs(dy) > 0.5) (moving = true, (c.pos[0] += dx * k), (c.pos[1] += dy * k));
+    else c.pos = [...c.target];
+    c.style.transform = `translate(${c.pos[0].toFixed(1)}px, ${c.pos[1].toFixed(1)}px)`;
+  }
+  glideFrame = moving ? requestAnimationFrame(glide) : ((glideLast = 0), 0);
+}
+
+// The strip on top (who, online, how far, which step), avatars on the step each of them has open, and their marks on it.
+// Who checks which scenario: the server's assign.json, the same for everyone. Taking one is "/take"; the developer also
+// drags a scenario onto a person.
+let assignMap = {};
+const takersOf = (id) => assignMap[id] || [];
+const isMe = (n) => String(n || '').toLowerCase() === myName().toLowerCase();
+function assign(scenario, name, on) {
+  return put('assign', JSON.stringify({ scenario, name, on, by: myName() }));
+}
+function toggleTake(id) {
+  return assign(id, myName(), !takersOf(id).some(isMe));
+}
+function paintTakes() {
+  const mine = new Set(Object.keys(assignMap).filter((id) => takersOf(id).some(isMe)));
+  for (const sc of scenarios) {
+    if (!sc.take) continue;
+    const others = takersOf(sc.id).filter((n) => !isMe(n)).map((name) => ({ name }));
+    sc.takers.replaceChildren(...others.map((r) => el('span', { class: 'taker', title: T.takenBy(r.name) },
+      el('i', { style: `background:${colorOf(r.name)}` }), r.name)));
+    sc.take.classList.toggle('on', mine.has(sc.id));
+    sc.take.textContent = mine.has(sc.id) ? T.takeMine : T.take;
+    sc.take.title = mine.has(sc.id) ? T.takeDrop : others.length ? T.takeAlso : T.takeHint;
+  }
+}
+
+function paintPeople() {
+  paintCursors();
+  paintTakes();
+  paintSides();
+  const me = myName();
+  const online = new Map();
+  for (const p of people) online.set(p.name.toLowerCase(), p);
+  for (const id of order) {
+    const e = els[id];
+    const here = people.filter((p) => p.active === id && p.name !== me);
+    e.here.replaceChildren(...[...new Map(here.map((p) => [p.name, p])).values()].map((p) => el('span', { style: `background:${colorOf(p.name)}`, title: p.name }, initials(p.name))));
+    e.others.replaceChildren(...reviewsList.filter((r) => r.name !== me && r.marks?.[id]).map((r) =>
+      el('span', { class: 'om', title: r.name }, el('i', { style: `background:${colorOf(r.name)}` }), `${r.name}: ${T.tag[r.marks[id]]}`)));
+  }
+  const names = new Map();
+  for (const r of reviewsList) names.set(r.name.toLowerCase(), { ...r });
+  for (const p of people) if (!names.has(p.name.toLowerCase())) names.set(p.name.toLowerCase(), { name: p.name, owner: p.owner, counts: {}, total: order.length, current: p.active });
+  if (!names.has(me.toLowerCase()) && me) names.set(me.toLowerCase(), { name: me, owner: !runInfo.guest, counts: {}, total: order.length, current: activeId });
+  const chips = [...names.values()].map((r) => {
+    const mine = r.name.toLowerCase() === me.toLowerCase();
+    const on = mine || online.has(r.name.toLowerCase());
+    const p = online.get(r.name.toLowerCase());
+    const cur = (mine ? activeId : p?.active) || r.current;
+    const done = Object.values(r.counts || {}).reduce((a, b) => a + b, 0);
+    const where = cur && els[cur] && !r.finished ? ' · ' + T.step + ' ' + els[cur].index : '';
+    return el('span', { class: 'who' + (mine ? ' me' : '') + (on ? ' online' : '') + (r.finished ? ' done' : ''), style: mine ? '' : `background:${colorOf(r.name)}1a`,
+      title: (on ? T.online : '') + (r.updatedAt ? ' · ' + new Date(r.updatedAt).toLocaleString(LANG) : ''), onclick: mine ? rename : null },
+      el('span', { class: 'dot' }), `${r.name}${mine ? ' (' + T.you + ')' : ''}${r.owner && !mine ? ' · ' + T.owner : ''}: ${done}/${r.total}${r.finished ? ' · ' + T.doneMark : where}`);
+  });
+  $('reviewers-list').replaceChildren(...present(el('span', {}, T.reviewers), ...chips,
+    runInfo.guest ? null : el('button', { class: 'invite', type: 'button', onclick: openShare }, T.invite)));
+}
+
+// The owner's name for the others: their account name until they change it.
+// The colour row in the name window: its own label, the colours taken by others greyed out.
+function whoColors() {
+  if (!PALETTE.includes(myColor()) || takenColors().has(myColor())) localStorage.setItem('bugless:color', PALETTE.find((c) => !takenColors().has(c)) || PALETTE[0]);
+  $('who-colors').replaceChildren(el('p', { class: 'hint' }, T.colorPick), swatchRow(() => (sendPresence(true), paintPeople(), paintCursors())));
+}
+function rename() {
+  $('who-title').textContent = runInfo.guest ? T.colorTitle : T.renameTitle;
+  $('who-text').textContent = runInfo.guest ? T.colorText : T.renameText;
+  $('who-ok').textContent = T.renameOk;
+  $('who-name').value = myName();
+  $('who-name').hidden = !!runInfo.guest; // a guest's name is who their results belong to: it stays
+  whoColors();
+  $('who').showModal();
+  $('who-form').onsubmit = () => {
+    const name = $('who-name').value.trim().slice(0, 60);
+    if (name) localStorage.setItem('bugless:me', name);
+    changed();
+    paintPeople();
+  };
+}
+
+function claudeLine() {
+  return el('div', { class: 'claude-state ' + claudeNow }, el('span', { class: 'dot' }), el('span', {}, claudeText()));
+}
+let claudeFromSession = ''; // the short id of the Claude Code session that answers
+const claudeText = () => (claudeNow === 'off' ? (runInfo.guest ? T.claudeState.offGuest : T.claudeState.offOwner)
+  : claudeNow === 'auto' && claudeFromSession ? T.claudeState.autoSession(claudeFromSession) : T.claudeState[claudeNow]);
+function setClaude(state) {
+  if (!T.claudeState[state] && state !== 'off') return;
+  const changedNow = state !== claudeNow;
+  claudeNow = state;
+  for (const n of document.querySelectorAll('.claude-state')) (n.className = 'claude-state ' + state, (n.lastChild.textContent = claudeText()));
+  if (changedNow) refreshAsks();
+}
