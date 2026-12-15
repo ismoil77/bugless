@@ -13,6 +13,17 @@ function paintBadge() {
   b.classList.toggle('for-me', unreadForMe);
 }
 // "@Anna" in a text, as a whole name ("@Annabel" is someone else).
+// Names may have spaces ("Ivan Petrov"): after "@", the longest name we know that the text starts with.
+function knownNames() {
+  return [...new Set([...people.map((p) => p.name), ...reviewsList.map((r) => r.name), myName(), runInfo.me].filter(Boolean))].sort((a, b) => b.length - a.length);
+}
+function nameAt(text) {
+  const t = String(text).replace(/^@/, '');
+  const hit = knownNames().find((n) => t.toLowerCase().startsWith(n.toLowerCase()) && !/[\p{L}\p{N}]/u.test(t.charAt(n.length)));
+  if (hit) return { name: hit, rest: t.slice(hit.length).trim(), known: true };
+  const m = t.match(/^([\p{L}\p{N}_.-]+)\s*([\s\S]*)$/u);
+  return m ? { name: m[1], rest: m[2], known: false } : null;
+}
 const mentions = (text, name) => !!name && new RegExp('@' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(text);
 async function loadChat() {
   let list = [];
@@ -53,7 +64,7 @@ function goRef(ref) {
   const step = stepByRef(ref);
   const target = step ? els[step].root : scenarios[Number(ref) - 1]?.root;
   if (!target) return toast('info', T.noStep(ref));
-  if (step) activate(step);
+  if (step) activate(step, false); // one smooth scroll below, not an instant one first
   target.scrollIntoView({ block: 'center', behavior: 'smooth' });
   if (narrow()) document.body.classList.remove('chat-open');
 }
@@ -63,7 +74,7 @@ function addFeed(m, live) {
   $('feed').querySelector('.empty')?.remove();
   let node, addressed = false;
   if (m.kind === 'event') {
-    if (m.status && els[m.step]) node = el('div', { class: 'ev' }, el('span', {}, T.evMark(m.from, '')), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index), el('span', { class: 'pill ' + m.status }, T.tag[m.status]));
+    if (m.status && els[m.step]) node = el('div', { class: 'ev' }, el('span', {}, T.evMark(m.from)), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index), el('span', { class: 'pill ' + m.status }, T.tag[m.status]));
     else if (m.answer) node = el('div', { class: 'ev' }, ...(els[m.step] ? [el('span', {}, T.evAnswer('')), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index)] : [el('span', {}, T.evAnswerGeneral)]));
     else if (m.assign) node = el('div', { class: 'ev' }, el('span', {}, T.evAssign(m.from, m.who, scNum(m.assign))));
     // A mark: the whole line (and its button) brings the mark back and scrolls to it.
@@ -157,21 +168,22 @@ function parseCommand(text) {
     case 'go': return ref ? (goRef(ref[1]), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' #1.2')), null);
     case 'mark': return setPinging(true), done();
     case 'kick': {
-      const who = rest.match(/^@?([\p{L}\p{N}_.-]+)\s*$/u);
+      const who = nameAt(rest);
       if (runInfo.guest) return toast('info', T.onlyOwnerKick), null;
-      return who ? (kick(who[1], true), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' @' + T.nameWord)), null);
+      return who && !who.rest ? (kick(who.name, true), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' @' + T.nameWord)), null);
     }
     case 'take': {
       const sc = ref && scenarios[parseInt(ref[1], 10) - 1];
       return sc ? (assign(sc.id, myName(), true), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' #1')), null);
     }
     case 'give': {
-      const sc = ref && scenarios[parseInt(ref[1], 10) - 1], who = rest.match(/@?([\p{L}\p{N}_.-]+)\s*$/u);
-      return sc && who ? (giveScenario(sc.id, who[1]), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' #1 @' + T.nameWord)), null);
+      const sc = ref && scenarios[parseInt(ref[1], 10) - 1], who = ref && nameAt(rest.slice(rest.indexOf(ref[0]) + ref[0].length).trim());
+      return sc && who ? (giveScenario(sc.id, who.name), done()) : (toast('info', T.cmdUsage('/' + m[1] + ' #1 @' + T.nameWord)), null);
     }
     case 'dm': {
-      const who = rest.match(/^@?([\p{L}\p{N}_.-]+)\s*([\s\S]*)$/u);
-      return who && who[2] ? { text: who[2], to: who[1] } : (toast('info', T.cmdUsage('/' + m[1] + ' @' + T.nameWord + ' ' + T.textWord)), null);
+      const who = nameAt(rest);
+      if (who && who.rest && !who.known) toast('warning', T.dmUnknown(who.name)); // sent, but nobody by that name has been here
+      return who && who.rest ? { text: who.rest, to: who.name } : (toast('info', T.cmdUsage('/' + m[1] + ' @' + T.nameWord + ' ' + T.textWord)), null);
     }
     default: return { text };
   }

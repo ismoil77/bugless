@@ -26,13 +26,17 @@ function avatar(name, size = 'sm', { tag = 'span', cls = '', ...props } = {}) {
 function recolorAvatars() {
   for (const a of document.querySelectorAll('.avatar[data-who], .ping[data-who]')) a.style.setProperty('--c', colorOf(a.dataset.who));
 }
-const initials = (n) => (String(n).trim()[0] || '?').toUpperCase();
+// The first letter as a person sees it: an emoji or an accented letter is one piece, not half of one.
+const initials = (n) => { const t = String(n).trim(); const g = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter().segment(t)[Symbol.iterator]().next().value?.segment : [...t][0]; return (g || '?').toUpperCase(); };
 
-let pageVersionSeen = '';
-function connectLive() {
-  const es = new EventSource('events?id=' + TAB + '&name=' + encodeURIComponent(myName()));
+let pageVersionSeen = '', liveES = null;
+// The stream carries my name: direct messages are filtered by it, so a rename opens it again.
+function openEvents() {
+  if (liveES) liveES.close();
+  const es = liveES = new EventSource('events?id=' + TAB + '&name=' + encodeURIComponent(myName()));
   es.addEventListener('marks', (e) => setMarksDone(JSON.parse(e.data)));
   es.addEventListener('removed', () => (es.close(), showRemoved()));
+  es.addEventListener('ended', () => (es.close(), showEnded())); // the developer finished: the server is going away
   // The server came back with a newer page: reload, results and drafts are kept on the server and in this browser.
   es.addEventListener('version', (e) => {
     const v = JSON.parse(e.data);
@@ -53,9 +57,13 @@ function connectLive() {
     setClaude(s.claude);
     if (s.shared !== runInfo.shared) (runInfo.shared = s.shared, loadReviews());
   });
+}
+function connectLive() {
+  openEvents();
   addEventListener('resize', paintCursors);
+  matchMedia('(max-width: 64rem)').addEventListener('change', paintPeople);
   setInterval(paintCursors, 1000); // steps open and close under the cursors
-  setInterval(() => sendPresence(true), 10000);
+  setInterval(() => removedHere || sendPresence(true), 10000);
 }
 
 async function loadReviews() {
@@ -98,13 +106,37 @@ function cursorAt(x, y) {
   for (const [key, n] of cursorAnchors()) {
     const r = n.getBoundingClientRect();
     if (!r.height) continue;
-    if (r.top <= y && y < r.bottom && (!best || r.height < best.r.height)) best = { key, r };
+    if (r.top <= y && y < r.bottom && (!best || r.height < best.r.height)) best = { key, r, node: n };
     if (r.bottom <= y && (!above || r.bottom > above.r.bottom || (r.bottom === above.r.bottom && r.height < above.r.height))) above = { key, r };
   }
   const fb = (key) => { const m = /^(?:b-)(.+)-\d+$/.exec(key); return m ? 'row-' + m[1] : null; };
-  if (best) return { anchor: best.key, rx: (x - best.r.left) / best.r.width, ry: (y - best.r.top) / best.r.height, gy: null, fb: fb(best.key) };
+  if (best) {
+    const at = { anchor: best.key, rx: (x - best.r.left) / best.r.width, ry: (y - best.r.top) / best.r.height, gy: null, fb: fb(best.key) };
+    // Finer still: the button, box or line under the pointer, found by its place in the block (the same on every
+    // screen). On a phone the status buttons wrap into two rows, so a share of the block pointed at the wrong one.
+    const leaf = leafAt(x, y, best.node);
+    if (leaf) {
+      const r = leaf.el.getBoundingClientRect();
+      return { ...at, anchor: best.key + '__' + leaf.path.join('_'), rx: (x - r.left) / r.width, ry: (y - r.top) / r.height, fb: best.key, fx: at.rx, fy: at.ry, fb2: at.fb };
+    }
+    return at;
+  }
   if (above) return { anchor: above.key, rx: (x - above.r.left) / above.r.width, ry: null, gy: y - above.r.bottom, fb: fb(above.key) };
   return null;
+}
+const LEAF = 'button, a, textarea, input, select, label, img, video, code, kbd, li, p, h1, h2, h3, pre, .do-line, .expect, .pill';
+function leafAt(x, y, block) {
+  const hit = document.elementsFromPoint(x, y).find((n) => !n.closest('.cursors'));
+  const leaf = hit && block.contains(hit) && hit !== block ? hit.closest(LEAF) : null;
+  if (!leaf || !block.contains(leaf) || leaf === block) return null;
+  const path = [];
+  for (let n = leaf; n !== block; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n));
+  return path.length <= 12 ? { el: leaf, path } : null;
+}
+function leafOf(block, path) {
+  let n = block;
+  for (const i of path) if (!(n = n.children[i])) return null;
+  return n.offsetParent !== null ? n : null;
 }
 let lastClient = null;
 function trackPointer(x, y, target) {
@@ -126,6 +158,7 @@ addEventListener('scroll', () => {
 document.documentElement.addEventListener('pointerleave', () => { lastClient = null; pointer = { rx: null }; sendPresence(); });
 
 function sendPresence(force) {
+  if (removedHere) return;
   if (!live || !runName || (!force && !people.length && !runInfo.shared)) return; // alone: nobody to show it to
   const wait = 70 - (Date.now() - lastSent);
   if (wait > 0) return sendTimer || (sendTimer = setTimeout(() => { sendTimer = null; sendPresence(true); }, wait));
@@ -145,6 +178,15 @@ function placeOf(p) {
 function cursorPlace(p) {
   if (p.rx === null || p.rx === undefined || !p.anchor) return null;
   const list = cursorAnchors();
+  const [blockKey, pathPart] = p.anchor.split('__');
+  if (pathPart !== undefined) {
+    const b = list.find(([key]) => key === blockKey);
+    const leaf = b && leafOf(b[1], pathPart.split('_').map(Number));
+    if (leaf) { const r = leaf.getBoundingClientRect(); return [r.left + scrollX + p.rx * r.width, r.top + scrollY + Math.max(0, Math.min(1, p.ry)) * r.height]; }
+    // that button is not on this screen: the block itself, by the shares of the block
+    if (b) return (() => { const r = b[1].getBoundingClientRect(); return [r.left + scrollX + (p.fx ?? 0.5) * r.width, r.top + scrollY + Math.max(0, Math.min(1, p.fy ?? 0)) * r.height]; })();
+    p = { ...p, fb: p.fb2 };
+  }
   let a = list.find(([key]) => key === p.anchor), r;
   if (a) {
     r = a[1].getBoundingClientRect();
@@ -157,6 +199,7 @@ function cursorPlace(p) {
 }
 const cursorEls = new Map();
 function paintCursors() {
+  if (removedHere) return;
   const seen = new Set();
   paintPings();
   paintDrafts();
@@ -190,9 +233,12 @@ function paintCursors() {
 }
 // Updates come ~15 times a second: each frame the cursor covers a share of the way to the last one, so it glides
 // instead of jumping, without waiting for the next point (the "lerp" way; perfect-cursors' splines would add a delay).
+// One easing for cursors and the follow scroll: with two different lags a still cursor bobbed up and down on the
+// follower's screen while the page rolled after the leader.
+const EASE_MS = 80;
 let glideFrame = 0, glideLast = 0;
 function glide(now) {
-  const k = 1 - Math.exp(-Math.min(now - (glideLast || now), 100) / 60);
+  const k = 1 - Math.exp(-Math.min(now - (glideLast || now - 16), 100) / EASE_MS);
   glideLast = now;
   let moving = false;
   for (const c of cursorEls.values()) {
@@ -266,7 +312,8 @@ function paintPeople() {
     if (p?.lead && !mine) return { r, mine, on: true, cur, lead: p.id, tip: tip + ' · ' + T.leadingTip };
     return { r, mine, on: mine || !!p, cur, tip };
   }).sort((a, b) => (b.mine - a.mine) || (b.on - a.on));
-  const shown = all.slice(0, 5), more = all.slice(5);
+  const cap = matchMedia('(max-width: 64rem)').matches ? 2 : 5; // a narrow top bar keeps me and one more, then +N
+  const shown = all.slice(0, cap), more = all.slice(cap);
   const avs = shown.map(({ r, mine, on, cur, tip, lead }) => avatar(r.claude ? 'Claude' : r.name, 'md', { tag: 'button', type: 'button',
     cls: 'top-av' + (mine ? ' me' : '') + (on ? ' online' : ' away') + (r.finished ? ' done' : '') + (lead ? ' leading' : ''), 'aria-label': tip, 'data-tip': tip,
     onclick: mine ? rename : lead ? () => followAgain(lead) : () => cur && els[cur] && (activate(cur, false), els[cur].root.scrollIntoView({ block: 'center', behavior: 'smooth' })) }));
@@ -291,7 +338,9 @@ function rename() {
   $('who').showModal();
   $('who-form').onsubmit = () => {
     const name = $('who-name').value.trim().slice(0, 60);
+    const before = myName();
     if (name) localStorage.setItem('bugless:me', name);
+    if (myName() !== before) openEvents();
     changed();
     paintPeople();
   };

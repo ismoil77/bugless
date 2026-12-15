@@ -114,7 +114,7 @@ function paintSides() {
       el('span', { class: 'c' }, `${ids.filter((id) => statusOf(id)).length}/${ids.length}`));
     const box = el('div', { class: 'nav-sc' }, head, ...sc.steps.map((st) => el('button', {
       class: 'nav-step' + (st.id === activeId ? ' on' : ''), type: 'button', title: st.do,
-      onclick: () => { activate(st.id); els[st.id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (navIsDrawer()) document.body.classList.remove('nav-open'); },
+      onclick: () => { activate(st.id, false); els[st.id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (navIsDrawer()) document.body.classList.remove('nav-open'); },
     }, el('span', { class: 'd ' + (statusOf(st.id) || '') }), el('span', { class: 'x' }, els[st.id].index), el('span', { class: 't' }, String(st.do).replace(/`/g, '')))));
     head.addEventListener('dragstart', (e) => (dragData(e, { scenario: sc.id }), box.classList.add('dragging')));
     head.addEventListener('dragend', () => box.classList.remove('dragging'));

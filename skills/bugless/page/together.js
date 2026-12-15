@@ -55,9 +55,12 @@ function anchorAt(x, y) {
     const r = n.getBoundingClientRect();
     if (r.top <= y && y < r.bottom && (!best || r.height < best.r.height)) best = { key, r };
   }
+  // In a gap between blocks: the nearest block above. Never the sticky top bar: it stays on the screen, so a place
+  // measured from it would follow the screen, not the page (the follower froze, then jumped).
   if (!best) for (const [key, n] of anchors()) {
+    if (key === 'top') continue;
     const r = n.getBoundingClientRect();
-    if (r.top <= y && (!best || r.top > best.r.top)) best = { key, r };
+    if (r.top <= y && (!best || r.bottom > best.r.bottom || (r.bottom === best.r.bottom && r.top > best.r.top))) best = { key, r };
   }
   return best ? { anchor: best.key, rx: (x - col.left) / col.width, ry: y - best.r.top } : null;
 }
@@ -226,8 +229,10 @@ function toggleCard(node, open) {
   document.body.append(card);
   const { computePosition, autoUpdate, offset, flip, shift } = FloatingUIDOM;
   const pin = node.querySelector('.ping-pin');
+  // the card goes away with its pin under the top bar instead of floating over it
   const place = () => computePosition(pin, card, { strategy: 'fixed', placement: 'right-start', middleware: [offset(10), flip(), shift({ padding: 8 })] })
-    .then(({ x, y }) => Object.assign(card.style, { left: x + 'px', top: y + 'px' }));
+    .then(({ x, y }) => Object.assign(card.style, { left: x + 'px', top: y + 'px',
+      visibility: pin.getBoundingClientRect().top < document.querySelector('.topbar').getBoundingClientRect().bottom ? 'hidden' : '' }));
   openCard = { node, card, stop: autoUpdate(pin, card, place) };
   node.classList.add('open');
   paintCard();
@@ -389,7 +394,7 @@ function glideScroll(target) {
   if (!scrollFrame) scrollFrame = requestAnimationFrame(scrollStep);
 }
 function scrollStep(now) {
-  const k = 1 - Math.exp(-Math.min(now - (scrollLast || now - 16), 100) / 90);
+  const k = 1 - Math.exp(-Math.min(now - (scrollLast || now - 16), 100) / EASE_MS);
   scrollLast = now;
   const d = scrollGoal - scrollY;
   if (!following || scrollGoal === null || Math.abs(d) < 1) { scrollFrame = 0; scrollLast = 0; if (following && scrollGoal !== null) scrollTo({ top: scrollGoal, behavior: 'instant' }); return; }
@@ -399,9 +404,10 @@ function scrollStep(now) {
 }
 // Scrolling yourself pauses following; the toast and the leader's avatar in the top bar bring you back.
 function stopFollowing() {
-  if (!following || Date.now() - followScrolling < 300) return;
+  if (!following) return; // wheel, touch and keys only ever come from the person, never from the follow scrolling
   const p = people.find((x) => x.id === following);
   follow(null);
+  cancelAnimationFrame(scrollFrame); scrollFrame = 0; scrollLast = 0; scrollGoal = null;
   if (p) toast('info', p.name, { id: 'follow-paused', person: p.name, description: T.followPaused, duration: 10000, action: { label: T.followBack, run: () => followAgain(p.id) } });
 }
 function followAgain(id) {
@@ -424,7 +430,16 @@ async function kick(name, on) {
   if (!r || !r.ok) return toast('error', T.saveFailed);
   toast('success', on ? T.kicked(name) : T.unkicked(name), { duration: 2500 });
 }
+let removedHere = false;
+// The developer finished the run: results are saved, the page has nothing left to talk to.
+function showEnded() {
+  removedHere = true;
+  live = false;
+  document.body.replaceChildren(el('div', { class: 'removed' }, el('h1', {}, T.endedTitle), el('p', {}, T.endedText)));
+}
 function showRemoved() {
+  removedHere = true; // the page's timers and live updates stop touching the old page
+  live = false;
   document.body.replaceChildren(el('div', { class: 'removed' }, el('h1', {}, T.removedTitle), el('p', {}, T.removedText)));
 }
 

@@ -117,7 +117,7 @@ h1 { margin: 0; color: var(--heading); font-size: 2.5rem; line-height: 2.75rem; 
 .scenario-head { display: flex; align-items: baseline; gap: .75rem; margin: 0 0 .75rem .25rem; }
 .scenario-num { color: var(--faint); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .scenario-title { margin: 0; flex: 1; color: var(--heading); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
-.scenario-count { color: var(--faint); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.scenario-count { color: var(--faint); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .scenario.complete .scenario-title { color: var(--muted-foreground); font-weight: 500; }
 .steps { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
   box-shadow: 0 1px 2px 0 rgb(var(--shadow-color) / .04), 0 30px 60px -40px rgb(var(--shadow-color) / .35); }
@@ -425,7 +425,7 @@ button.sec-head:hover { color: var(--heading); }
 /* Layers, bottom to top: the page (0-2) < cursors and marks (5) < side panels (9) < top bar and footer (10) < drawer scrim (65) < drawers (70)
    < mark hint (76) < mark form and card (80, 82) < toasts (100) < tooltips and menus (1000+); dialogs live in the top layer above all.
    So marks and cursors scroll under the bar and the panels instead of covering their buttons. */
-.cursors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.cursors { position: absolute; left: 0; top: 0; width: 100%; height: 0; overflow-x: clip; pointer-events: none; z-index: 5; } /* a pin or cursor at the right edge is cut, never widens the page */
 .cursor { position: absolute; left: -2px; top: -1.5px; will-change: transform; } /* the arrow's tip is the point */
 .cursor svg { width: 20px; height: 20px; display: block; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .35)); }
 .cursor b { position: absolute; left: 15px; top: 16px; padding: 1px 7px; border-radius: 7px; font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; }
@@ -567,7 +567,7 @@ body.finished .top-progress, body.finished #finish { display: none; }
 .toast.error .toast-icon { background: var(--error-soft); color: var(--error-text); }
 .toast.warning .toast-icon { background: var(--warning-soft); color: var(--warning-text); }
 .toast.info .toast-icon { background: var(--muted); color: var(--accent); }
-.toast-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.toast-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 9rem; } /* a real basis: on a phone the buttons wrap below, the text keeps its width */
 .toast-title, .toast-desc { margin: 0; white-space: normal; overflow-wrap: anywhere; } /* wrap: a cut title hid who and what */
 .toast-title { color: var(--heading); font-weight: 600; line-height: 1.25rem; }
 .toast-desc { font-size: .75rem; line-height: 1rem; color: var(--muted-foreground); }
@@ -694,7 +694,7 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
   .topbar .top-btn span { display: none; }
   .topbar .run { display: none; }
 }
-@media (max-width: 64rem) { .avatars .top-av:not(.me) { display: none; } .top-progress .strip { display: none; } }
+@media (max-width: 64rem) { .top-progress .strip { display: none; } #finish { width: 2.25rem; padding: 0 !important; justify-content: center; } #finish span { display: none; } }
 @media (max-width: 40rem) { .avatars { display: none; } }
 /* The top bar spans the window, like Figma's and Linear's; every control in it is the same height and corner. */
 .topbar .container { max-width: none; padding-left: 1rem; padding-right: 1rem; }
@@ -833,4 +833,4 @@ body.marks-hidden .ping:not(.forced):not(.draft) { display: none; }
 .toast .toast-actions .btn { height: 1.75rem; padding: 0 .75rem; font-size: .8125rem; white-space: nowrap; }
 .toast .toast-av { width: 2rem; height: 2rem; font-size: .8125rem; }
 .toast:has(.toast-actions) { width: min(26rem, 100%); }
-@media (max-width: 30rem) { .toast:has(.toast-actions) { flex-wrap: wrap; } .toast-actions { margin-left: 2.75rem; } }
+@media (max-width: 30rem) { .toast:has(.toast-actions) { flex-wrap: wrap; } .toast-actions { flex-basis: 100%; justify-content: flex-end; } }

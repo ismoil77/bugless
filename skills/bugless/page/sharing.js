@@ -6,9 +6,17 @@
 const nativeFetch = window.fetch.bind(window);
 window.fetch = (u, o = {}) => (reviewer ? nativeFetch(u, { ...o, headers: { ...(o.headers || {}), 'X-Bugless-Reviewer': encodeURIComponent(reviewer) } }) : nativeFetch(u, o));
 
-function askName() {
+// Whether the server lets this browser be `name`: '' yes, else 'taken' (someone else here has it) or 'reserved'.
+async function nameRefused(name) {
+  try {
+    const r = await nativeFetch('run', { cache: 'no-store', headers: { 'X-Bugless-Reviewer': encodeURIComponent(name) } });
+    return r.status === 409 ? ((await r.text()).includes('reserved') ? 'reserved' : 'taken') : '';
+  } catch { return ''; }
+}
+async function askName() {
   reviewer = (localStorage.getItem('bugless:reviewer') || '').trim();
-  if (reviewer) return Promise.resolve();
+  if (reviewer && !(await nameRefused(reviewer))) return;
+  if (reviewer) (localStorage.removeItem('bugless:reviewer'), (reviewer = ''));
   $('who-title').textContent = T.whoTitle;
   $('who-text').textContent = T.whoText;
   $('who-ok').textContent = T.whoOk;
@@ -17,11 +25,15 @@ function askName() {
   fetch('presence', { cache: 'no-store' }).then((r) => r.json()).then((list) => { people = list.filter((p) => p.id !== TAB); whoColors(); }).catch(() => {});
   dlg.addEventListener('cancel', (e) => e.preventDefault()); // a guest without a name has nowhere to save
   dlg.showModal();
-  return new Promise((resolve) => $('who-form').addEventListener('submit', (e) => {
-    const name = $('who-name').value.trim();
-    if (!name) return e.preventDefault();
-    reviewer = name.slice(0, 60);
+  return new Promise((resolve) => $('who-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = $('who-name').value.trim().slice(0, 60);
+    if (!name) return;
+    const why = await nameRefused(name);
+    if (why) { $('who-text').textContent = why === 'reserved' ? T.nameReserved : T.nameTaken(name); $('who-name').select(); return; }
+    reviewer = name;
     localStorage.setItem('bugless:reviewer', reviewer);
+    dlg.close();
     resolve();
   }));
 }

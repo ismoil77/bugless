@@ -89,7 +89,7 @@ function activate(id, scroll = true) {
   els[id].root.classList.add('active');
   const by = els[id].root.getBoundingClientRect().top - before;
   if (by) window.scrollBy({ top: by, behavior: 'instant' });
-  if (scroll) els[id].root.scrollIntoView({ block: 'nearest' });
+  if (scroll) els[id].root.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // only if it is off the screen, and gliding
   sendPresence();
   paintCursors();
 }

@@ -43,7 +43,7 @@ function render() {
       const tag = el('span', { class: 'tag' });
       const here = el('span', { class: 'here' });
       const others = el('div', { class: 'others' });
-      const row = el('button', { class: 'row', type: 'button', onclick: () => activate(st.id) },
+      const row = el('button', { class: 'row', type: 'button', onclick: () => activate(st.id, false) }, // the clicked row stays under the mouse
         node, el('span', { class: 'do-line' }, ...rich(st.do)), el('span', { class: 'row-end' }, here, tag));
       const buttons = {};
       const segmented = el('div', { class: 'segmented', role: 'group' }, ...STATUSES.map((s) => (buttons[s] = el('button',
@@ -173,7 +173,7 @@ function openReview() {
   $('review-counts').replaceChildren(...Object.entries(n).filter(([, v]) => v).map(([k, v]) => el('span', { class: 'pill ' + k }, `${v} ${T.count[k]}`)));
   const need = order.filter((id) => ['fail', 'issue', undefined].includes(statusOf(id) || undefined));
   // What still needs a look, by scenario: one even row per step, a coloured dot for its status, a click goes to the step.
-  const go = (id) => () => { $('review').close(); activate(id); els[id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  const go = (id) => () => { $('review').close(); activate(id, false); els[id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   const rows = [];
   steps.scenarios.forEach((sc, si) => {
     const ids = sc.steps.map((x) => x.id).filter((id) => need.includes(id));

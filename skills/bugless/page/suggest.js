@@ -158,6 +158,7 @@ const suggest = (() => {
       if (!cur || cur.t !== t || !cur.items.length || e.isComposing) return;
       const n = cur.items.length;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') cur.at = (cur.at + (e.key === 'ArrowDown' ? 1 : -1) + n) % n, mark();
+      else if (((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') && cur.items[cur.at]?.empty) return close(); // "nobody here": the key does its usual thing
       else if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') pick(cur.at);
       else if (e.key === 'Escape') close();
       else return;

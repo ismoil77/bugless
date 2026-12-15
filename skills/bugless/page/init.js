@@ -4,7 +4,7 @@
 
 (async () => {
   try {
-    const get = (p) => fetch(p, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(p + ': ' + r.status); return r.json(); });
+    const get = (p) => fetch(p, { cache: 'no-store' }).then(async (r) => { if (!r.ok) throw Object.assign(new Error(p + ': ' + r.status), { body: await r.text().catch(() => '') }); return r.json(); });
     const run = await get('run');
     runInfo = run;
     if (run.guest) await askName(); // a guest's results are their own: the server keeps them under this name
@@ -16,6 +16,7 @@
     results = localNewer ? { ...local, finished: false } : res; // only finish() may send finished: true
     results.steps ||= {};
   } catch (err) {
+    if (err.body === 'removed') return showRemoved(); // removed from the review, then reloaded: the same page as live
     document.body.textContent = T.loadFailed + err.message;
     return;
   }

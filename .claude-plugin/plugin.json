@@ -2,9 +2,30 @@
   "name": "bugless",
   "description": "Manual e2e checks of the feature you just built: steps from templates and project context, a page with statuses, screenshots and live questions to Claude, results back in the session.",
   "version": "0.5.0",
-  "author": { "name": "Ismoil", "url": "https://github.com/ismoil77" },
+  "author": {
+    "name": "Ismoil",
+    "url": "https://github.com/ismoil77"
+  },
   "homepage": "https://github.com/ismoil77/bugless",
   "repository": "https://github.com/ismoil77/bugless",
   "license": "MIT",
-  "keywords": ["testing", "share", "test-stand", "manual-testing", "e2e", "qa", "checklist", "verification", "recheck"]
+  "keywords": [
+    "testing",
+    "share",
+    "test-stand",
+    "manual-testing",
+    "e2e",
+    "qa",
+    "checklist",
+    "verification",
+    "recheck"
+  ],
+  "mcpServers": {
+    "bugless": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/skills/bugless/mcp.js"
+      ]
+    }
+  }
 }

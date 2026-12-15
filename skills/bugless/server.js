@@ -328,6 +328,34 @@ function feedMarks() {
 const bannedFile = path.join(runDir, 'banned.json');
 const banned = new Map((() => { try { return JSON.parse(fs.readFileSync(bannedFile, 'utf8')); } catch { return []; } })().map((n) => [String(n).toLowerCase(), String(n)]));
 const isBanned = (name) => !!name && banned.has(String(name).toLowerCase());
+// Who a guest is: a name alone is just text the browser sends, so each guest browser gets a random key in an HttpOnly
+// cookie, and a name is bound to the key that took it. Another browser cannot take a name while its holder was here in
+// the last 10 minutes (so nobody reads someone else's direct messages or closes their marks), the developer's name and
+// "Claude" are never a guest's, and a removed person's browser stays out under any new name.
+const claimsFile = path.join(runDir, 'claims.json');
+const claims = new Map(Object.entries((() => { try { return JSON.parse(fs.readFileSync(claimsFile, 'utf8')) || {}; } catch { return {}; } })()));
+const presenceOwner = new Map(); // tab id -> 'owner' or the guest key that sent it first
+const keySeen = new Map(); // guest key -> last request (ms)
+const bannedKeys = new Set((() => { try { return JSON.parse(fs.readFileSync(path.join(runDir, 'banned-keys.json'), 'utf8')); } catch { return []; } })());
+const saveClaims = () => { try { fs.writeFileSync(claimsFile, JSON.stringify(Object.fromEntries(claims), null, 2)); } catch {} };
+function guestKey(req, res) {
+  const m = /(?:^|;\s*)bugless_g=([A-Za-z0-9_-]{16,64})/.exec(req.headers.cookie || '');
+  if (m) return m[1];
+  const key = crypto.randomBytes(18).toString('base64url');
+  const old = res.getHeader('Set-Cookie');
+  res.setHeader('Set-Cookie', [...(old ? [].concat(old) : []), `bugless_g=${key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${share.isHttps(req) ? '; Secure' : ''}`]);
+  return key;
+}
+// '' when the name is this browser's (or free and now taken by it), else why not.
+function claimName(name, key) {
+  if (!name) return '';
+  const low = name.toLowerCase();
+  if (low === 'claude' || sameName(name, ownerName)) return 'reserved';
+  const had = claims.get(low);
+  if (had && had !== key && Date.now() - (keySeen.get(had) || 0) < 10 * 60 * 1000) return 'taken';
+  if (had !== key) (claims.set(low, key), saveClaims());
+  return '';
+}
 // Marks done, like resolved comments in Figma: { mark id: { by, at } }. Only the mark's author or the developer closes one.
 const marksFile = path.join(runDir, 'marks.json');
 let marksDone = (() => { try { return JSON.parse(fs.readFileSync(marksFile, 'utf8')) || {}; } catch { return {}; } })();
@@ -352,7 +380,7 @@ function feedAnswers(asks) {
 setInterval(() => {
   const now = Date.now();
   let gone = false;
-  for (const [k, v] of presence) if (now - v.at > 30000) (presence.delete(k), (gone = true));
+  for (const [k, v] of presence) if (now - v.at > 30000) (presence.delete(k), presenceOwner.delete(k), (gone = true));
   if (gone) emitPresence();
   const asks = listAsks();
   const sig = JSON.stringify(asks.map((a) => [a.id, !!a.answer, a.progress && a.progress.note]));
@@ -384,7 +412,8 @@ function openStream(req, res, url, viewerName, isGuest) {
   res.write(`event: version\ndata: ${JSON.stringify(PAGE_VERSION)}\n\n`);
   req.on('close', () => {
     streams.delete(s);
-    if (presence.delete(id)) emitPresence();
+    // a late close of an old connection (a reconnect through a tunnel) must not remove the tab that came back
+    if (![...streams].some((o) => o.id === id) && presence.delete(id)) (presenceOwner.delete(id), emitPresence());
   });
 }
 
@@ -802,13 +831,20 @@ async function handle(req, res) {
     }
   }
   const reviewer = guest ? reviewerOf(req) : null;
-  if (guest && (isBanned(reviewer && reviewer.name) || (p === '/events' && isBanned(url.searchParams.get('name'))))) {
+  const gkey = guest ? guestKey(req, res) : null;
+  if (guest) keySeen.set(gkey, Date.now());
+  const claimed = guest ? (reviewer && reviewer.name) || (p === '/events' ? cleanName(url.searchParams.get('name')) : '') : '';
+  // the page itself still loads, so it can say in words what happened (its event stream brings "removed")
+  const pageGet = req.method === 'GET' && (p === '/' || p.startsWith('/page/'));
+  if (guest && !pageGet && (bannedKeys.has(gkey) || isBanned(claimed))) {
     if (p === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end('retry: 600000\nevent: removed\ndata: {}\n\n');
     }
     return send(res, 403, 'removed');
   }
+  const why = guest ? claimName(claimed, gkey) : '';
+  if (why) return send(res, 409, why === 'reserved' ? 'name reserved' : 'name taken');
   const resultsFile = guest ? reviewer && reviewer.file : path.join(runDir, 'results.json');
   const media = p.startsWith('/media/') ? p.slice(7) : null;
   const prepared = p.startsWith('/files/') ? p.slice(7) : null; // files prepared for the steps, read-only
@@ -907,6 +943,10 @@ async function handle(req, res) {
     let d;
     try { d = JSON.parse(await readBody(req)); } catch { return send(res, 400, 'bad json'); }
     if (!d || typeof d.id !== 'string' || !/^[\w-]{6,40}$/.test(d.id)) return send(res, 400, 'bad id');
+    // a tab id is its browser's: nobody else overwrites someone's place (or their "follow me")
+    const tag = guest ? gkey : 'owner';
+    if (presenceOwner.has(d.id) && presenceOwner.get(d.id) !== tag) return send(res, 403, 'not your tab');
+    presenceOwner.set(d.id, tag);
     const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
     presence.set(d.id, {
       id: d.id, owner: !guest, name: guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName,
@@ -914,6 +954,7 @@ async function handle(req, res) {
       rx: num(d.rx), ry: num(d.ry), at: Date.now(),
       // the cursor between blocks (pixels below the block) and the block to wait on when the first is closed elsewhere
       gy: num(d.gy), fb: typeof d.fb === 'string' && /^[\w-]{1,90}$/.test(d.fb) ? d.fb : null,
+      fx: num(d.fx), fy: num(d.fy), fb2: typeof d.fb2 === 'string' && /^[\w-]{1,90}$/.test(d.fb2) ? d.fb2 : null,
       color: typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color.toLowerCase() : null,
       lead: d.lead === true, // "follow me": the others may scroll along with this person
       view: d.view && typeof d.view.anchor === 'string' && /^[\w-]{1,90}$/.test(d.view.anchor) ? { anchor: d.view.anchor, dy: num(d.view.dy) } : null,
@@ -964,6 +1005,9 @@ async function handle(req, res) {
     if (!name || sameName(name, ownerName)) return send(res, 400, 'bad name');
     if (d.on) banned.set(name.toLowerCase(), name); else banned.delete(name.toLowerCase());
     fs.writeFileSync(bannedFile, JSON.stringify([...banned.values()], null, 2));
+    // the browser that holds the name is out too, whatever name it picks next
+    const key = claims.get(name.toLowerCase());
+    if (key) (d.on ? bannedKeys.add(key) : bannedKeys.delete(key), fs.writeFileSync(path.join(runDir, 'banned-keys.json'), JSON.stringify([...bannedKeys])));
     if (d.on) {
       for (const st of streams) if (st.guest && sameName(st.name, name)) (st.res.write('event: removed\ndata: {}\n\n'), st.res.end(), streams.delete(st));
       for (const [k, v] of presence) if (!v.owner && sameName(v.name, name)) presence.delete(k);
@@ -1013,6 +1057,8 @@ async function handle(req, res) {
     if (guest && data.finished === true) console.log(`bugless: reviewer finished: ${reviewer.name} ${file}`);
     if (!guest && data.finished === true) {
       finished = true;
+      // the others' pages say it is over, instead of failing to save into a server that is gone
+      for (const st of streams) if (st.guest) try { st.res.write('event: ended\ndata: {}\n\n'); } catch {}
       res.on('finish', () => {
         dropRemovedMedia(data);
         console.log('bugless: finished ' + file);
@@ -1055,8 +1101,14 @@ async function handle(req, res) {
   if (media) {
     const file = path.join(runDir, 'media', media);
     fs.mkdirSync(path.dirname(file), { recursive: true });
+    // A guest adds files and never replaces one (someone else's screenshot); nobody fills the disk: 500 MB a file.
+    if (guest && fs.existsSync(file)) return send(res, 409, 'exists');
+    const MAX = 500 * 1024 * 1024;
+    if (Number(req.headers['content-length']) > MAX) return send(res, 413, 'too large');
+    let size = 0;
+    const cap = new (require('stream').Transform)({ transform(chunk, _, done) { size += chunk.length; done(size > MAX ? new Error('too large') : null, chunk); } });
     try {
-      await pipeline(req, fs.createWriteStream(file));
+      await pipeline(req, cap, fs.createWriteStream(file, guest ? { flags: 'wx' } : {}));
     } catch {
       fs.rmSync(file, { force: true });
       return send(res, 500, 'upload failed');

@@ -43,7 +43,17 @@ async function startServer(dir, ...flags) {
 }
 
 // A request to 127.0.0.1 with any Host: that is what a tunnel (cloudflared, devtunnel) sends.
+// A guest's browser keeps its key cookie (bugless_g): here one key per name, as if each person had their own browser.
+function withGuestKey(p, headers) {
+  const cookie = headers.cookie || headers.Cookie;
+  if (!cookie || /bugless_g=/.test(cookie) || !/bugless_t=/.test(cookie)) return headers;
+  let who = '';
+  try { who = decodeURIComponent(headers['x-bugless-reviewer'] || '') || new URL(p, 'http://x').searchParams.get('name') || ''; } catch {}
+  if (!who) return headers;
+  return { ...headers, cookie: cookie + '; bugless_g=' + Buffer.from(who.toLowerCase()).toString('hex').padEnd(16, '0').slice(0, 64) };
+}
 function req(port, p, { method = 'GET', host, headers = {}, body } = {}) {
+  headers = withGuestKey(p, headers);
   return new Promise((resolve, reject) => {
     const r = http.request({ host: '127.0.0.1', port, path: p, method, headers: { host: host || `127.0.0.1:${port}`, ...headers } }, (res) => {
       let data = '';
