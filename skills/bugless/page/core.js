@@ -85,7 +85,20 @@ function rich(text) {
   return String(text || '').split('`').flatMap((part, i) => (i % 2 === 0 ? chips(part) : [{ code: part }])).map((x) => {
     if (typeof x === 'string') return document.createTextNode(x);
     return x.name !== undefined ? chip(x.name, 'name') : chip(x.code);
-  });
+  }).reduce((out, node, i, all) => {
+    // «Name»: the quotes stay glued to a short name, so a line never ends with a lone «.
+    const prev = all[i - 1], next = all[i + 1];
+    if (node.className === 'name-chip' && node.textContent.length <= 40 && prev?.nodeType === 3 && next?.nodeType === 3) {
+      const open = prev.textContent.slice(-1), close = next.textContent[0];
+      prev.textContent = prev.textContent.slice(0, -1);
+      next.textContent = next.textContent.slice(1);
+      out.pop();
+      out.push(...(prev.textContent ? [prev] : []), el('span', { class: 'name-wrap' }, open, node, close));
+      return out;
+    }
+    out.push(node);
+    return out;
+  }, []).filter((n) => n.nodeType !== 3 || n.textContent);
 }
 // A value to open, type or copy: shown as code, copied on click. A name (kind 'name') keeps the text's own font.
 function chip(part, kind) {

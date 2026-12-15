@@ -166,6 +166,7 @@ h1 { margin: 0; color: var(--heading); font-size: 2.5rem; line-height: 2.75rem; 
 code { font: .8125rem/1.25rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--muted);
   border: 1px solid var(--border); padding: 0 .3125rem; border-radius: 4px; cursor: copy; overflow-wrap: anywhere; }
 /* A name in «quotes» (a button, a page, a title to search for): the text's own font, copied on click */
+.name-wrap { white-space: nowrap; }
 .name-chip { cursor: copy; border-radius: 3px; text-decoration: underline dotted; text-decoration-color: var(--muted-foreground); text-underline-offset: 3px; }
 .name-chip:hover { background: var(--muted); text-decoration-color: currentColor; }
 
