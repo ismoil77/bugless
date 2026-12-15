@@ -181,7 +181,7 @@ function paintPeople() {
   }
   const names = new Map();
   for (const r of reviewsList) names.set(r.name.toLowerCase(), { ...r });
-  for (const p of people) if (!names.has(p.name.toLowerCase())) names.set(p.name.toLowerCase(), { name: p.name, owner: p.owner, counts: {}, total: order.length, current: p.active });
+  for (const p of people) if (!names.has(p.name.toLowerCase())) names.set(p.name.toLowerCase(), { name: p.name, owner: p.owner, claude: !!p.claude, counts: {}, total: order.length, current: p.active });
   if (!names.has(me.toLowerCase()) && me) names.set(me.toLowerCase(), { name: me, owner: !runInfo.guest, counts: {}, total: order.length, current: activeId });
   // Everyone as an avatar in the top bar, like in Figma: their colour, a green ring when on the page, the hint says how far.
   // Mine opens the name and colour; someone else's opens the step they are on.
@@ -191,13 +191,15 @@ function paintPeople() {
     const cur = (mine ? activeId : p?.active) || r.current;
     const done = Object.values(r.counts || {}).reduce((a, b) => a + b, 0);
     const where = cur && els[cur] && !r.finished ? ' · ' + T.step + ' ' + els[cur].index : '';
+    // Claude (the session's MCP server, mcp.js) checks nothing itself: its hint says where it is, not how far.
+    if (r.claude) return { r, mine: false, on: true, cur, tip: `${T.claudeName}${where} · ${T.online}` };
     const tip = `${r.name}${mine ? ' (' + T.you + ')' : ''}${r.owner && !mine ? ' · ' + T.owner : ''}: ${done}/${r.total}${r.finished ? ' · ' + T.doneMark : where}`
       + (mine ? '' : p ? ' · ' + T.online : r.updatedAt ? ' · ' + new Date(r.updatedAt).toLocaleString(LANG) : '');
     return { r, mine, on: mine || !!p, cur, tip };
   }).sort((a, b) => (b.mine - a.mine) || (b.on - a.on));
   const shown = all.slice(0, 5), more = all.slice(5);
   const avs = shown.map(({ r, mine, on, cur, tip }) => el('button', {
-    class: 'av' + (mine ? ' me' : '') + (on ? ' online' : '') + (r.finished ? ' done' : ''), type: 'button', style: `--c:${colorOf(r.name)}`,
+    class: 'av' + (mine ? ' me' : '') + (on ? ' online' : '') + (r.finished ? ' done' : '') + (r.claude ? ' claude' : ''), type: 'button', style: `--c:${r.claude ? 'var(--accent)' : colorOf(r.name)}`,
     'aria-label': tip, 'data-tip': tip,
     onclick: mine ? rename : () => cur && els[cur] && (activate(cur, false), els[cur].root.scrollIntoView({ block: 'center', behavior: 'smooth' })) }, initials(r.name)));
   if (more.length) avs.push(el('span', { class: 'av more', 'data-tip': more.map((x) => x.tip).join('\n') }, '+' + more.length));

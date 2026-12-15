@@ -2,7 +2,7 @@
 name: bugless
 description: Manual end-to-end check of the feature built in this session. Prepares the stand and test data, writes test steps grouped by scenario (edge cases included), opens a local page where the user marks each step as working, working with issues or broken, comments and attaches screenshots and videos, then brings the results back into this session. Use when the user wants to test, try out or verify a feature by hand, and offer it yourself when a feature built in this session looks finished.
 argument-hint: "[focus] | quick | ui | api | recheck [run] | resume [run] | collect [run] | share [lan|https|<host>] | stand"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node "${CLAUDE_SKILL_DIR}/shots.js":*), Bash(node "${CLAUDE_SKILL_DIR}/stand.js":*), Bash(node --version)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/server.js":*), Bash(node "${CLAUDE_SKILL_DIR}/shots.js":*), Bash(node "${CLAUDE_SKILL_DIR}/stand.js":*), Bash(node --version), mcp__plugin_bugless_bugless__bugless_status, mcp__plugin_bugless_bugless__bugless_results, mcp__plugin_bugless_bugless__bugless_chat_read, mcp__plugin_bugless_bugless__bugless_chat_send, mcp__plugin_bugless_bugless__bugless_mark, mcp__plugin_bugless_bugless__bugless_answer
 ---
 
 # bugless
@@ -82,6 +82,18 @@ The person only checks. Everything a machine can do before the check — startin
    - the question listener with no `bugless:` line (stopped by a time limit or killed): if the server is still running, start the listener again as in step 5, silently;
    - the bugless server with any other exit: show its output and suggest `/bugless resume`. Nothing from `restore` has been put back yet.
 
+## On the page yourself
+
+The plugin's MCP server (`bugless`, started by Claude Code with this plugin) puts you on the review page as a participant while a bugless server of this project runs: an orange "C" avatar in the top bar, on the step you last marked. Its tools work on the newest running run (or the one named with `run`):
+
+- `bugless_status`: who is on the page, on which step, how far; every step with its number (1.2), id and everyone's marks; questions without an answer (with ids).
+- `bugless_results` (all marked steps, or one `step` with its expect): statuses, comments, attached files (open images with Read) and marks on the page.
+- `bugless_chat_read` / `bugless_chat_send` (`text`, optional `to` for one person): the chat; your messages appear as Claude's. `#1.2` links a step.
+- `bugless_mark` (`step`, `text`, `target`: `step`, `do`, `expect` or `comment`): a frame around that step with your remark, for everyone, like a person's mark.
+- `bugless_answer` (`ask_id`, `text`): answers a question from the page in place of the background answerer.
+
+Use them when they help the people checking, without being asked for each one: when the user asks you to look at the page, comment on it or help the reviewers; after a Summary, mark each broken step whose cause you found (`bugless_mark`, the cause and `file:line` in one line) and say in the chat in one line what you found and what you will fix; after a fix, say in the chat which steps can be checked again. Keep chat messages short, in the language of the steps. Never post secrets or the share token. If a tool says no server is running, the run is not open: say so, and offer `/bugless resume`.
+
 ## Share
 
 Other people check the same run from their computers: by a link on the same Wi-Fi (`share lan`, the default), a temporary HTTPS link through a Cloudflare quick tunnel (`share https`, no account), or a tunnel with a long-lived address (`share <public host>`). The page's Share button turns Wi-Fi and HTTPS on and off without a restart, so for those two you can also just tell the user to press it. Everyone sees the others live (cursors, names, who is on which step, their marks). How it works and which tunnel to pick: `${CLAUDE_SKILL_DIR}/../../docs/share.md`.
@@ -135,6 +147,8 @@ Follow `rules/summary.md`. Read `steps.json` and `results.json` of the run, the 
    In a recheck run, first every step that has `previous`, each with a verdict from its old and new status: fixed (now `pass`), better (`fail` → `issue`), not fixed (same status), worse (`issue` → `fail`), not rechecked (`skip` or no status). The items below then cover the steps that are not fixed.
 4. Questions asked from the page, in one line each, and what was done about them (answered, fixed at `file:line`).
 5. A proposed order of fixes, then ask which ones to fix. Do not change code until the user agrees.
+
+If the bugless server of the run still runs (a reviewer's Finish, or `collect` while it is open), also mark the broken steps on the page as [On the page yourself](#on-the-page-yourself) says.
 
 If the run has `reviews/*.json` (other reviewers of a shared run), add one line of totals per reviewer after item 1, and in items 2–3 name who saw what; where reviewers disagree on a step, say so: it is often the most useful finding.
 

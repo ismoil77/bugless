@@ -178,8 +178,8 @@ const pingEls = new Map();
 function showPing(m, reveal) {
   let node = pingEls.get(m.id);
   if (!node) {
-    const area = m.rw > 0 && m.rh > 0;
-    node = el('div', { class: 'ping' + (area ? ' area' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'),
+    const area = (m.rw > 0 && m.rh > 0) || m.whole;
+    node = el('div', { class: 'ping' + (area ? ' area' : '') + (m.whole ? ' whole' : '') + (m.claude ? ' claude' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'),
       el('b', {}, m.from + (m.text ? ': ' + m.text : '')));
     node.style.setProperty('--c', m.color || colorOf(m.from));
     node.addEventListener('animationend', () => node.classList.remove('flash'));
@@ -189,7 +189,7 @@ function showPing(m, reveal) {
   node.ping = m;
   clearTimeout(node.timer);
   node.classList.remove('gone');
-  node.timer = setTimeout(() => node.classList.add('gone'), 20000);
+  node.timer = setTimeout(() => node.classList.add('gone'), m.claude ? 60000 : 20000); // Claude's frame explains a step: it stays longer
   paintPings();
   if (reveal) revealPing(node);
 }
@@ -197,11 +197,13 @@ function revealPing(node) {
   const m = node.ping;
   // The mark is on a step that is closed here: open that step first.
   const step = m.anchor.startsWith('step-') && m.anchor.slice(5);
-  if (!placeOf(m) && step && els[step]) (activate(step, false), paintPings());
-  const at = placeOf(m);
+  // A frame around a whole step (Claude's) needs the step open to show what it is about.
+  if ((!placeOf(m) || (m.whole && activeId !== step)) && step && els[step]) (activate(step, false), paintPings());
+  const box = m.whole && wholeBox(m);
+  const at = box ? [box.x, box.y] : placeOf(m);
   if (!at) return;
   if (narrow()) document.body.classList.remove('chat-open', 'nav-open');
-  const h = m.rh > 0 ? m.rh : 0, room = innerHeight - 160;
+  const h = box ? box.h : m.rh > 0 ? m.rh : 0, room = innerHeight - 160;
   scrollTo({ top: Math.max(0, h > room ? at[1] - 100 : at[1] + h / 2 - innerHeight / 2), behavior: 'smooth' });
   node.classList.remove('flash');
   void node.offsetWidth; // restart the animation
@@ -211,12 +213,25 @@ function paintPings() {
   if (!pingEls.size) return;
   const col = column();
   for (const node of pingEls.values()) {
-    const at = placeOf(node.ping);
+    const box = node.ping.whole && wholeBox(node.ping);
+    const at = box ? [box.x, box.y] : placeOf(node.ping);
     node.hidden = !at;
     if (!at) continue;
     node.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
-    if (node.ping.rw > 0) (node.style.setProperty('--w', (node.ping.rw * col.width).toFixed(1) + 'px'), node.style.setProperty('--h', node.ping.rh + 'px'));
+    if (box) (node.style.setProperty('--w', box.w.toFixed(1) + 'px'), node.style.setProperty('--h', box.h.toFixed(1) + 'px'));
+    else if (node.ping.rw > 0) (node.style.setProperty('--w', (node.ping.rw * col.width).toFixed(1) + 'px'), node.style.setProperty('--h', node.ping.rh + 'px'));
   }
+}
+
+// A frame around a whole block (whole: true, Claude's marks): the block as it is on this screen, open or closed, or a part
+// of the step (part: do, expect, comment) when it is visible here.
+const MARK_PART = { do: '.row', expect: '.expect', comment: 'textarea' };
+function wholeBox(m) {
+  const a = anchors().find(([key]) => key === m.anchor);
+  if (!a) return null;
+  const sub = MARK_PART[m.part] && a[1].querySelector(MARK_PART[m.part]);
+  const r = (sub && sub.offsetParent !== null ? sub : a[1]).getBoundingClientRect();
+  return { x: r.left + scrollX - 4, y: r.top + scrollY - 4, w: r.width + 8, h: r.height + 8 };
 }
 
 // Someone is drawing a frame or writing about it: a dashed frame in their colour, "Salam выделяет…".

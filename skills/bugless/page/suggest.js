@@ -49,7 +49,7 @@ const suggest = (() => {
     if (m) {
       const q = m[2].toLowerCase();
       const online = new Set(people.map((p) => String(p.name).toLowerCase()));
-      const names = [...new Set([...people.map((p) => p.name), ...reviewsList.map((r) => r.name)].filter((n) => n && !isMe(n)))];
+      const names = [...new Set([...people.map((p) => p.name), ...reviewsList.map((r) => r.name)].filter((n) => n && !isMe(n) && !(opts.people.claude && n.toLowerCase() === 'claude')))];
       const list = [...(opts.people.claude ? [{ id: 'Claude', claude: true, label: 'Claude', hint: T.cmd.claude[1], put: '@Claude ' }] : []),
         ...names.map((n) => ({ id: n, person: n, label: n, hint: online.has(n.toLowerCase()) ? T.sgOnline : '', put: '@' + n + ' ' }))]
         .filter((x) => x.label.toLowerCase().startsWith(q) || x.label.toLowerCase().includes(' ' + q));
