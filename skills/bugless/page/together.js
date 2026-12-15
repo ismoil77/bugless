@@ -186,7 +186,7 @@ function showPing(m, reveal) {
   if (!node) {
     const area = (m.rw > 0 && m.rh > 0) || m.whole;
     const pin = el('button', { class: 'ping-pin', type: 'button', 'aria-label': T.evPing(m.from, m.text), 'data-tip': (m.claude ? T.claudeName : m.from) + (m.text ? ': ' + m.text : ''),
-      onclick: (e) => { e.stopPropagation(); toggleCard(node); } }, m.claude ? 'C' : initials(m.from));
+      onclick: (e) => { e.stopPropagation(); toggleCard(node); } }, el('span', { class: 'avatar-l' }, m.claude ? 'C' : initials(m.from)));
     node = el('div', { class: 'ping' + (area ? ' area' : '') + (m.whole ? ' whole' : '') + (m.claude ? ' claude' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'), pin);
     node.style.setProperty('--c', m.claude ? 'var(--accent)' : colorOf(m.from));
     if (!m.claude) node.dataset.who = m.from;

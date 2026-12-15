@@ -20,7 +20,7 @@ const colorOf = (name) => String(name).toLowerCase() === 'claude' ? 'var(--accen
 // One avatar everywhere (top bar, people, chat, steps, marks, menus): the person's colour, one letter in the middle, three sizes.
 function avatar(name, size = 'sm', { tag = 'span', cls = '', ...props } = {}) {
   const claude = String(name).toLowerCase() === 'claude';
-  return el(tag, { class: `avatar avatar-${size}${claude ? ' claude' : ''}${cls ? ' ' + cls : ''}`, style: `--c:${colorOf(name)}`, 'data-who': String(name), ...props }, claude ? 'C' : initials(name));
+  return el(tag, { class: `avatar avatar-${size}${claude ? ' claude' : ''}${cls ? ' ' + cls : ''}`, style: `--c:${colorOf(name)}`, 'data-who': String(name), ...props }, el('span', { class: 'avatar-l' }, claude ? 'C' : initials(name)));
 }
 // Avatars drawn before someone's colour was known (chat history, marks) take it once presence brings it.
 function recolorAvatars() {

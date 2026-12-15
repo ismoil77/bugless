@@ -422,7 +422,10 @@ button.sec-head:hover { color: var(--heading); }
 .others:empty { display: none; }
 .others .om { display: inline-flex; align-items: center; gap: .3rem; padding: .0625rem .5rem; border-radius: 999px; background: var(--muted); }
 .others .om i { width: .5rem; height: .5rem; border-radius: 50%; }
-.cursors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 60; }
+/* Layers, bottom to top: the page (0-2) < cursors and marks (5) < side panels (9) < top bar and footer (10) < drawer scrim (65) < drawers (70)
+   < mark hint (76) < mark form and card (80, 82) < toasts (100) < tooltips and menus (1000+); dialogs live in the top layer above all.
+   So marks and cursors scroll under the bar and the panels instead of covering their buttons. */
+.cursors { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
 .cursor { position: absolute; left: -2px; top: -1.5px; will-change: transform; } /* the arrow's tip is the point */
 .cursor svg { width: 20px; height: 20px; display: block; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .35)); }
 .cursor b { position: absolute; left: 15px; top: 16px; padding: 1px 7px; border-radius: 7px; font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; }
@@ -781,6 +784,8 @@ body.marks-hidden .ping:not(.forced):not(.draft) { display: none; }
 .avatar { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%;
   background: var(--c, var(--faint)); color: #fff; font-family: inherit; font-weight: 600; line-height: 1; letter-spacing: 0; text-align: center;
   text-transform: uppercase; user-select: none; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+/* The letter's own box is cut to the capital's height (text-box), so it sits in the exact middle whatever the font's ascent and descent. */
+.avatar-l { display: block; line-height: 1; text-box: trim-both cap alphabetic; pointer-events: none; }
 .avatar-xs { width: 1.25rem; height: 1.25rem; font-size: .625rem; }
 .avatar-sm { width: 1.5rem; height: 1.5rem; font-size: .6875rem; }
 .avatar-md { width: 1.75rem; height: 1.75rem; font-size: .75rem; }
