@@ -429,6 +429,9 @@ body.focus .side-left { display: none; }
 .claude-state.session .dot, .claude-state.auto .dot { background: var(--success); }
 .claude-state.busy .dot { background: var(--warning); }
 .claude-state.off .dot { background: var(--danger, #e5484d); }
+.follow { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; align-self: flex-start; margin-top: -.125rem; }
+.follow .hint { font-size: .75rem; color: var(--muted-foreground); margin-right: .125rem; }
+.answer-svg { display: block; max-width: 100%; height: auto; margin: .5rem 0; background: #fff; border-radius: 8px; border: 1px solid var(--border); }
 .bubble.failed { background: rgb(229 72 77 / .08); border-color: rgb(229 72 77 / .4); }
 .bubble .from { display: block; font-size: .6875rem; font-weight: 600; opacity: .7; margin-bottom: .125rem; }
 .share-sec { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem; margin-bottom: .75rem; }
@@ -707,8 +710,9 @@ const STRINGS = {
     reviewTitle: 'Проверьте перед завершением', reviewOk: 'Завершить', reviewBack: 'Вернуться', reviewAllDone: 'Все шаги отмечены.',
     reviewNeeds: 'Сломано, с замечаниями и без статуса:', reviewNoGeneral: 'Общих замечаний нет. Добавить?',
     mark: 'Пометить', markArrow: 'Стрелка', markBox: 'Рамка', markPen: 'Карандаш', markUndo: 'Отменить', markSave: 'Сохранить копию', markCancel: 'Закрыть',
-    ask: 'Спросить Claude', askKinds: { why: 'Почему так?', bug: 'Это баг?', fix: 'Почини', idea: 'Как лучше?' },
-    askPrefill: { why: 'Почему здесь так происходит?', bug: 'Это баг или так задумано?', fix: 'Почини это, пожалуйста.', idea: 'Как сделать это удобнее?' },
+    ask: 'Спросить Claude', askKinds: { why: 'Почему так?', bug: 'Это баг?', expect: 'Как должно быть?', visual: 'Визуализируй', fix: 'Почини', idea: 'Как лучше?' },
+    followKinds: { unclear: 'Не понял', more: 'Подробнее', rephrase: 'Объясни по-другому', expect: 'Как должно быть?', visual: 'Визуализируй' }, followHint: 'Уточнить:',
+    askPrefill: { why: 'Почему здесь так происходит?', bug: 'Это баг или так задумано?', expect: 'Как здесь должно быть правильно?', visual: 'Нарисуй схемой, как это работает.', fix: 'Почини это, пожалуйста.', idea: 'Как сделать это удобнее?' },
     askPlaceholder: 'Вопрос про этот шаг. Claude сам видит шаг, ваш статус, комментарий и скриншоты', askPlaceholderGeneral: 'Вопрос про фичу целиком. Claude видит общие замечания, все шаги и статусы', askSend: 'Отправить', askCopy: 'Копировать промпт',
     askHint: 'Ctrl+Enter, чтобы отправить', askSent: 'Отправлено Claude', askWait: 'Claude смотрит…', askFailed: 'Не удалось отправить вопрос', promptCopied: 'Промпт скопирован',
     view: 'Открыть на весь экран', step: 'Шаг', prevMedia: 'Предыдущий файл', nextMedia: 'Следующий файл',
@@ -763,8 +767,9 @@ const STRINGS = {
     reviewTitle: 'Check before finishing', reviewOk: 'Finish', reviewBack: 'Go back', reviewAllDone: 'Every step is marked.',
     reviewNeeds: 'Broken, with issues and without status:', reviewNoGeneral: 'No general notes. Add some?',
     mark: 'Mark up', markArrow: 'Arrow', markBox: 'Box', markPen: 'Pen', markUndo: 'Undo', markSave: 'Save a copy', markCancel: 'Close',
-    ask: 'Ask Claude', askKinds: { why: 'Why?', bug: 'Is it a bug?', fix: 'Fix it', idea: 'Better way?' },
-    askPrefill: { why: 'Why does this happen here?', bug: 'Is this a bug or intended?', fix: 'Please fix this.', idea: 'How could this be easier to use?' },
+    ask: 'Ask Claude', askKinds: { why: 'Why?', bug: 'Is it a bug?', expect: 'What should it be?', visual: 'Visualize', fix: 'Fix it', idea: 'Better way?' },
+    followKinds: { unclear: 'I don\'t get it', more: 'More detail', rephrase: 'Explain differently', expect: 'What should it be?', visual: 'Visualize' }, followHint: 'Follow up:',
+    askPrefill: { why: 'Why does this happen here?', bug: 'Is this a bug or intended?', expect: 'What is the right behaviour here?', visual: 'Draw how this works.', fix: 'Please fix this.', idea: 'How could this be easier to use?' },
     askPlaceholder: 'A question about this step. Claude sees the step, your status, comment and screenshots', askPlaceholderGeneral: 'A question about the whole feature. Claude sees the general notes, all steps and statuses', askSend: 'Send', askCopy: 'Copy prompt',
     askHint: 'Ctrl+Enter sends', askSent: 'Sent to Claude', askWait: 'Claude is looking…', askFailed: 'Could not send the question', promptCopied: 'Prompt copied',
     view: 'Open full screen', step: 'Step', prevMedia: 'Previous file', nextMedia: 'Next file',
@@ -817,7 +822,7 @@ Object.assign(STRINGS.ru, {
   noStep: (r) => `Нет шага ${r}`, cmdUsage: (u) => `Напишите так: ${u}`, nameWord: 'Имя', textWord: 'текст', refScenario: 'сценарий', onlyOwnerGive: 'Поручать сценарии может только разработчик. Возьмите сами: /беру N', youAssigned: (sc) => `Вам поручен сценарий ${sc}`,
   cmd: {
     claude: ['Спросить Claude', 'вопрос о фиче, ответ придёт в чат'], why: ['Почему так?', '#1.2 вопрос: Claude объяснит шаг'], bug: ['Это баг?', '#1.2: Claude проверит по коду'],
-    fix: ['Почини', '#1.2: разработчик: Claude правит код; гость: подскажет как'], idea: ['Как лучше?', '#1.2: идеи по шагу'],
+    fix: ['Почини', '#1.2: разработчик: Claude правит код; гость: подскажет как'], idea: ['Как лучше?', '#1.2: идеи по шагу'], expect: ['Как должно быть?', '#1.2: правильное поведение по шагам'], visual: ['Визуализируй', '#1.2: Claude нарисует схему'],
     go: ['К шагу', '#1.2: открыть шаг'], take: ['Беру', 'N: взять сценарий себе'], give: ['Поручить', 'N @имя: дать сценарий человеку'], dm: ['Лично', '@имя текст: видят только двое'],
   },
   peopleNone: 'Пока вы один. «Поделиться» вверху даёт ссылку второму проверяющему.', progressOf: (d, t) => `${d}/${t}`, nowAt: (st) => `шаг ${st}`,
@@ -832,7 +837,7 @@ Object.assign(STRINGS.en, {
   noStep: (r) => `No step ${r}`, cmdUsage: (u) => `Write it like this: ${u}`, nameWord: 'Name', textWord: 'text', refScenario: 'scenario', onlyOwnerGive: 'Only the developer gives scenarios out. Take one yourself: /take N', youAssigned: (sc) => `Scenario ${sc} is yours now`,
   cmd: {
     claude: ['Ask Claude', 'a question about the feature, answered in the chat'], why: ['Why?', '#1.2 question: Claude explains the step'], bug: ['Is it a bug?', '#1.2: Claude checks the code'],
-    fix: ['Fix it', '#1.2: developer: Claude edits the code; guest: says how'], idea: ['Better way?', '#1.2: ideas for the step'],
+    fix: ['Fix it', '#1.2: developer: Claude edits the code; guest: says how'], idea: ['Better way?', '#1.2: ideas for the step'], expect: ['What should it be?', '#1.2: the right behaviour, step by step'], visual: ['Visualize', '#1.2: Claude draws a diagram'],
     go: ['Go to step', '#1.2: open the step'], take: ['Take', 'N: take the scenario'], give: ['Give', 'N @name: give the scenario to someone'], dm: ['Direct', '@name text: only the two of you see it'],
   },
   peopleNone: 'You are alone so far. Share (top) gives a link to a second reviewer.', progressOf: (d, t) => `${d}/${t}`, nowAt: (st) => `step ${st}`,
@@ -1232,6 +1237,22 @@ function saveMarker() {
 // --- Ask Claude: questions go to asks/ on the server; the session waits on them (server.js --wait) and writes answers back.
 const asks = new Map(); // step id -> { thread }
 let askPoll;
+async function postAsk(step, kind, q) {
+  await flush(); // Claude should read the latest status and comment before the question wakes it
+  try {
+    const r = await fetch('asks/' + Date.now() + '-' + step + '.json', { method: 'PUT', headers: { 'X-Bugless-Run': runName },
+      body: JSON.stringify({ step, kind, text: q }) });
+    if (!r.ok) throw new Error(r.status);
+    return true;
+  } catch {
+    toast('error', T.askFailed);
+    return false;
+  }
+}
+// Under the last answer: one-click follow-ups. Claude gets the earlier questions and answers on the step with them.
+const followUps = (step) => el('div', { class: 'follow' }, el('span', { class: 'hint' }, T.followHint),
+  ...Object.entries(T.followKinds).map(([k, label]) => el('button', { class: 'chip', type: 'button',
+    onclick: async (e) => { e.currentTarget.disabled = true; if (await postAsk(step, k, label)) refreshAsks(); } }, label)));
 
 function askBlock(st) {
   let kind = 'free';
@@ -1248,15 +1269,7 @@ function askBlock(st) {
   const send = async () => {
     const q = text.value.trim();
     if (!q) return text.focus();
-    const id = Date.now() + '-' + st.id;
-    await flush(); // Claude should read the latest status and comment before the question wakes it
-    try {
-      const r = await fetch('asks/' + id + '.json', { method: 'PUT', headers: { 'X-Bugless-Run': runName },
-        body: JSON.stringify({ step: st.id, kind, text: q }) });
-      if (!r.ok) throw new Error(r.status);
-    } catch {
-      return toast('error', T.askFailed);
-    }
+    if (!(await postAsk(st.id, kind, q))) return;
     text.value = '';
     kind = 'free';
     chips.forEach((c) => c.classList.remove('on'));
@@ -1283,7 +1296,11 @@ function askBlock(st) {
 // Answers are short Markdown: code fences, **bold**, `code` and "- " lists; everything still goes through textContent.
 function md(text) {
   const out = [];
+  const langs = [...String(text).matchAll(/```([\w-]*)/g)].map((m) => m[1].toLowerCase());
   String(text).split(/```[\w-]*\n?/).forEach((part, i) => {
+    // A ```svg block is a picture Claude drew. As an <img> it cannot run scripts or load anything.
+    if (i % 2 === 1 && langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part))
+      return out.push(el('img', { class: 'answer-svg', alt: '', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(part) }));
     if (i % 2 === 1) return out.push(el('pre', { class: 'answer-code' }, part.replace(/\n$/, '')));
     part.split('**').forEach((bit, j) => {
       const nodes = rich(bit.replace(/^- /gm, '• '));
@@ -1336,10 +1353,11 @@ async function refreshAsks() {
   for (const a of list) (byStep.get(a.step) || byStep.set(a.step, []).get(a.step)).push(a);
   for (const [stepId, { thread }] of asks) {
     const items = byStep.get(stepId) || [];
+    const last = items[items.length - 1];
     thread.replaceChildren(...items.flatMap((a) => [
       el('div', { class: 'bubble q' }, ...present(a.from ? el('span', { class: 'from' }, a.from) : null, a.text)),
       a.answer ? el('div', { class: 'bubble a' + (a.answer.startsWith('⚠') ? ' failed' : '') }, ...md(a.answer.trim())) : waitBubble(a),
-    ]));
+    ]), ...(last && last.answer && !last.answer.startsWith('⚠') ? [followUps(stepId)] : []));
   }
   if (list.some((a) => !a.answer)) askPoll = setTimeout(refreshAsks, live ? 10000 : 2500); // the event stream says when an answer comes
 }
@@ -2133,6 +2151,13 @@ function chatText(text) {
   if (last < text.length) out.push(document.createTextNode(text.slice(last)));
   return out;
 }
+// Claude in the chat: code blocks and drawn ```svg pictures, the rest as a chat message (with #1.2 links).
+function claudeMsg(text) {
+  const langs = [...String(text).matchAll(/```([\w-]*)/g)].map((m) => m[1].toLowerCase());
+  return String(text).split(/```[\w-]*\n?/).flatMap((part, i) => i % 2 === 0 ? chatText(part)
+    : langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part) ? [el('img', { class: 'answer-svg', alt: '', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(part) })]
+    : [el('pre', { class: 'answer-code' }, part.replace(/\n$/, ''))]);
+}
 function goRef(ref) {
   const step = stepByRef(ref);
   const target = step ? els[step].root : scenarios[Number(ref) - 1]?.root;
@@ -2159,7 +2184,7 @@ function addFeed(m, live) {
       el('div', { class: 'b' },
         el('div', { class: 'h' }, el('b', {}, m.claude ? T.claudeName : m.from), m.to ? el('span', { class: 'dm' }, isMe(m.to) ? T.dmLabel : T.dmTo(m.to)) : null, el('time', {}, timeOf(m.at))),
         m.claude && m.re ? el('div', { class: 're' }, '↳ ' + (m.asker ? m.asker + ': ' : '') + m.re.slice(0, 140)) : null,
-        el('div', { class: 'tx' }, ...chatText(m.text))));
+        el('div', { class: 'tx' }, ...(m.claude ? claudeMsg(m.text) : chatText(m.text)))));
     if (live && !mine) {
       if (m.to && isMe(m.to)) toast('info', T.dmGot(m.from), { description: m.text.slice(0, 120) });
       else if (new RegExp('@' + myName().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(m.text)) toast('info', T.mentioned(m.from), { description: m.text.slice(0, 120) });
@@ -2175,7 +2200,7 @@ function addFeed(m, live) {
 // The composer: commands, @people, #steps, each with a menu as you type (like Slack and Discord: the menu filters
 // by what follows the sign, arrows pick, Enter or Tab puts it in).
 const CMDS = [
-  ['claude', ['клод']], ['why', ['почему']], ['bug', ['баг']], ['fix', ['почини']], ['idea', ['лучше']],
+  ['claude', ['клод']], ['why', ['почему']], ['bug', ['баг']], ['expect', ['должно']], ['visual', ['схема', 'визуализируй']], ['fix', ['почини']], ['idea', ['лучше']],
   ['go', ['шаг']], ['take', ['беру']], ['give', ['поручить']], ['dm', ['лс', 'лично']],
 ];
 const cmdOf = (word) => CMDS.find(([c, al]) => c === word || al.includes(word))?.[0];
@@ -2261,7 +2286,7 @@ function parseCommand(text) {
   const done = () => { t.value = ''; t.dispatchEvent(new Event('input')); return null; };
   switch (cmd) {
     case 'claude': return { text: '@Claude ' + rest, ask: { step: GENERAL, kind: 'free', text: rest } };
-    case 'why': case 'bug': case 'fix': case 'idea': {
+    case 'why': case 'bug': case 'fix': case 'idea': case 'expect': case 'visual': {
       if (ref && !step) return toast('info', T.noStep(ref[1])), null;
       const q = (step ? rest.slice(ref[0].length) : rest) || T.askKinds[cmd];
       return { text: `@Claude ${step ? '#' + els[step].index + ' ' : ''}${T.askKinds[cmd]} ${q === T.askKinds[cmd] ? '' : q}`.trim(), ask: { step: step || GENERAL, kind: cmd, text: q } };

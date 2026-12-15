@@ -431,6 +431,24 @@ function toolNote(t) {
   const what = i.file_path ? path.relative(projectRoot, i.file_path) || i.file_path : i.pattern || i.path || '';
   return `${t.name}${what ? ' ' + what : ''}`;
 }
+// What each kind of question asks for. The same table is in rules/answers.md for the session that answers with --wait.
+const KIND_HINT = {
+  free: '', why: 'Explain the cause from the code, with file:line.', bug: 'Say plainly whether it is a bug or intended, and why; if a bug, the fix in one line.',
+  fix: '', idea: '1-3 concrete improvements, the most useful first.',
+  expect: 'Say what the correct behaviour is here, as short numbered steps the reviewer can check, and how it differs from what they saw.',
+  visual: 'Draw it. Put a diagram in a ```svg code block: one self-contained <svg> with a viewBox, width at most 640, a white background, dark text, ' +
+    'font-size 13-14, boxes wide enough for their text (about 8 px per character), arrows (no scripts, no external links or fonts). Add at most 2 lines of text under it.',
+  unclear: 'The reviewer did not understand your previous answer. Explain it again much more simply, without jargon, with a concrete example from this app.',
+  more: 'Give more detail on your previous answer: the exact place in the code and what happens step by step.',
+  rephrase: 'Explain your previous answer in a different way: another angle or an analogy, not the same words.',
+};
+// The earlier questions and answers on the same step from the same person: a follow-up ("I don't get it") needs them,
+// and each answer runs in a fresh copy of the session that has not seen them.
+function earlierOn(q) {
+  const before = listAsks().filter((a) => a.id !== q.id && a.step === q.step && a.answer && (a.from || '') === (q.from || '') && a.id < q.id).slice(-3);
+  if (!before.length) return [];
+  return ['Earlier on this step:', ...before.flatMap((a) => [`Q (${a.kind || 'free'}): ${a.text}`, `A: ${a.answer.trim().slice(0, 1500)}`]), ''];
+}
 function answerNext() {
   if (!autoClaude || answering || finished) return;
   const next = listAsks().find((a) => !a.seen && !a.answer);
@@ -451,11 +469,13 @@ function answerNext() {
     `Read ${path.join(runDir, 'steps.json')} (the step with id "${next.step}"; "_general" means the whole feature: read the general notes and all statuses),`,
     `${results} (the reviewer's status, comment and attached files under media/: open images with Read),`,
     `and follow ${path.join(__dirname, '..', '..', 'rules', 'answers.md')}.`,
+    ...earlierOn(next),
     `Question (kind: ${next.kind || 'free'}${next.from ? ', from reviewer ' + next.from : ''}):`,
     next.text,
+    ...(KIND_HINT[next.kind] ? [KIND_HINT[next.kind]] : []),
     '',
     ...(next.chat ? [`It was asked in the reviewers' chat. Point to steps as #N.M, which the chat turns into links: ${steps.scenarios.map((sc, i) => sc.steps.map((st, j) => `${st.id} = #${i + 1}.${j + 1}`).join(', ')).join('; ')}.`] : []),
-    'Answer in the language of steps.json, in at most 8 lines of plain Markdown. Your reply is shown under the step as is: no preamble.',
+    'Answer in the language of steps.json, in at most 8 lines of plain Markdown (a ```svg diagram does not count). Your reply is shown under the step as is: no preamble.',
     fix ? `If it is a bug, fix it in the code under ${projectRoot}, then say what you changed (file:line) and that the step can be checked again.`
       : 'Do not change any files' + (next.kind === 'fix' ? ': say what to change and that the developer will decide.' : '.'),
   ].join('\n');
@@ -710,7 +730,7 @@ async function handle(req, res) {
     const m = addChat({ kind: 'msg', from, owner: !guest, text, ...(to ? { to } : {}) });
     if (d.ask && !to) {
       const step = d.ask.step === '_general' || allSteps().some((x) => x.id === d.ask.step) ? d.ask.step : '_general';
-      const kind = ['why', 'bug', 'fix', 'idea', 'free'].includes(d.ask.kind) ? d.ask.kind : 'free';
+      const kind = KIND_HINT[d.ask.kind] !== undefined ? d.ask.kind : 'free';
       fs.mkdirSync(asksDir, { recursive: true });
       const name = `${Date.now()}-${step}.json`;
       fs.writeFileSync(path.join(asksDir, name), JSON.stringify({ step, kind, text: String(d.ask.text || text).slice(0, 4000), chat: m.id, ...(guest ? { from } : {}), at: m.at }, null, 2));
@@ -823,6 +843,7 @@ async function handle(req, res) {
     fs.writeFileSync(file + '.tmp', JSON.stringify({ ...data, ...from, at: new Date().toISOString() }, null, 2));
     fs.renameSync(file + '.tmp', file);
     emit('asks', {});
+    setImmediate(answerNext);
     return send(res, 204);
   }
 

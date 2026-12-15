@@ -417,6 +417,46 @@ let q = ''; process.stdin.on('data', (d) => (q += d)).on('end', () => {
   assert.match(list[1].answer, /^⚠ Claude не ответил \(код 1\): Invalid API key/);
 });
 
+test('a follow-up ("Не понял", "Визуализируй") gets the earlier answers on the step and says what to do', { skip: process.platform === 'win32' }, async (t) => {
+  const { root, dir } = makeRun();
+  const bin = path.join(root, 'bin');
+  fs.mkdirSync(bin);
+  const log = path.join(root, 'prompts.txt');
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/usr/bin/env node
+let q = ''; process.stdin.on('data', (d) => (q += d)).on('end', () => {
+  require('fs').appendFileSync(${JSON.stringify(log)}, q + '\\n=====\\n');
+  console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'Ответ номер ' + (q.match(/Earlier/) ? 2 : 1) }));
+});
+`);
+  fs.chmodSync(path.join(bin, 'claude'), 0o755);
+  const child = spawn(process.execPath, [SERVER, dir, '--no-open', '--claude'], { env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+  children.add(child);
+  t.after(() => child.kill());
+  let out = '';
+  await new Promise((resolve) => child.stdout.on('data', (d) => ((out += d), /bugless: http/.test(out) && resolve())));
+  const port = Number(out.match(/127\.0\.0\.1:(\d+)\//)[1]);
+  const answered = async (n) => {
+    for (let i = 0; i < 80; i++) {
+      const list = JSON.parse((await req(port, '/asks')).body);
+      if (list.length === n && list.every((a) => a.answer)) return list;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error('no answer');
+  };
+  assert.equal((await put(port, '/asks/1000-s1-1.json', { step: 's1-1', kind: 'why', text: 'почему?' })).status, 204);
+  await answered(1);
+  assert.equal((await put(port, '/asks/1001-s1-1.json', { step: 's1-1', kind: 'unclear', text: 'Не понял' })).status, 204);
+  assert.equal((await put(port, '/asks/1002-s1-2.json', { step: 's1-2', kind: 'visual', text: 'Визуализируй' })).status, 204);
+  const list = await answered(3);
+  assert.equal(list[1].answer.trim(), 'Ответ номер 2');
+  const [first, second, third] = fs.readFileSync(log, 'utf8').split('=====');
+  assert.doesNotMatch(first, /Earlier on this step/);
+  assert.match(second, /Earlier on this step:\nQ \(why\): почему\?\nA: Ответ номер 1/);
+  assert.match(second, /did not understand your previous answer/);
+  assert.doesNotMatch(third, /Earlier on this step/, 'another step has its own history');
+  assert.match(third, /```svg/);
+});
+
 test('--claude --session: each question goes to a copy of the session that started the run, from where it ran', { skip: process.platform === 'win32' }, async (t) => {
   const { root, dir } = makeRun();
   const bin = path.join(root, 'bin');
