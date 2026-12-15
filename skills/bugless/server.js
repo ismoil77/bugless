@@ -347,10 +347,10 @@ setInterval(() => {
   let gone = false;
   for (const [k, v] of presence) if (now - v.at > 30000) (presence.delete(k), (gone = true));
   if (gone) emitPresence();
-  if (!streams.size) return;
   const asks = listAsks();
   const sig = JSON.stringify(asks.map((a) => [a.id, !!a.answer, a.progress && a.progress.note]));
-  if (sig !== lastAsks) (lastAsks = sig, emit('asks', {}), feedAnswers(asks));
+  if (sig !== lastAsks) (lastAsks = sig, feedAnswers(asks), emit('asks', {})); // into the chat even with no page open
+  if (!streams.size) return;
   const st = JSON.stringify(statusInfo());
   if (st !== lastStatus) (lastStatus = st, emit('status', statusInfo()));
 }, 1500).unref();
@@ -484,6 +484,7 @@ function answerNext() {
     // The session that started the run sees the question and the answer in this server's output.
     console.log(`bugless: answered ${base}.json in ${Math.round((Date.now() - started) / 1000)} s\n  ${answer.split('\n').join('\n  ')}`);
     answering = false;
+    feedAnswers(listAsks()); // the answer is in the chat at once, not at the next tick
     emit('asks', {});
     setImmediate(answerNext);
   };
@@ -714,6 +715,7 @@ async function handle(req, res) {
       const name = `${Date.now()}-${step}.json`;
       fs.writeFileSync(path.join(asksDir, name), JSON.stringify({ step, kind, text: String(d.ask.text || text).slice(0, 4000), chat: m.id, ...(guest ? { from } : {}), at: m.at }, null, 2));
       emit('asks', {});
+      setImmediate(answerNext); // no wait for the next tick
     }
     return send(res, 204);
   }

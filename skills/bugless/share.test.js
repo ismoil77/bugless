@@ -358,6 +358,11 @@ test('chat: messages for all, direct messages only for their two people, questio
   assert.deepEqual(JSON.parse((await req(s.port, '/assign')).body), { s1: ['Dilnoza'] });
   const ev = (await read(own, '?name=Boss', '127.0.0.1:' + s.port)).filter((m) => m.kind === 'event');
   assert.deepEqual(ev.map((m) => [m.from, m.assign, m.who]), [['Boss', 's1', 'Dilnoza']]);
+  // The answer goes into the chat even when nobody has the page open.
+  fs.writeFileSync(path.join(dir, 'asks', asks[0].replace(/\.json$/, '.answer.md')), 'Потому что так.\n');
+  let reply;
+  for (let i = 0; i < 20 && !reply; i++) (await new Promise((r) => setTimeout(r, 200))), (reply = (await read(g('Bob'))).find((m) => m.claude));
+  assert.deepEqual([reply.text, reply.re, reply.asker], ['Потому что так.', 'почему?', 'Bob']);
   // Marks show up in the feed as events.
   assert.equal((await put('/results.json', g('Аня'), { updatedAt: '2026-12-14T17:00:00Z', steps: { 's1-1': { status: 'fail' } } }, PUBLIC)).status, 204);
   await new Promise((r) => setTimeout(r, 300));
