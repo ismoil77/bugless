@@ -182,7 +182,7 @@ function paintCursors() {
     c.querySelector('path').setAttribute('fill', color);
     c.querySelector('b').style.background = color;
     c.querySelector('b').textContent = p.name;
-    if (!c.pos) c.pos = [...at];
+    if (!c.pos) (c.pos = [...at]), (c.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`); // appears in place, not at the corner first
     c.target = at;
   }
   for (const [id, c] of cursorEls) if (!seen.has(id)) (c.remove(), cursorEls.delete(id));
