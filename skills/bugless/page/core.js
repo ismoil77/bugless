@@ -60,12 +60,20 @@ function icon(name) {
 }
 
 // Plain text with `code` spans; everything goes through textContent, never innerHTML.
-// Addresses and emails outside backticks become the same copyable chips: whatever the person opens or types is one click away.
-const BARE = /https?:\/\/[^\s`<>«»"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+// Bare addresses and emails become value chips; names in «ёлочках» or "quotes" (a button, a page, a title to search for)
+// become name chips: the quotes stay as text, the name inside copies on click.
+const BARE = /https?:\/\/[^\s`<>«»"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|«([^«»\n]{1,120})»|“([^“”\n]{1,120})”|"([^"\n]{1,120})"/g;
 function chips(text) {
   const out = [];
   let at = 0;
   for (const m of text.matchAll(BARE)) {
+    const name = m[1] ?? m[2] ?? m[3];
+    if (name !== undefined) {
+      if (!name.trim()) continue;
+      out.push(text.slice(at, m.index), m[0][0], { name }, m[0].slice(-1));
+      at = m.index + m[0].length;
+      continue;
+    }
     const value = m[0].replace(/[.,;:!?)\]»]+$/, ''); // the sentence's own punctuation stays text
     out.push(text.slice(at, m.index), { code: value });
     at = m.index + value.length;
@@ -76,12 +84,12 @@ function chips(text) {
 function rich(text) {
   return String(text || '').split('`').flatMap((part, i) => (i % 2 === 0 ? chips(part) : [{ code: part }])).map((x) => {
     if (typeof x === 'string') return document.createTextNode(x);
-    return chip(x.code);
+    return x.name !== undefined ? chip(x.name, 'name') : chip(x.code);
   });
 }
-// A value to open, type or copy: shown as code, copied on click.
-function chip(part) {
-  return el('code', { title: T.copy, onclick: (e) => {
+// A value to open, type or copy: shown as code, copied on click. A name (kind 'name') keeps the text's own font.
+function chip(part, kind) {
+  return el(kind === 'name' ? 'span' : 'code', { ...(kind === 'name' ? { class: 'name-chip' } : {}), title: T.copy, onclick: (e) => {
     e.stopPropagation();
     copyText(part).then(() => toast('success', T.copied, { description: part, duration: 2000, icon: 'copy' }), () => {});
   } }, part);
