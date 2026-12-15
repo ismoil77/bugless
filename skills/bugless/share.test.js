@@ -500,8 +500,10 @@ const fs = require('fs'); const a = process.argv.slice(2).join(' ');
 if (a === 'user show') { console.log(fs.existsSync(${JSON.stringify(flag)}) ? 'Logged in as ismoil using GitHub.' : 'Not logged in.'); process.exit(0); }
 if (a === 'user login -g -d') { console.log('Browse to https://github.com/login/device and enter the code: ABCD-1234'); setTimeout(() => { fs.writeFileSync(${JSON.stringify(flag)}, ''); process.exit(0); }, 400); }
 else if (a.startsWith('create')) { fs.appendFileSync(${JSON.stringify(root + '/creates')}, 'x'); console.log('Tunnel ID             : quiet-tree-42.euw'); }
-else if (a.startsWith('show') || a.startsWith('update') || a.startsWith('port')) {}
-else if (a.startsWith('host')) { console.log('Connect via browser: https://quiet-tree-42-4790.euw.devtunnels.ms, https://quiet-tree-42-4791.euw.devtunnels.ms'); setInterval(() => {}, 1000); }
+else if (a.startsWith('port create')) { fs.appendFileSync(${JSON.stringify(root + '/ports')}, process.argv[process.argv.indexOf('-p') + 1] + ' '); }
+else if (a.startsWith('port list')) { console.log(fs.existsSync(${JSON.stringify(root + '/ports')}) ? fs.readFileSync(${JSON.stringify(root + '/ports')}, 'utf8') : ''); }
+else if (a.startsWith('show') || a.startsWith('update')) {}
+else if (a.startsWith('host')) { const ps = fs.readFileSync(${JSON.stringify(root + '/ports')}, 'utf8').trim().split(' '); console.log('Connect via browser: ' + ps.map((p) => 'https://quiet-tree-42-' + p + '.euw.devtunnels.ms').join(', ')); setInterval(() => {}, 1000); }
 `);
   fs.chmodSync(fake, 0o755);
   process.env.BUGLESS_DEVTUNNEL = fake;
@@ -516,15 +518,19 @@ else if (a.startsWith('host')) { console.log('Connect via browser: https://quiet
     assert.fail(JSON.stringify(info));
   };
   let s = await startPlain(dir);
+  const first = s.child;
+  t.after(() => first.kill());
   await put(s.port, '/share', { permanent: true });
   const login = await waitFor(s.port, (i) => i.permanent.login);
   assert.equal(login.permanent.login.url, 'https://github.com/login/device');
   assert.equal(login.permanent.login.code, 'ABCD-1234');
   const on = await waitFor(s.port, (i) => i.permanent.status === 'on');
-  assert.equal(on.permanent.page, 'quiet-tree-42-4790.euw.devtunnels.ms');
+  // 4790 unless something on this computer already holds it (a running bugless): then the next free one.
+  const fixed = Number(on.permanent.page.match(/-(\d+)\./)[1]);
+  assert.ok(fixed >= 4790 && fixed < 4810, on.permanent.page);
   const token = on.links.find((l) => l.kind === 'permanent').page.split('?t=')[1];
   // The tunnel reaches the fixed port 4790 with its public Host: a guest with the token.
-  const run = JSON.parse((await req(4790, '/run', { host: on.permanent.page, headers: { cookie: 'bugless_t=' + token } })).body);
+  const run = JSON.parse((await req(fixed, '/run', { host: on.permanent.page, headers: { cookie: 'bugless_t=' + token } })).body);
   assert.equal(run.guest, true);
   s.child.kill();
   await new Promise((r) => setTimeout(r, 300));
@@ -532,6 +538,6 @@ else if (a.startsWith('host')) { console.log('Connect via browser: https://quiet
   s = await startPlain(dir);
   t.after(() => s.child.kill());
   const again = await waitFor(s.port, (i) => i.permanent.status === 'on');
-  assert.equal(again.permanent.page, 'quiet-tree-42-4790.euw.devtunnels.ms');
+  assert.equal(again.permanent.page, on.permanent.page);
   assert.equal(fs.readFileSync(path.join(root, 'creates'), 'utf8'), 'x');
 });

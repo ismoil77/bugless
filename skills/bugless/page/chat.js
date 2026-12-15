@@ -78,7 +78,7 @@ function addFeed(m, live) {
       showPing(m, false);
       const forMe = (m.notify || []).some(isMe); // a mark with @Name: that person gets it like a mention
       if (forMe && !isMe(m.from)) addressed = true;
-      if (!isMe(m.from)) toast('info', forMe ? T.pingedYou(m.from, m.text) : T.pinged(m.from), { description: forMe ? '' : m.text || '', icon: 'mark', duration: forMe ? 15000 : 10000, action: { label: T.pingShow, run: () => showPing(m, true) } });
+      if (!isMe(m.from)) toast('info', m.claude ? T.claudeName : m.from, { person: m.claude ? 'Claude' : m.from, description: (forMe ? T.toastMarkYou : T.toastMark) + (m.text ? ': ' + m.text : ''), duration: forMe ? 15000 : 10000, action: { label: T.pingShow, run: () => showPing(m, true) } });
     }
   } else {
     const mine = isMe(m.from) && !m.claude;
@@ -89,8 +89,8 @@ function addFeed(m, live) {
         m.claude && m.re ? el('div', { class: 're' }, '↳ ' + (m.asker ? m.asker + ': ' : '') + m.re.slice(0, 140)) : null,
         el('div', { class: 'tx' }, ...(m.claude ? claudeMsg(m.text) : chatText(m.text)))));
     if (live && !mine) {
-      if (m.to && isMe(m.to)) (addressed = true, toast('info', T.dmGot(m.from), { description: m.text.slice(0, 120) }));
-      else if (mentions(m.text, myName())) (addressed = true, toast('info', T.mentioned(m.from), { description: m.text.slice(0, 120) }));
+      if (m.to && isMe(m.to)) (addressed = true, toast('info', m.from, { person: m.from, description: T.toastDm + ': ' + m.text.slice(0, 120) }));
+      else if (mentions(m.text, myName())) (addressed = true, toast('info', m.from, { person: m.from, description: T.toastMention + ': ' + m.text.slice(0, 120) }));
     }
   }
   const feed = $('feed');

@@ -249,7 +249,7 @@ test('a mark: drag a frame, write, send; the others see the frame and "Пока�
     return b.top >= 0 && b.bottom <= innerHeight;
   }, null, { timeout: 4000 });
   assert.equal(await o.evaluate(() => { const b = document.querySelector('.ping.area:not(.draft) .ping-box').getBoundingClientRect(); return b.bottom <= innerHeight && b.top >= 0; }), false, 'not on screen yet');
-  const toast = o.locator('.toast', { hasText: 'Anna отметил(а) место' });
+  const toast = o.locator('.toast', { hasText: 'Новая метка' }).filter({ hasText: 'Anna' });
   await toast.waitFor({ timeout: 3000 });
   await toast.getByRole('button', { name: 'Показать' }).click();
   await inView(o);
@@ -263,7 +263,7 @@ test('a mark: drag a frame, write, send; the others see the frame and "Пока�
 
   // The author sees their own frame without a toast.
   await g.locator('.ping.area:not(.draft)').waitFor({ state: 'attached' });
-  assert.equal(await g.locator('.toast', { hasText: 'отметил(а) место' }).count(), 0);
+  assert.equal(await g.locator('.toast', { hasText: 'Новая метка' }).count(), 0);
 
   // Like Figma: the pin opens the comment; its author closes it with "Выполнено", and it goes from everyone's page.
   await g.keyboard.press('Escape');
@@ -491,7 +491,7 @@ test('a mark with @name: the named person gets a toast and the chat badge', { sk
   assert.equal(await words.inputValue(), `@${me} `);
   await g.keyboard.type('посмотри');
   await g.keyboard.press('Enter');
-  await o.locator('.toast', { hasText: `Anna отметил(а) вас: @${me} посмотри` }).waitFor({ timeout: 4000 });
+  await o.locator('.toast', { hasText: `Метка для вас: @${me} посмотри` }).filter({ hasText: 'Anna' }).waitFor({ timeout: 4000 });
   assert.equal(await o.locator('#chat-badge').isVisible(), true, 'the chat button shows the unread badge');
   assert.match(await o.locator('#chat-badge').getAttribute('class'), /for-me/);
   assert.deepEqual(errors, []);

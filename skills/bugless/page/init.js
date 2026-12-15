@@ -52,5 +52,6 @@
   enhanceDialogs();
   setupSides();
   setupTools();
+  if (!runInfo.guest || myName()) keepColorFree(); // a stable colour before the first presence goes out
   connectLive();
 })();

@@ -106,10 +106,14 @@ test('mcp: no server running says how to start one', async () => {
   c.child.kill();
 });
 
-test('mcp: tools act on the page as Claude', async () => {
+test('mcp: tools act on the page as Claude', async (t) => {
   const { root, dir } = makeRun();
   const s = await startServer(dir);
-  const info = JSON.parse(fs.readFileSync(path.join(dir, 'server.json'), 'utf8'));
+  t.after(() => s.child.kill());
+  // The server writes server.json right after it starts listening: on a busy machine that can come a moment later.
+  const file = path.join(dir, 'server.json');
+  for (let i = 0; i < 100 && !fs.existsSync(file); i++) await new Promise((r) => setTimeout(r, 50));
+  const info = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.strictEqual(info.port, s.port);
   assert.strictEqual(info.run, RUN);
   assert.strictEqual(info.pid, s.child.pid);

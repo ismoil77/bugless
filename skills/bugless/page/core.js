@@ -92,14 +92,16 @@ const TOAST_ICONS = { default: 'upload', success: 'check', error: 'x', warning: 
 const toastItems = new Map(); // id -> { node, timer, remaining, started }
 let toastSerial = 0, toastsHovered = false;
 
-function toast(type, title, { id = 't' + ++toastSerial, description = '', duration = 4000, progress, icon: iconName, action } = {}) {
+// Like Sonner: [avatar or icon] [title, line under it] [Not now] [Action]. A toast about a person shows their avatar;
+// one with a choice has both buttons in a row on the right and no X (the second button is the way out).
+function toast(type, title, { id = 't' + ++toastSerial, description = '', duration = 4000, progress, icon: iconName, action, cancel, person } = {}) {
   let item = toastItems.get(id);
   if (!item) {
     item = { node: el('div', { class: 'toast', role: type === 'error' ? 'alert' : 'status' }) };
     toastItems.set(id, item);
     $('toasts').prepend(item.node);
   }
-  const iconWrap = el('span', { class: 'toast-icon' }, icon(iconName || TOAST_ICONS[type]));
+  const iconWrap = person ? avatar(person, 'md', { cls: 'toast-av' }) : el('span', { class: 'toast-icon' }, icon(iconName || TOAST_ICONS[type]));
   let bar = null;
   if (progress !== undefined) {
     const fill = el('span', { style: 'width:' + (item.node.querySelector('.toast-bar span')?.style.width || '0%') }); // grow from the old width
@@ -107,10 +109,13 @@ function toast(type, title, { id = 't' + ++toastSerial, description = '', durati
     requestAnimationFrame(() => (fill.style.width = Math.min(1, Math.max(0, progress)) * 100 + '%'));
   }
   item.node.className = 'toast ' + type;
-  item.node.replaceChildren(bar || '', iconWrap,
-    el('div', { class: 'toast-text' }, el('p', { class: 'toast-title' }, title), description ? el('p', { class: 'toast-desc' }, description) : null,
-      action ? el('button', { class: 'btn btn-primary btn-sm toast-action', type: 'button', onclick: () => (dismissToast(id), action.run()) }, action.label) : null),
-    el('button', { class: 'toast-close', type: 'button', title: T.close, 'aria-label': T.close, onclick: () => dismissToast(id) }, icon('x')));
+  const buttons = action || cancel ? el('div', { class: 'toast-actions' },
+    cancel ? el('button', { class: 'btn btn-sm toast-cancel', type: 'button', onclick: () => (dismissToast(id), cancel.run?.()) }, cancel.label) : null,
+    action ? el('button', { class: 'btn btn-primary btn-sm toast-action', type: 'button', onclick: () => (dismissToast(id), action.run()) }, action.label) : null) : null;
+  item.node.replaceChildren(...[bar, iconWrap,
+    el('div', { class: 'toast-text' }, el('p', { class: 'toast-title' }, title), description ? el('p', { class: 'toast-desc' }, description) : null),
+    buttons,
+    cancel ? null : el('button', { class: 'toast-close', type: 'button', title: T.close, 'aria-label': T.close, onclick: () => dismissToast(id) }, icon('x'))].filter(Boolean));
   clearTimeout(item.timer);
   item.remaining = duration;
   item.timer = null;

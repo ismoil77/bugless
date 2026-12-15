@@ -912,6 +912,8 @@ async function handle(req, res) {
       id: d.id, owner: !guest, name: guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName,
       anchor: typeof d.anchor === 'string' && /^[\w-]{1,90}$/.test(d.anchor) ? d.anchor : null, active: typeof d.active === 'string' && /^[\w-]{1,80}$/.test(d.active) ? d.active : null,
       rx: num(d.rx), ry: num(d.ry), at: Date.now(),
+      // the cursor between blocks (pixels below the block) and the block to wait on when the first is closed elsewhere
+      gy: num(d.gy), fb: typeof d.fb === 'string' && /^[\w-]{1,90}$/.test(d.fb) ? d.fb : null,
       color: typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color.toLowerCase() : null,
       lead: d.lead === true, // "follow me": the others may scroll along with this person
       view: d.view && typeof d.view.anchor === 'string' && /^[\w-]{1,90}$/.test(d.view.anchor) ? { anchor: d.view.anchor, dy: num(d.view.dy) } : null,

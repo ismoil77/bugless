@@ -645,7 +645,6 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .follow-chip button:hover { opacity: 1; background: rgb(255 255 255 / .12); }
 .follow-chip svg.i { width: .875rem; height: .875rem; }
 @keyframes follow-pulse { 50% { opacity: .45; } }
-.toast-action { margin-top: .375rem; }
 .person .kick { margin-left: .25rem; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--faint); cursor: pointer; opacity: 0; }
 .person:hover .kick, .person .kick:focus-visible { opacity: 1; }
 .person .kick:hover { background: var(--error-soft); color: var(--error-text); }
@@ -720,6 +719,7 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .sg-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 .3125rem .3125rem; overscroll-behavior: contain; }
 .sg-item { display: flex; align-items: center; gap: .625rem; min-height: 2.125rem; padding: .3125rem .5rem; border-radius: 8px; cursor: pointer; font-size: .8125rem; line-height: 1.25; }
 .sg-item.on { background: color-mix(in srgb, var(--accent) 12%, var(--raised)); }
+.sg-item.sg-empty, .sg-item.sg-empty.on { background: none; color: var(--muted-foreground); cursor: default; }
 .sg-item.on .sg-ic { background: var(--accent); color: var(--accent-foreground); border-color: transparent; }
 .sg-ic { flex: none; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--border); background: var(--muted); color: var(--muted-foreground); }
 .sg-ic svg.i { width: .875rem; height: .875rem; }
@@ -792,6 +792,7 @@ body.marks-hidden .ping:not(.forced):not(.draft) { display: none; }
 .avatar.claude { background: var(--accent); color: var(--accent-foreground, #fff); }
 .avatar.online::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 33%; height: 33%; min-width: 7px; min-height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 2px var(--card); }
 .avatar.away { opacity: .55; }
+.top-av.leading { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--c); } /* leading a tour: a ring in their colour */
 /* In the top bar: overlapping, a ring in the bar's colour between them, mine with an outline. */
 .top-av { margin-left: -.3125rem; box-shadow: 0 0 0 2px var(--card); cursor: pointer; transition: transform .12s ease; }
 .top-av:first-child { margin-left: 0; }
@@ -826,5 +827,9 @@ body.marks-hidden .ping:not(.forced):not(.draft) { display: none; }
 .rv-dot.pen svg.i { width: .9375rem; height: .9375rem; }
 .rv .rv-empty { display: flex; align-items: center; gap: .5rem; height: 2.5rem; padding: 0 .75rem; color: var(--success-text); cursor: default; }
 .rv .rv-empty svg.i { width: 1rem; height: 1rem; }
-/* A toast's button: small and to the left, not a bar across the toast. */
-.toast .toast-action { align-self: flex-start; height: 1.75rem; padding: 0 .75rem; margin-top: .5rem; }
+/* A toast's buttons: in one row on the right, as in Sonner and Linear; the text takes the rest and wraps. */
+.toast-actions { flex: none; display: flex; align-items: center; gap: .375rem; }
+.toast .toast-actions .btn { height: 1.75rem; padding: 0 .75rem; font-size: .8125rem; white-space: nowrap; }
+.toast .toast-av { width: 2rem; height: 2rem; font-size: .8125rem; }
+.toast:has(.toast-actions) { width: min(26rem, 100%); }
+@media (max-width: 30rem) { .toast:has(.toast-actions) { flex-wrap: wrap; } .toast-actions { margin-left: 2.75rem; } }

@@ -18,13 +18,16 @@ function swatchRow(onPick) {
   return row;
 }
 // A colour I had that someone else took first (the server dropped mine): pick the first free one.
+// No colour yet (a first visit, a new browser): one from the palette chosen by the name, so the same person
+// gets the same colour each time instead of one that changes from visit to visit.
 function keepColorFree() {
   const taken = takenColors();
-  if (!myColor()) return;
-  if (taken.has(myColor())) {
-    const free = PALETTE.find((c) => !taken.has(c));
-    if (free) localStorage.setItem('bugless:color', free);
-  }
+  if (myColor() && !taken.has(myColor())) return;
+  let h = 7; for (const c of String(myName()).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const bright = PALETTE.slice(0, -1); // the grey last one looks like "away": only when all others are taken
+  const order = [...bright.map((_, i) => bright[(h + i) % bright.length]), PALETTE.at(-1)];
+  const free = order.find((c) => !taken.has(c));
+  if (free) localStorage.setItem('bugless:color', free);
 }
 
 // Cursors: hide the others', or stop showing mine. Each person decides for themselves.
@@ -352,10 +355,11 @@ function follow(p) {
 }
 function followTick() {
   const leaders = people.filter((p) => p.lead);
-  for (const p of leaders) if (following !== p.id && !declined.has(p.id) && !p.asked) {
-    p.asked = true;
-    declined.add(p.id); // asked once
-    toast('info', T.leadAsk(p.name), { duration: 15000, icon: 'target', action: { label: T.followBtn, run: () => follow(p) } });
+  // Someone who stopped leading is asked again the next time they lead.
+  for (const id of declined) if (!leaders.some((p) => p.id === id)) declined.delete(id);
+  for (const p of leaders) if (following !== p.id && !declined.has(p.id)) {
+    declined.add(p.id); // asked once per showing
+    toast('info', T.leadAsk(p.name), { person: p.name, description: T.leadAskDesc, duration: 15000, action: { label: T.followBtn, run: () => follow(p) }, cancel: { label: T.notNow } });
   }
   if (!following) return;
   const p = people.find((x) => x.id === following);
@@ -371,10 +375,23 @@ function followTick() {
   }
 }
 let followScrolling = 0;
-const stopFollowing = () => following && Date.now() - followScrolling > 300 && (follow(null), toast('info', T.followStopped, { duration: 2000 }));
+// Scrolling yourself pauses following; the toast and the leader's avatar in the top bar bring you back.
+function stopFollowing() {
+  if (!following || Date.now() - followScrolling < 300) return;
+  const p = people.find((x) => x.id === following);
+  follow(null);
+  if (p) toast('info', p.name, { id: 'follow-paused', person: p.name, description: T.followPaused, duration: 10000, action: { label: T.followBack, run: () => followAgain(p.id) } });
+}
+function followAgain(id) {
+  const p = people.find((x) => x.id === id && x.lead);
+  if (!p) return toast('info', T.followEnded, { duration: 2500 });
+  dismissToast('follow-paused');
+  follow(p);
+}
+const typing = (e) => e.target.closest?.('input, textarea, [contenteditable="true"], select');
 addEventListener('wheel', stopFollowing, { passive: true });
 addEventListener('touchmove', stopFollowing, { passive: true });
-addEventListener('keydown', (e) => { if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'j', 'k'].includes(e.key)) stopFollowing(); });
+addEventListener('keydown', (e) => { if (!typing(e) && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'j', 'k'].includes(e.key)) stopFollowing(); });
 addEventListener('scroll', () => leading && sendPresence(), { passive: true });
 
 // The developer is the admin: removes someone from the review (and lets them back). Everyone else is a reviewer.

@@ -124,9 +124,9 @@ Object.assign(STRINGS.ru, {
   cursorsHint: 'Клик по кругу: видны все курсоры → ваш курсор скрыт от других → чужие курсоры не показываются',
   ping: 'Метка', pingHint: 'Отметить место, как комментарий в Figma: выделите область рамкой или кликните в точку и напишите пару слов. Все увидят рамку и смогут перейти к ней.',
   pingHow: 'Выделите область рамкой или кликните в точку. Esc — отмена.', pingPlaceholder: 'Что здесь? (можно пусто). Enter — отправить, Shift+Enter — новая строка', pingSend: 'Отправить', pingCancel: 'Отмена',
-  pingShow: 'Показать', markDone: 'Выполнено', markReopen: 'Вернуть', markClosed: 'Метка закрыта', markDoneBy: (n) => `Выполнено: ${n}`, markOnlyAuthor: 'Закрыть метку может её автор или разработчик', markNoText: 'Без текста', marksHide: 'Скрыть метки', marksShow: 'Показать метки', marksHint: 'Метки остаются на странице, пока их не отметят «Выполнено». Эта кнопка прячет их у вас, у других они остаются.', pinged: (n) => `${n} отметил(а) место`, evPing: (n, t) => `${n} отметил(а) место${t ? ': ' + t : ''}`,
+  pingShow: 'Показать', markDone: 'Выполнено', markReopen: 'Вернуть', markClosed: 'Метка закрыта', markDoneBy: (n) => `Выполнено: ${n}`, markOnlyAuthor: 'Закрыть метку может её автор или разработчик', markNoText: 'Без текста', marksHide: 'Скрыть метки', marksShow: 'Показать метки', marksHint: 'Метки остаются на странице, пока их не отметят «Выполнено». Эта кнопка прячет их у вас, у других они остаются.', pinged: (n) => `${n} отметил(а) место`, toastMark: 'Новая метка', toastMarkYou: 'Метка для вас', toastDm: 'Пишет вам лично', toastMention: 'Упоминание в чате', evPing: (n, t) => `${n} отметил(а) место${t ? ': ' + t : ''}`,
   lead: 'Следуйте за мной', leadOn: 'Вы ведёте · стоп', leadHint: 'Другим предложат ехать за вами: их страница прокручивается и открывает шаги вслед за вашей. Удобно объяснять, а пояснения писать в чат.',
-  leadStarted: 'Вы ведёте: остальным предложено следовать за вами', leadAsk: (n) => `${n} просит следовать за ним(ней)`, followBtn: 'Следовать',
+  leadStarted: 'Вы ведёте: остальным предложено следовать за вами', leadAsk: (n) => n, leadAskDesc: 'Ведёт показ. Следуйте, чтобы видеть то же место', followBtn: 'Следовать', notNow: 'Не сейчас', followPaused: 'Вы прокрутили сами, следование на паузе', followBack: 'Вернуться', leadingTip: 'ведёт показ, нажмите, чтобы следовать',
   followingWho: (n) => `Вы следуете за ${n}: страница едет за ним. Прокрутите сами или нажмите ×, чтобы выйти.`, followingShort: (n) => `За ${n}`, pingDrafting: (n) => `${n} выделяет…`, followStop: 'Перестать',
   followEnded: 'Показ закончился', followStopped: 'Вы больше не следуете',
   kickHint: (n) => `Отключить ${n} от проверки (только разработчик)`, kickConfirm: (n) => `Отключить ${n}? Страница у него/неё закроется, вернуть можно здесь же.`,
@@ -153,9 +153,9 @@ Object.assign(STRINGS.en, {
   cursorsHint: 'Click to cycle: all cursors → yours hidden from others → others\' cursors hidden',
   ping: 'Mark', pingHint: 'Mark a place, like a Figma comment: drag a frame around an area or click a point, and add a few words. Everyone sees the frame and can jump to it.',
   pingHow: 'Drag a frame around an area or click a point. Esc cancels.', pingPlaceholder: 'What is here? (optional). Enter sends, Shift+Enter is a new line', pingSend: 'Send', pingCancel: 'Cancel',
-  pingShow: 'Show', markDone: 'Done', markReopen: 'Reopen', markClosed: 'Mark closed', markDoneBy: (n) => `Done: ${n}`, markOnlyAuthor: 'Only its author or the developer can close a mark', markNoText: 'No words', marksHide: 'Hide marks', marksShow: 'Show marks', marksHint: 'Marks stay on the page until marked Done. This hides them for you only.', pinged: (n) => `${n} marked a place`, evPing: (n, t) => `${n} marked a place${t ? ': ' + t : ''}`,
+  pingShow: 'Show', markDone: 'Done', markReopen: 'Reopen', markClosed: 'Mark closed', markDoneBy: (n) => `Done: ${n}`, markOnlyAuthor: 'Only its author or the developer can close a mark', markNoText: 'No words', marksHide: 'Hide marks', marksShow: 'Show marks', marksHint: 'Marks stay on the page until marked Done. This hides them for you only.', pinged: (n) => `${n} marked a place`, toastMark: 'New mark', toastMarkYou: 'A mark for you', toastDm: 'Writes to you directly', toastMention: 'Mentioned you in the chat', evPing: (n, t) => `${n} marked a place${t ? ': ' + t : ''}`,
   lead: 'Follow me', leadOn: 'You lead · stop', leadHint: 'The others are offered to follow you: their page scrolls and opens steps along with yours.',
-  leadStarted: 'You lead: the others are offered to follow', leadAsk: (n) => `${n} asks you to follow`, followBtn: 'Follow',
+  leadStarted: 'You lead: the others are offered to follow', leadAsk: (n) => n, leadAskDesc: 'Is leading. Follow to see the same place', followBtn: 'Follow', notNow: 'Not now', followPaused: 'You scrolled yourself: following is paused', followBack: 'Go back', leadingTip: 'leading a tour, click to follow',
   followingWho: (n) => `You follow ${n}: your page moves with theirs. Scroll yourself or press × to leave.`, followingShort: (n) => `Following ${n}`, pingDrafting: (n) => `${n} is marking…`, followStop: 'Stop',
   followEnded: 'The tour ended', followStopped: 'You no longer follow',
   kickHint: (n) => `Remove ${n} from the review (developer only)`, kickConfirm: (n) => `Remove ${n}? Their page closes; you can let them back here.`,
@@ -178,7 +178,7 @@ Object.assign(STRINGS.en, {
 });
 // The "/ @ #" menu in every text box (suggest.js), the ask box's commands, marks addressed to someone.
 Object.assign(STRINGS.ru, {
-  sgHead: { cmd: 'Команды', people: 'Люди', refs: 'Шаги и сценарии' }, sgMove: 'выбрать', sgPick: 'вставить', sgClose: 'закрыть', sgOnline: 'на странице',
+  sgHead: { cmd: 'Команды', people: 'Люди', refs: 'Шаги и сценарии' }, sgMove: 'выбрать', sgPick: 'вставить', sgClose: 'закрыть', sgOnline: 'на странице', sgNobody: 'Пока никого нет. Позовите по ссылке «Поделиться»',
   askCmd: { why: 'Claude объяснит причину по коду', bug: 'баг или так задумано', expect: 'правильное поведение по шагам', visual: 'Claude нарисует схему',
     fix: 'разработчик: Claude правит код', idea: 'идеи, как сделать удобнее', unclear: 'объяснить проще прошлый ответ', more: 'подробнее о прошлом ответе', rephrase: 'объяснить иначе' },
   askKindClear: 'Убрать вид вопроса', askHint: 'Ctrl+Enter отправить · / вид вопроса · @ человек · # шаг',
@@ -186,7 +186,7 @@ Object.assign(STRINGS.ru, {
 });
 Object.assign(STRINGS.ru.cmd, { visual: ['Визуализируй', '#1.2: Claude нарисует схему'], mark: ['Метка', 'отметить место на странице'], kick: ['Отключить', '@имя: убрать из проверки (разработчик)'] });
 Object.assign(STRINGS.en, {
-  sgHead: { cmd: 'Commands', people: 'People', refs: 'Steps and scenarios' }, sgMove: 'move', sgPick: 'insert', sgClose: 'close', sgOnline: 'on the page',
+  sgHead: { cmd: 'Commands', people: 'People', refs: 'Steps and scenarios' }, sgMove: 'move', sgPick: 'insert', sgClose: 'close', sgOnline: 'on the page', sgNobody: 'Nobody else yet. Invite someone with Share',
   askCmd: { why: 'Claude explains the cause from the code', bug: 'a bug or intended', expect: 'the right behaviour, step by step', visual: 'Claude draws a diagram',
     fix: 'developer: Claude edits the code', idea: 'ideas to make it easier', unclear: 'the last answer, simpler', more: 'more on the last answer', rephrase: 'explain it another way' },
   askKindClear: 'Clear the question kind', askHint: 'Ctrl+Enter sends · / kind · @ person · # step',

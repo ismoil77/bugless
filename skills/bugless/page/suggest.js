@@ -53,6 +53,8 @@ const suggest = (() => {
       const list = [...(opts.people.claude ? [{ id: 'Claude', claude: true, label: 'Claude', hint: T.cmd.claude[1], put: '@Claude ' }] : []),
         ...names.map((n) => ({ id: n, person: n, label: n, hint: online.has(n.toLowerCase()) ? T.sgOnline : '', put: '@' + n + ' ' }))]
         .filter((x) => x.label.toLowerCase().startsWith(q) || x.label.toLowerCase().includes(' ' + q));
+      // Nobody else yet: say so and how to call someone, instead of a menu that silently stays shut.
+      if (!list.length && !q) list.push({ id: 'none', empty: true, label: T.sgNobody });
       return { kind: 'people', from: pos - m[2].length - 1, list };
     }
     m = opts.refs && before.match(/(^|\s)#([\d.]*)$/u);
@@ -67,6 +69,7 @@ const suggest = (() => {
   const scenarioOfRef = (ref) => steps.scenarios[Number(ref.split('.')[0]) - 1]?.title || '';
 
   function lead(it, kind) {
+    if (it.empty) return el('span', { class: 'sg-ic' }, icon('share'));
     if (kind === 'people') return avatar(it.claude ? 'Claude' : it.person, 'sm');
     if (kind === 'refs') return el('span', { class: 'sg-ref' + (it.sc ? ' sc' : '') }, '#' + it.ref);
     return el('span', { class: 'sg-ic' }, icon(it.icon || 'spark'));
@@ -76,7 +79,7 @@ const suggest = (() => {
     const { items, at, kind } = cur;
     node.replaceChildren(
       el('div', { class: 'sg-head' }, T.sgHead[kind]),
-      el('div', { class: 'sg-list' }, ...items.map((it, i) => el('div', { class: 'sg-item' + (i === at ? ' on' : ''), role: 'option', id: 'sg-' + i, 'aria-selected': String(i === at),
+      el('div', { class: 'sg-list' }, ...items.map((it, i) => el('div', { class: 'sg-item' + (i === at ? ' on' : '') + (it.empty ? ' sg-empty' : ''), role: 'option', id: 'sg-' + i, 'aria-selected': String(i === at),
         onmousedown: (e) => e.preventDefault(), // the box keeps the focus
         onclick: () => pick(i), onmousemove: () => { if (cur.at !== i) (cur.at = i, mark()); } },
         lead(it, kind),
@@ -127,6 +130,7 @@ const suggest = (() => {
     const { t, opts, from, kind } = cur, it = cur.items[i];
     if (!it) return;
     close();
+    if (it.empty) return;
     if (kind === 'cmd' && opts.onCommand) {
       t.value = t.value.slice(0, from) + t.value.slice(t.selectionStart).replace(/^\s+/, '');
       t.selectionStart = t.selectionEnd = from;

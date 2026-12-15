@@ -78,18 +78,52 @@ function anchors() {
   return list.filter(([, n]) => n && n.offsetParent !== null || (n && getComputedStyle(n).position === 'sticky'));
 }
 const column = () => $('main').getBoundingClientRect();
-document.addEventListener('pointermove', (e) => {
+// Cursors use finer blocks than marks: a step's title row and each part of its open body (the expected result, the
+// status buttons, the comment box...), which are the same things on every screen. The pointer is sent as a share of
+// that block's width and height, so text that wraps differently in a narrower window still lines up; between blocks,
+// as pixels below the block above. If my block is hidden on the other screen (a step open for me, closed for them),
+// the cursor waits on that step's title row instead of jumping somewhere else.
+function cursorAnchors() {
+  const list = anchors();
+  for (const id of order) {
+    const root = els[id].root;
+    list.push(['row-' + id, root.querySelector(':scope > .row')]);
+    const body = root.querySelector(':scope > .body');
+    if (body && body.offsetParent !== null) [...body.children].forEach((n, k) => list.push(['b-' + id + '-' + k, n]));
+  }
+  return list.filter(([, n]) => n && n.offsetParent !== null);
+}
+function cursorAt(x, y) {
+  let best = null, above = null;
+  for (const [key, n] of cursorAnchors()) {
+    const r = n.getBoundingClientRect();
+    if (!r.height) continue;
+    if (r.top <= y && y < r.bottom && (!best || r.height < best.r.height)) best = { key, r };
+    if (r.bottom <= y && (!above || r.bottom > above.r.bottom || (r.bottom === above.r.bottom && r.height < above.r.height))) above = { key, r };
+  }
+  const fb = (key) => { const m = /^(?:b-)(.+)-\d+$/.exec(key); return m ? 'row-' + m[1] : null; };
+  if (best) return { anchor: best.key, rx: (x - best.r.left) / best.r.width, ry: (y - best.r.top) / best.r.height, gy: null, fb: fb(best.key) };
+  if (above) return { anchor: above.key, rx: (x - above.r.left) / above.r.width, ry: null, gy: y - above.r.bottom, fb: fb(above.key) };
+  return null;
+}
+let lastClient = null;
+function trackPointer(x, y, target) {
   // Over the side panels, the top bar or a window the pointer is not on the checklist: the others see no cursor then.
-  if (e.target.closest?.('.side, .topbar, dialog, .toasts, .side-scrim')) {
+  if (target?.closest?.('.side, .topbar, dialog, .toasts, .side-scrim')) {
     if (pointer.rx !== null) (pointer = { rx: null }), sendPresence();
     return;
   }
   if (!cursorPrefs().mine) return; // "my cursor: hidden"
-  pointer = anchorAt(e.clientX, e.clientY) || { rx: null }; // the block under it: steps first, they are the smallest
+  pointer = cursorAt(x, y) || { rx: null };
   sendPresence();
+}
+document.addEventListener('pointermove', (e) => { lastClient = [e.clientX, e.clientY]; trackPointer(e.clientX, e.clientY, e.target); }, { passive: true });
+// Scrolling with the wheel moves the page under a still mouse: the others must see the cursor move over the page too.
+addEventListener('scroll', () => {
+  paintCursors(); // the sticky top bar moves with the screen
+  if (lastClient && pointer.rx !== null) trackPointer(lastClient[0], lastClient[1], document.elementFromPoint(lastClient[0], lastClient[1]));
 }, { passive: true });
-addEventListener('scroll', () => paintCursors(), { passive: true }); // the sticky top bar moves with the screen
-document.documentElement.addEventListener('pointerleave', () => { pointer = { rx: null }; sendPresence(); });
+document.documentElement.addEventListener('pointerleave', () => { lastClient = null; pointer = { rx: null }; sendPresence(); });
 
 function sendPresence(force) {
   if (!live || !runName || (!force && !people.length && !runInfo.shared)) return; // alone: nobody to show it to
@@ -108,13 +142,26 @@ function placeOf(p) {
   return [col.left + scrollX + p.rx * col.width, r.top + scrollY + Math.max(0, Math.min(p.ry, r.height - 4))];
 }
 
+function cursorPlace(p) {
+  if (p.rx === null || p.rx === undefined || !p.anchor) return null;
+  const list = cursorAnchors();
+  let a = list.find(([key]) => key === p.anchor), r;
+  if (a) {
+    r = a[1].getBoundingClientRect();
+    const y = p.gy !== null && p.gy !== undefined ? r.bottom + p.gy : r.top + Math.max(0, Math.min(1, p.ry)) * r.height;
+    return [r.left + scrollX + p.rx * r.width, y + scrollY];
+  }
+  a = p.fb && list.find(([key]) => key === p.fb); // my part of the step is closed on this screen: wait on its title row
+  if (a) return (r = a[1].getBoundingClientRect(), [r.left + scrollX + Math.max(0, Math.min(1, p.rx)) * r.width, r.bottom + scrollY - 6]);
+  return null;
+}
 const cursorEls = new Map();
 function paintCursors() {
   const seen = new Set();
   paintPings();
   paintDrafts();
   for (const p of cursorPrefs().others ? people : []) {
-    const at = placeOf(p);
+    const at = cursorPlace(p);
     if (!at) continue;
     seen.add(p.id);
     let c = cursorEls.get(p.id);
@@ -151,7 +198,8 @@ function glide(now) {
   for (const c of cursorEls.values()) {
     if (!c.target) continue;
     const dx = c.target[0] - c.pos[0], dy = c.target[1] - c.pos[1];
-    if (Math.abs(dx) + Math.abs(dy) > 0.5) (moving = true, (c.pos[0] += dx * k), (c.pos[1] += dy * k));
+    if (Math.hypot(dx, dy) > 800) c.pos = [...c.target]; // far away (another part of the page): jump, a long glide looks lost
+    else if (Math.abs(dx) + Math.abs(dy) > 0.5) (moving = true, (c.pos[0] += dx * k), (c.pos[1] += dy * k));
     else c.pos = [...c.target];
     c.style.transform = `translate(${c.pos[0].toFixed(1)}px, ${c.pos[1].toFixed(1)}px)`;
   }
@@ -213,12 +261,14 @@ function paintPeople() {
     if (r.claude) return { r, mine: false, on: true, cur, tip: `${T.claudeName}${where} · ${T.online}` };
     const tip = `${r.name}${mine ? ' (' + T.you + ')' : ''}${r.owner && !mine ? ' · ' + T.owner : ''}: ${done}/${r.total}${r.finished ? ' · ' + T.doneMark : where}`
       + (mine ? '' : p ? ' · ' + T.online : r.updatedAt ? ' · ' + new Date(r.updatedAt).toLocaleString(LANG) : '');
+    // Someone leading a tour: a click on their avatar follows them (again, after scrolling away).
+    if (p?.lead && !mine) return { r, mine, on: true, cur, lead: p.id, tip: tip + ' · ' + T.leadingTip };
     return { r, mine, on: mine || !!p, cur, tip };
   }).sort((a, b) => (b.mine - a.mine) || (b.on - a.on));
   const shown = all.slice(0, 5), more = all.slice(5);
-  const avs = shown.map(({ r, mine, on, cur, tip }) => avatar(r.claude ? 'Claude' : r.name, 'md', { tag: 'button', type: 'button',
-    cls: 'top-av' + (mine ? ' me' : '') + (on ? ' online' : ' away') + (r.finished ? ' done' : ''), 'aria-label': tip, 'data-tip': tip,
-    onclick: mine ? rename : () => cur && els[cur] && (activate(cur, false), els[cur].root.scrollIntoView({ block: 'center', behavior: 'smooth' })) }));
+  const avs = shown.map(({ r, mine, on, cur, tip, lead }) => avatar(r.claude ? 'Claude' : r.name, 'md', { tag: 'button', type: 'button',
+    cls: 'top-av' + (mine ? ' me' : '') + (on ? ' online' : ' away') + (r.finished ? ' done' : '') + (lead ? ' leading' : ''), 'aria-label': tip, 'data-tip': tip,
+    onclick: mine ? rename : lead ? () => followAgain(lead) : () => cur && els[cur] && (activate(cur, false), els[cur].root.scrollIntoView({ block: 'center', behavior: 'smooth' })) }));
   if (more.length) avs.push(el('span', { class: 'avatar avatar-md top-av more', 'data-tip': more.map((x) => x.tip).join('\n') }, '+' + more.length));
   $('avatars').replaceChildren(...avs);
 }
@@ -226,7 +276,8 @@ function paintPeople() {
 // The owner's name for the others: their account name until they change it.
 // The colour row in the name window: its own label, the colours taken by others greyed out.
 function whoColors() {
-  if (!PALETTE.includes(myColor()) || takenColors().has(myColor())) localStorage.setItem('bugless:color', PALETTE.find((c) => !takenColors().has(c)) || PALETTE[0]);
+  if (!PALETTE.includes(myColor())) localStorage.removeItem('bugless:color');
+  keepColorFree();
   $('who-colors').replaceChildren(el('p', { class: 'hint' }, T.colorPick), swatchRow(() => (sendPresence(true), paintPeople(), paintCursors())));
 }
 function rename() {
