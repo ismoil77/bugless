@@ -237,7 +237,8 @@ function paintPeople() {
   paintSides();
   const me = myName();
   const online = new Map();
-  for (const p of people) online.set(p.name.toLowerCase(), p);
+  // One person in two tabs: the tab that leads a tour wins, so their avatar keeps its ring and click-to-follow.
+  for (const p of people) if (!online.get(p.name.toLowerCase())?.lead) online.set(p.name.toLowerCase(), p);
   for (const id of order) {
     const e = els[id];
     const here = people.filter((p) => p.active === id && p.name !== me);
