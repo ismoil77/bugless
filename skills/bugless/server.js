@@ -532,6 +532,7 @@ function answerNext() {
     '',
     ...(next.chat ? [`It was asked in the reviewers' chat. Point to steps as #N.M, which the chat turns into links: ${steps.scenarios.map((sc, i) => sc.steps.map((st, j) => `${st.id} = #${i + 1}.${j + 1}`).join(', ')).join('; ')}.`] : []),
     'Answer in the language of steps.json, in at most 8 lines of plain Markdown (a ```svg diagram does not count). Your reply is shown under the step as is: no preamble.',
+    'Put everything the person opens, types or copies (a page address, login, password, email, value, SQL, command) in its own `backticks`: the page turns each into a copy button. No bare addresses or values.',
     fix ? `If it is a bug, fix it in the code under ${projectRoot}, then say what you changed (file:line) and that the step can be checked again.`
       : 'Do not change any files' + (next.kind === 'fix' ? ': say what to change and that the developer will decide.' : '.'),
     ...(readOnly ? ['This question comes from ' + (next.from ? 'a reviewer who only has a link to the page' : 'the page chat, where anyone with the link writes') +

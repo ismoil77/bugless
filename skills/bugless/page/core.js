@@ -60,14 +60,31 @@ function icon(name) {
 }
 
 // Plain text with `code` spans; everything goes through textContent, never innerHTML.
+// Addresses and emails outside backticks become the same copyable chips: whatever the person opens or types is one click away.
+const BARE = /https?:\/\/[^\s`<>«»"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+function chips(text) {
+  const out = [];
+  let at = 0;
+  for (const m of text.matchAll(BARE)) {
+    const value = m[0].replace(/[.,;:!?)\]»]+$/, ''); // the sentence's own punctuation stays text
+    out.push(text.slice(at, m.index), { code: value });
+    at = m.index + value.length;
+  }
+  out.push(text.slice(at));
+  return out.filter((x) => x !== '');
+}
 function rich(text) {
-  return String(text || '').split('`').map((part, i) => {
-    if (i % 2 === 0) return document.createTextNode(part);
-    return el('code', { title: T.copy, onclick: (e) => {
-      e.stopPropagation();
-      copyText(part).then(() => toast('success', T.copied, { description: part, duration: 2000, icon: 'copy' }), () => {});
-    } }, part);
+  return String(text || '').split('`').flatMap((part, i) => (i % 2 === 0 ? chips(part) : [{ code: part }])).map((x) => {
+    if (typeof x === 'string') return document.createTextNode(x);
+    return chip(x.code);
   });
+}
+// A value to open, type or copy: shown as code, copied on click.
+function chip(part) {
+  return el('code', { title: T.copy, onclick: (e) => {
+    e.stopPropagation();
+    copyText(part).then(() => toast('success', T.copied, { description: part, duration: 2000, icon: 'copy' }), () => {});
+  } }, part);
 }
 
 // Expected text: one block per line; consecutive "- " lines form one list (blank lines are skipped and do not end it).
