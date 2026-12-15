@@ -1407,6 +1407,23 @@ async function setPermanent(on) {
 process.on('exit', () => [...tunnels, ...dtProcs, ...(answerChild ? [answerChild] : [])].forEach((t) => killTree(t)));
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(0));
 
+// Linux with ufw on (Omarchy, Ubuntu desktops) drops connections from other devices by default: the Wi-Fi link opens on this
+// computer and nowhere else. ufw's rules are root's, so the check is "ufw is on and none of its readable rules names the port",
+// and the answer is the one command that opens the ports to this network only.
+function lanFirewall() {
+  if (process.platform !== 'linux' || !shareState.lan || !shareState.ips.length) return null;
+  let conf = '';
+  try { conf = fs.readFileSync('/etc/ufw/ufw.conf', 'utf8'); } catch { return null; }
+  if (!/^\s*ENABLED\s*=\s*yes/m.test(conf)) return null;
+  const ports = appPort ? `${port}:${appPort}` : String(port);
+  try { // readable on some systems: an existing rule for the port means it is open already
+    const rules = fs.readFileSync('/etc/ufw/user.rules', 'utf8');
+    if (new RegExp(`--dports? ${port}(\\b|:)|dport ${port}\\b|${port}:${appPort || port}`).test(rules)) return null;
+  } catch {}
+  const net = shareState.ips[0].replace(/\.\d+$/, '.0/24');
+  return { tool: 'ufw', cmd: `sudo ufw allow from ${net} to any port ${ports} proto tcp comment bugless` };
+}
+
 // What the Share dialog shows the owner: the links with the token, and the state of each way.
 function shareInfo() {
   const t = token ? `/?t=${token}` : '';
@@ -1414,12 +1431,14 @@ function shareInfo() {
     ...shareState.ips.map((ip) => ({ kind: 'lan', page: `http://${ip}:${port}${t}`, app: appPort ? `http://${ip}:${appPort}` : null })),
     ...shareState.routes.map((r) => ({ kind: r.permanent ? 'permanent' : r.tunnel ? 'https' : 'host', page: `https://${r.page}${t}`, app: r.app ? `https://${r.app}` : null })),
   ];
-  return { lan: shareState.lan, https: shareState.https, permanent: shareState.permanent, links, app: appTarget, appPort, hosts: cliHosts, docs: 'docs/share.md' };
+  return { lan: shareState.lan, https: shareState.https, permanent: shareState.permanent, links, app: appTarget, appPort, hosts: cliHosts, firewall: lanFirewall(), docs: 'docs/share.md' };
 }
 
 function printShare() {
   for (const l of shareInfo().links) console.log(`bugless: share ${l.kind === 'lan' ? 'lan ' : ''}${l.page}`);
   if (appPort) console.log(`bugless: share app port ${appPort} -> ${appTarget}`);
+  const fw = lanFirewall();
+  if (fw) console.log(`bugless: share lan: ufw is on and drops other devices; to let this Wi-Fi in, run once: ${fw.cmd}`);
 }
 
 async function startSharing() {

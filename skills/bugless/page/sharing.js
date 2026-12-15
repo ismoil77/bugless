@@ -126,6 +126,7 @@ async function openShare(info) {
   const rows = (kind) => info.links.filter((l) => l.kind === kind).flatMap((l) => [linkRow(T.shPage, l.page)]);
   const lan = el('div', { class: 'share-sec' }, el('h3', {}, icon('wifi'), T.shLan, state(info.lan)), el('p', { class: 'hint' }, T.shLanHint),
     ...(info.lan ? (rows('lan').length ? rows('lan') : [el('p', { class: 'err' }, T.shNoIp)]) : []),
+    ...(info.lan && info.firewall ? [el('p', { class: 'err' }, T.shFirewall), linkRow('', info.firewall.cmd)] : []),
     el('button', { class: 'btn btn-sm ' + (info.lan ? 'btn-outline' : 'btn-primary'), type: 'button', onclick: toggle({ lan: !info.lan }) }, info.lan ? T.shOff : T.shOn));
   const h = info.https;
   const httpsBody = h.status === 'on' ? rows('https')
