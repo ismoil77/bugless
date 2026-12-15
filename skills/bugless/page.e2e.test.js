@@ -1,0 +1,199 @@
+// Browser tests of the page: an owner and guests in real Chromium, each test with its own server.
+// Needs Playwright (require('playwright')); without it the whole file is skipped.
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+let playwright = null;
+try {
+  playwright = require('playwright');
+} catch {}
+const skip = playwright ? false : 'Playwright is not installed';
+
+const SERVER = path.join(__dirname, 'server.js');
+const RUN = '2026-12-15-1200-e2e';
+const STEPS = { title: 'Demo', summary: 's', scenarios: [{ id: 's1', title: 'A', steps: [
+  { id: 's1-1', do: 'Open the page', expect: 'It opens' },
+  { id: 's1-2', do: 'Press the button', expect: 'It works' },
+] }] };
+// A guest opens the page by a public name; Chromium resolves it to 127.0.0.1, as a tunnel would deliver it.
+const PUBLIC = 'demo.example.test';
+
+function makeRun() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bl-e2e-'));
+  const dir = path.join(root, '.bugless', 'threads', RUN);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'steps.json'), JSON.stringify(STEPS));
+  return { root, dir };
+}
+
+const children = new Set();
+process.on('exit', () => children.forEach((c) => c.kill()));
+
+async function startServer(dir) {
+  const child = spawn(process.execPath, [SERVER, dir, '--no-open', '--share', PUBLIC]);
+  children.add(child);
+  let out = '';
+  child.stdout.on('data', (d) => (out += d));
+  child.stderr.on('data', (d) => (out += d));
+  await new Promise((resolve, reject) => {
+    const check = () => /\?t=[\w-]+/.test(out) && /bugless: http:\/\/127\.0\.0\.1:\d+\//.test(out) && resolve();
+    child.stdout.on('data', check);
+    child.on('exit', (code) => reject(new Error(`exited ${code}: ${out}`)));
+  });
+  const port = Number(out.match(/bugless: http:\/\/127\.0\.0\.1:(\d+)\//)[1]);
+  const token = out.match(/\?t=([\w-]+)/)[1];
+  return { child, port, token };
+}
+
+// One server, one browser; owner() and guest(name) open pages and collect their errors.
+async function setup(t, { viewport = { width: 1500, height: 900 } } = {}) {
+  const { dir, root } = makeRun();
+  const s = await startServer(dir);
+  const browser = await playwright.chromium.launch({ args: [`--host-resolver-rules=MAP ${PUBLIC} 127.0.0.1`] });
+  t.after(async () => {
+    await browser.close().catch(() => {});
+    s.child.kill();
+    children.delete(s.child);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  const errors = [];
+  const watch = (page, who) => {
+    page.on('pageerror', (e) => errors.push(`${who} pageerror: ${e.message}`));
+    page.on('console', (m) => m.type() === 'error' && errors.push(`${who} console: ${m.text()}`));
+  };
+  const owner = async () => {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    watch(page, 'owner');
+    await page.goto(`http://127.0.0.1:${s.port}/`);
+    await page.waitForFunction(() => document.querySelectorAll('.step').length > 0);
+    return page;
+  };
+  const guest = async (name) => {
+    const ctx = await browser.newContext({ viewport });
+    const page = await ctx.newPage();
+    watch(page, name);
+    await page.goto(`http://${PUBLIC}:${s.port}/?t=${s.token}`);
+    await page.locator('#who-name').waitFor({ state: 'visible' });
+    await page.fill('#who-name', name);
+    await page.press('#who-name', 'Enter');
+    await page.locator('#who').waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.querySelectorAll('.step').length > 0);
+    return page;
+  };
+  return { s, owner, guest, errors };
+}
+
+async function say(page, text) {
+  await page.fill('#chat-input', text);
+  await page.press('#chat-input', 'Enter');
+  await page.waitForFunction(() => document.getElementById('chat-input').value === '');
+}
+
+const feedHas = (page, text, timeout = 3000) => page.locator('#feed').getByText(text).first().waitFor({ timeout });
+
+test('page loads without errors, with both side panels, in Russian', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t);
+  const o = await owner();
+  const g = await guest('Guest');
+  for (const page of [o, g]) {
+    assert.equal(await page.locator('#nav').count(), 1);
+    assert.equal(await page.locator('#chatp').count(), 1);
+    assert.ok(await page.locator('#nav').isVisible(), 'the steps panel shows');
+    assert.ok(await page.locator('#chatp').isVisible(), 'the chat panel shows');
+    assert.match(await page.locator('#chat-title').textContent(), /[а-яё]/i, 'the chat title is Russian');
+    assert.equal(await page.evaluate(() => LANG), 'ru');
+  }
+  await o.waitForTimeout(500);
+  assert.deepEqual(errors, []);
+});
+
+test('chat message reaches the guest and a step ref opens the step', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t);
+  const o = await owner();
+  const g = await guest('Guest');
+  await say(o, 'look at #1.2 please');
+  await feedHas(g, 'please');
+  const ref = g.locator('#feed button.ref', { hasText: '#1.2' });
+  assert.equal(await ref.count(), 1);
+  await ref.click();
+  await g.waitForFunction(() => els['s1-2'].root.classList.contains('active'), null, { timeout: 2000 });
+  assert.equal(await g.evaluate(() => activeId), 's1-2');
+  assert.deepEqual(errors, []);
+});
+
+test('direct message reaches only its addressee', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t);
+  const o = await owner();
+  const g1 = await guest('Anna');
+  const g2 = await guest('Boris');
+  const me = await o.evaluate(() => myName());
+  assert.ok(me, 'the owner has a name');
+  await say(g1, `/лс @${me} secret`);
+  await feedHas(o, 'secret');
+  await say(g1, 'public line');
+  await feedHas(g2, 'public line');
+  assert.equal(await g2.locator('#feed').getByText('secret').count(), 0, 'the second guest does not see it');
+  const chat = await g2.evaluate(async () => (await fetch('chat', { headers: { 'X-Bugless-Run': runName } })).text());
+  assert.doesNotMatch(chat, /secret/);
+  assert.deepEqual(errors, []);
+});
+
+// Known bug: a guest's EventSource carries no name (EventSource sends no X-Bugless-Reviewer header and the page
+// adds &name= only for the owner), so the server never streams direct messages to guests; they appear on reload.
+test('a guest sees a direct message live', { skip }, async (t) => {
+  const { owner, guest } = await setup(t);
+  const o = await owner();
+  const g = await guest('Anna');
+  await say(o, '/лс @Anna whisper');
+  await feedHas(g, 'whisper');
+});
+
+test('a guest mark shows in the owner feed', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t);
+  const o = await owner();
+  const g = await guest('Guest');
+  await g.evaluate(() => activate('s1-1'));
+  const pass = g.locator('.step.active .seg.pass');
+  await pass.click();
+  assert.equal(await pass.getAttribute('aria-pressed'), 'true');
+  await o.locator('#feed .ev', { hasText: 'Guest' }).locator('button.ref', { hasText: '#1.1' }).waitFor({ timeout: 4000 });
+  assert.deepEqual(errors, []);
+});
+
+test('stand dialog closes by the cross, a click outside and Escape', { skip }, async (t) => {
+  const { owner, errors } = await setup(t);
+  const o = await owner();
+  const dlg = o.locator('dialog#stand');
+  const open = async () => {
+    await o.click('#stand-btn');
+    await dlg.waitFor({ state: 'visible' });
+    assert.ok(await o.evaluate(() => document.getElementById('stand').open));
+  };
+  const closed = () => o.waitForFunction(() => !document.getElementById('stand').open, null, { timeout: 2000 });
+  await open();
+  assert.equal(await dlg.locator('.dlg-x').count(), 1);
+  await dlg.locator('.dlg-x').click();
+  await closed();
+  await open();
+  await o.mouse.click(5, 450);
+  await closed();
+  await open();
+  await o.keyboard.press('Escape');
+  await closed();
+  assert.deepEqual(errors, []);
+});
+
+test('phone viewport has no sideways scroll', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t, { viewport: { width: 390, height: 800 } });
+  for (const page of [await owner(), await guest('Guest')]) {
+    await page.evaluate(() => window.scrollTo(400, 0));
+    assert.equal(await page.evaluate(() => window.scrollX), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'nothing wider than the screen');
+  }
+  assert.deepEqual(errors, []);
+});
