@@ -34,7 +34,7 @@ const cursorPrefs = () => ({ others: localStorage.getItem('bugless:hideCursors')
 // Everyone sees the frame (or a pulsing dot) in the author's colour for a while; the chat keeps a line that brings it back.
 let pinging = false, pingDrag = null, pingForm = null, pingSwallow = 0;
 // Where a press is the page's own and not a mark: the panels, the top bar, windows, the toasts, the mark's own bars.
-const PING_OFF = '.side, .side-scrim, .topbar, .reviewers, footer, dialog, .toasts, .follow-chip, .ping-hint, .ping-form';
+const PING_OFF = '.side, .side-scrim, .topbar, footer, dialog, .toasts, .follow-chip, .ping-hint, .ping-form';
 function setPinging(on) {
   if (on) closePingForm();
   pinging = on;

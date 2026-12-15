@@ -161,6 +161,7 @@ function setFocus(on, scroll = true) {
   localStorage.setItem('bugless:focus', on ? '1' : '');
   $('focus-text').textContent = on ? T.focusOff : T.focus;
   $('focus').title = (on ? T.focusOff : T.focus) + ' (f)';
+  $('focus').title = (on ? T.focusOff : T.focus) + ' (f)';
   if (scroll && activeId) els[activeId].root.scrollIntoView({ block: 'start' });
 }
 

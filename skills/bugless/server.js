@@ -360,13 +360,25 @@ setInterval(() => {
 }, 1500).unref();
 setInterval(() => { for (const s of streams) s.res.write(': ping\n\n'); }, 15000).unref(); // proxies drop a silent stream
 
+// The page's own files as they are now: an open page that sees another version (the server restarted after an update)
+// reloads itself, so nobody keeps working on an old page.
+function pageVersion() {
+  const h = crypto.createHash('sha1');
+  const dir = path.join(__dirname, 'page');
+  h.update(fs.readFileSync(path.join(__dirname, 'page.html')));
+  for (const f of fs.readdirSync(dir).sort()) if (PAGE_ASSET.test(f)) h.update(fs.readFileSync(path.join(dir, f)));
+  return h.digest('hex').slice(0, 12);
+}
+let PAGE_VERSION = '';
 function openStream(req, res, url, viewerName, isGuest) {
+  if (!PAGE_VERSION) try { PAGE_VERSION = pageVersion(); } catch { PAGE_VERSION = 'x'; }
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
   const id = String(url.searchParams.get('id') || '');
   const s = { res, id, name: viewerName, guest: !!isGuest };
   streams.add(s);
   res.write(`retry: 2000\nevent: presence\ndata: ${JSON.stringify([...presence.values()])}\n\n`);
   res.write(`event: status\ndata: ${JSON.stringify(statusInfo())}\n\n`);
+  res.write(`event: version\ndata: ${JSON.stringify(PAGE_VERSION)}\n\n`);
   req.on('close', () => {
     streams.delete(s);
     if (presence.delete(id)) emitPresence();

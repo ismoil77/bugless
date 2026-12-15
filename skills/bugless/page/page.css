@@ -694,3 +694,32 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .ping.draft i::after { animation: none; }
 /* On a phone the top bar is short of room: no cursors there anyway, so only the mark stays. */
 @media (max-width: 40rem) { #tool-cursors, #tool-lead { display: none; } .top-tools { border: 0; padding: 0; } .topbar .container { gap: .25rem; } }
+
+/* People in the top bar: overlapping avatars in their colours, a green dot when on the page, mine ringed. */
+.avatars { flex: none; display: inline-flex; align-items: center; padding-left: .375rem; }
+.avatars:empty { display: none; }
+.av { position: relative; width: 2rem; height: 2rem; margin-left: -.375rem; display: grid; place-items: center; padding: 0; border-radius: 50%;
+  border: 2px solid var(--card); background: var(--c, var(--muted)); color: #fff; font-family: inherit; font-size: .6875rem; font-weight: 600; line-height: 1; letter-spacing: .02em; cursor: pointer;
+  transition: transform .12s ease; }
+.av:hover { transform: translateY(-1px); z-index: 1; }
+.av.me { box-shadow: 0 0 0 2px var(--ink); }
+.av:not(.online) { filter: saturate(.35); opacity: .7; }
+.av.online::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--success); border: 2px solid var(--card); }
+.av.more { background: var(--muted); color: var(--foreground); cursor: default; }
+@media (max-width: 40rem) { .avatars .av:not(.me) { display: none; } }
+/* A laptop: the top bar keeps one line, buttons turn into icons (their names show on hover), the run name goes first. */
+@media (max-width: 90rem) {
+  .topbar .top-btn { width: 2.25rem; padding: 0 !important; justify-content: center; }
+  .topbar .top-btn span { display: none; }
+  .topbar .run { display: none; }
+}
+@media (max-width: 64rem) { .avatars .av:not(.me) { display: none; } .top-progress .strip { display: none; } }
+@media (max-width: 40rem) { .avatars { display: none; } }
+/* The top bar spans the window, like Figma's and Linear's; every control in it is the same height and corner. */
+.topbar .container { max-width: none; padding-left: 1rem; padding-right: 1rem; }
+.topbar .top-btn, .topbar .icon-btn { height: 2.25rem; border-radius: 8px; }
+.top-tools { border-radius: 10px; }
+.top-tool { border-radius: 7px; }
+.follow-chip { border-radius: 10px; }
+.topbar .top-progress { margin-right: .25rem; }
+.avatars { margin-right: .25rem; }

@@ -11,9 +11,16 @@ const hashColor = (name) => { let h = 7; for (const c of String(name)) h = (h * 
 const colorOf = (name) => (isMe(name) && myColor()) || people.find((p) => p.color && String(p.name).toLowerCase() === String(name).toLowerCase())?.color || hashColor(name);
 const initials = (n) => String(n).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
 
+let pageVersionSeen = '';
 function connectLive() {
   const es = new EventSource('events?id=' + TAB + '&name=' + encodeURIComponent(myName()));
   es.addEventListener('removed', () => (es.close(), showRemoved()));
+  // The server came back with a newer page: reload, results and drafts are kept on the server and in this browser.
+  es.addEventListener('version', (e) => {
+    const v = JSON.parse(e.data);
+    if (pageVersionSeen && v !== pageVersionSeen) return location.reload();
+    pageVersionSeen = v;
+  });
   es.addEventListener('banned', (e) => { bannedList = JSON.parse(e.data); paintSides(); });
   es.addEventListener('chat', (e) => addFeed(JSON.parse(e.data), true));
   es.addEventListener('assign', (e) => { assignMap = JSON.parse(e.data); paintTakes(); paintSides(); });
@@ -46,7 +53,7 @@ let pingDraft = null; // the frame I am drawing or writing about (together.js): 
 // Liveblocks do it for documents). Across: a share of the content column, so a pointer on the empty margin stays on that
 // margin at the same distance from the content. Down: pixels from the top of the block under the pointer.
 function anchors() {
-  const list = [['top', document.querySelector('.topbar')], ['rev', $('reviewers')], ['head', document.querySelector('.page-head-wrap')], ['prep', $('prepared')]];
+  const list = [['top', document.querySelector('.topbar')], ['head', document.querySelector('.page-head-wrap')], ['prep', $('prepared')]];
   scenarios.forEach((sc, i) => list.push(['sc' + i, sc.root.querySelector('.scenario-head')]));
   for (const id of order) list.push(['step-' + id, els[id].root]);
   document.querySelectorAll('.general').forEach((g, i) => list.push(['gen' + i, g]));
@@ -176,19 +183,25 @@ function paintPeople() {
   for (const r of reviewsList) names.set(r.name.toLowerCase(), { ...r });
   for (const p of people) if (!names.has(p.name.toLowerCase())) names.set(p.name.toLowerCase(), { name: p.name, owner: p.owner, counts: {}, total: order.length, current: p.active });
   if (!names.has(me.toLowerCase()) && me) names.set(me.toLowerCase(), { name: me, owner: !runInfo.guest, counts: {}, total: order.length, current: activeId });
-  const chips = [...names.values()].map((r) => {
+  // Everyone as an avatar in the top bar, like in Figma: their colour, a green ring when on the page, the hint says how far.
+  // Mine opens the name and colour; someone else's opens the step they are on.
+  const all = [...names.values()].map((r) => {
     const mine = r.name.toLowerCase() === me.toLowerCase();
-    const on = mine || online.has(r.name.toLowerCase());
     const p = online.get(r.name.toLowerCase());
     const cur = (mine ? activeId : p?.active) || r.current;
     const done = Object.values(r.counts || {}).reduce((a, b) => a + b, 0);
     const where = cur && els[cur] && !r.finished ? ' · ' + T.step + ' ' + els[cur].index : '';
-    return el('span', { class: 'who' + (mine ? ' me' : '') + (on ? ' online' : '') + (r.finished ? ' done' : ''), style: mine ? '' : `background:${colorOf(r.name)}1a`,
-      title: (on ? T.online : '') + (r.updatedAt ? ' · ' + new Date(r.updatedAt).toLocaleString(LANG) : ''), onclick: mine ? rename : null },
-      el('span', { class: 'dot' }), `${r.name}${mine ? ' (' + T.you + ')' : ''}${r.owner && !mine ? ' · ' + T.owner : ''}: ${done}/${r.total}${r.finished ? ' · ' + T.doneMark : where}`);
-  });
-  $('reviewers-list').replaceChildren(...present(el('span', {}, T.reviewers), ...chips,
-    runInfo.guest ? null : el('button', { class: 'invite', type: 'button', onclick: openShare }, T.invite)));
+    const tip = `${r.name}${mine ? ' (' + T.you + ')' : ''}${r.owner && !mine ? ' · ' + T.owner : ''}: ${done}/${r.total}${r.finished ? ' · ' + T.doneMark : where}`
+      + (mine ? '' : p ? ' · ' + T.online : r.updatedAt ? ' · ' + new Date(r.updatedAt).toLocaleString(LANG) : '');
+    return { r, mine, on: mine || !!p, cur, tip };
+  }).sort((a, b) => (b.mine - a.mine) || (b.on - a.on));
+  const shown = all.slice(0, 5), more = all.slice(5);
+  const avs = shown.map(({ r, mine, on, cur, tip }) => el('button', {
+    class: 'av' + (mine ? ' me' : '') + (on ? ' online' : '') + (r.finished ? ' done' : ''), type: 'button', style: `--c:${colorOf(r.name)}`,
+    'aria-label': tip, 'data-tip': tip,
+    onclick: mine ? rename : () => cur && els[cur] && (activate(cur, false), els[cur].root.scrollIntoView({ block: 'center', behavior: 'smooth' })) }, initials(r.name)));
+  if (more.length) avs.push(el('span', { class: 'av more', 'data-tip': more.map((x) => x.tip).join('\n') }, '+' + more.length));
+  $('avatars').replaceChildren(...avs);
 }
 
 // The owner's name for the others: their account name until they change it.

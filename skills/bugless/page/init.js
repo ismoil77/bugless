@@ -27,6 +27,7 @@
   $('focus').addEventListener('click', () => setFocus(!document.body.classList.contains('focus')));
   $('general-btn').addEventListener('click', goGeneral);
   $('general-btn-text').textContent = T.generalBtn;
+  $('general-btn').title = T.generalBtn + ' (g)';
   $('general-btn').title = T.general + ' (g)';
   setFocus(localStorage.getItem('bugless:focus') === '1', false);
   $('review-back').addEventListener('click', () => $('review').close());

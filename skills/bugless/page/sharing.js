@@ -33,6 +33,7 @@ function setupShared() {
   standBtn.hidden = runInfo.guest && !runInfo.stand; // the owner always sees it: it says how to make a stand
   standBtn.title = T.standBtn;
   $('stand-btn-text').textContent = T.standBtn;
+  $('stand-btn').title = T.standBtn;
   standBtn.addEventListener('click', openStand);
   $('stand').addEventListener('close', () => clearTimeout(standPoll));
   if (!runInfo.guest) {
@@ -40,6 +41,7 @@ function setupShared() {
     shareBtn.hidden = false;
     shareBtn.title = T.shareBtn;
     $('share-btn-text').textContent = T.shareBtn;
+    $('share-btn').title = T.shareBtn;
     shareBtn.addEventListener('click', openShare);
     $('sharedlg').addEventListener('close', () => clearTimeout(sharePoll));
   }
