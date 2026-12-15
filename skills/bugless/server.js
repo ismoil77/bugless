@@ -328,6 +328,9 @@ function feedMarks() {
 const bannedFile = path.join(runDir, 'banned.json');
 const banned = new Map((() => { try { return JSON.parse(fs.readFileSync(bannedFile, 'utf8')); } catch { return []; } })().map((n) => [String(n).toLowerCase(), String(n)]));
 const isBanned = (name) => !!name && banned.has(String(name).toLowerCase());
+// Marks done, like resolved comments in Figma: { mark id: { by, at } }. Only the mark's author or the developer closes one.
+const marksFile = path.join(runDir, 'marks.json');
+let marksDone = (() => { try { return JSON.parse(fs.readFileSync(marksFile, 'utf8')) || {}; } catch { return {}; } })();
 // Scenarios given to people: { scenario id: [names] }. Anyone takes one for themselves; the developer gives them out.
 const assignFile = path.join(runDir, 'assign.json');
 function readAssign() { try { return JSON.parse(fs.readFileSync(assignFile, 'utf8')); } catch { return {}; } }
@@ -842,6 +845,7 @@ async function handle(req, res) {
       return send(res, 200, JSON.stringify(readChat().filter((m) => canSee(m, me)).slice(-300)), TYPES['.json']);
     }
     if (p === '/assign') return send(res, 200, JSON.stringify(readAssign()), TYPES['.json']);
+    if (p === '/marks') return send(res, 200, JSON.stringify(marksDone), TYPES['.json']);
     if (p === '/presence') return send(res, 200, JSON.stringify([...presence.values()]), TYPES['.json']); // who is on the page, before one joins
     if (p === '/banned') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify([...banned.values()]), TYPES['.json']);
     if (p === '/status') return send(res, 200, JSON.stringify(statusInfo()), TYPES['.json']);
@@ -933,6 +937,20 @@ async function handle(req, res) {
     // to: the people the mark calls by @Name. The mark stays everyone's; their pages show it like a mention.
     const notify = Array.isArray(d.to) ? [...new Set(d.to.filter((n) => typeof n === 'string').map(cleanName).filter(Boolean))].slice(0, 20) : [];
     addChat({ kind: 'event', ping: true, from, color, anchor: d.anchor, rx: Math.round(d.rx * 1000) / 1000, ry: Math.round(d.ry), ...area, text: typeof d.text === 'string' ? d.text.trim().slice(0, 300) : '', ...(notify.length ? { notify } : {}) });
+    return send(res, 204);
+  }
+  // A mark done (or back again): its author or the developer, nobody else.
+  if (p === '/mark-done') {
+    let d;
+    try { d = JSON.parse(await readBody(req, 4 * 1024)); } catch { return send(res, 400, 'bad json'); }
+    const mark = d && typeof d.id === 'string' && readChat().find((m) => m.ping && m.id === d.id);
+    if (!mark) return send(res, 404, 'no such mark');
+    const who = guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName;
+    if (guest && !sameName(mark.from, who)) return send(res, 403, 'only the author or the developer');
+    if (d.on) marksDone[mark.id] = { by: who, at: new Date().toISOString() };
+    else delete marksDone[mark.id];
+    fs.writeFileSync(marksFile, JSON.stringify(marksDone, null, 2));
+    emit('marks', marksDone);
     return send(res, 204);
   }
   // Two roles: the developer who started the run decides; everyone who came by the link reviews. Only the developer removes someone.

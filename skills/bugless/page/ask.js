@@ -72,7 +72,7 @@ function askBlock(st) {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); send(); }
   });
   attachSuggest(text, { commands: askCommands, onCommand: (it) => setKind(it.id), people: true, refs: true, placement: 'bottom-start' });
-  const copy = () => navigator.clipboard.writeText(promptFor(st, text.value.trim())).then(() => toast('success', T.promptCopied, { duration: 2000, icon: 'copy' }), () => {});
+  const copy = () => copyText(promptFor(st, text.value.trim())).then(() => toast('success', T.promptCopied, { duration: 2000, icon: 'copy' }), () => {});
   const root = el('div', { class: 'ask' },
     el('div', { class: 'ask-head' },
       el('button', { class: 'label chip', type: 'button', onclick: () => { root.classList.toggle('open'); if (root.classList.contains('open')) text.focus(); } }, icon('spark'), T.ask),

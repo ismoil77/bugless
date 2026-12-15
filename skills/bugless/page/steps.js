@@ -161,7 +161,6 @@ function setFocus(on, scroll = true) {
   localStorage.setItem('bugless:focus', on ? '1' : '');
   $('focus-text').textContent = on ? T.focusOff : T.focus;
   $('focus').title = (on ? T.focusOff : T.focus) + ' (f)';
-  $('focus').title = (on ? T.focusOff : T.focus) + ' (f)';
   if (scroll && activeId) els[activeId].root.scrollIntoView({ block: 'start' });
 }
 
@@ -173,12 +172,25 @@ function openReview() {
   $('review-title').textContent = T.reviewTitle;
   $('review-counts').replaceChildren(...Object.entries(n).filter(([, v]) => v).map(([k, v]) => el('span', { class: 'pill ' + k }, `${v} ${T.count[k]}`)));
   const need = order.filter((id) => ['fail', 'issue', undefined].includes(statusOf(id) || undefined));
-  $('review-list').replaceChildren(...(need.length ? [el('li', { style: 'cursor:default;color:var(--muted-foreground)' }, T.reviewNeeds)] : [el('li', {}, T.reviewAllDone)]),
-    ...need.map((id) => el('li', { onclick: () => { $('review').close(); activate(id); } },
-      el('span', { class: 'n' }, els[id].index), el('span', { class: 'pill ' + (statusOf(id) || 'none') }, statusOf(id) ? T.tag[statusOf(id)] : T.count.none),
-      el('span', {}, findStep(id).do.replace(/`/g, '')))),
-    el('li', { onclick: () => { $('review').close(); goGeneral(); } }, el('span', { class: 'n' }, icon('pen')),
-      el('span', {}, results.steps[GENERAL]?.comment?.trim() ? `${T.general}: ${clip(results.steps[GENERAL].comment.trim(), 120)}` : T.reviewNoGeneral)));
+  // What still needs a look, by scenario: one even row per step, a coloured dot for its status, a click goes to the step.
+  const go = (id) => () => { $('review').close(); activate(id); els[id].root.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+  const rows = [];
+  steps.scenarios.forEach((sc, si) => {
+    const ids = sc.steps.map((x) => x.id).filter((id) => need.includes(id));
+    if (!ids.length) return;
+    rows.push(el('li', { class: 'rv-sc' }, el('span', { class: 'rv-n' }, String(si + 1)), el('span', { class: 'rv-t' }, sc.title), el('span', { class: 'rv-c' }, String(ids.length))));
+    for (const id of ids) {
+      const st = statusOf(id) || 'none', text = findStep(id).do.replace(/`/g, '');
+      rows.push(el('li', { class: 'rv-row', tabIndex: 0, title: text, onclick: go(id), onkeydown: (e) => e.key === 'Enter' && go(id)() },
+        el('span', { class: 'rv-dot ' + st }), el('span', { class: 'rv-n' }, els[id].index), el('span', { class: 'rv-t' }, text),
+        el('span', { class: 'rv-s' }, st === 'none' ? T.count.none : T.tag[st]), icon('right')));
+    }
+  });
+  const gen = results.steps[GENERAL]?.comment?.trim();
+  $('review-list').className = 'rv';
+  $('review-list').replaceChildren(...(need.length ? [] : [el('li', { class: 'rv-empty' }, icon('check'), T.reviewAllDone)]), ...rows,
+    el('li', { class: 'rv-row rv-general', tabIndex: 0, onclick: () => { $('review').close(); goGeneral(); } },
+      el('span', { class: 'rv-dot pen' }, icon('pen')), el('span', { class: 'rv-t' }, gen ? `${T.general}: ${clip(gen, 120)}` : T.reviewNoGeneral), icon('right')));
   $('review-ok').textContent = T.reviewOk;
   $('review-back').textContent = T.reviewBack;
   $('review').showModal();

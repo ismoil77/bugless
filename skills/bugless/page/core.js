@@ -39,6 +39,17 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// Copy text: the clipboard API where the page is secure, else the old way (a guest on plain http over the Wi-Fi).
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  const t = el('textarea', { value: text, style: 'position:fixed;opacity:0' });
+  document.body.append(t);
+  t.select();
+  const ok = document.execCommand('copy');
+  t.remove();
+  return ok ? Promise.resolve() : Promise.reject(new Error('copy'));
+}
+
 function icon(name) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'i');
@@ -54,7 +65,7 @@ function rich(text) {
     if (i % 2 === 0) return document.createTextNode(part);
     return el('code', { title: T.copy, onclick: (e) => {
       e.stopPropagation();
-      navigator.clipboard.writeText(part).then(() => toast('success', T.copied, { description: part, duration: 2000, icon: 'copy' }), () => {});
+      copyText(part).then(() => toast('success', T.copied, { description: part, duration: 2000, icon: 'copy' }), () => {});
     } }, part);
   });
 }

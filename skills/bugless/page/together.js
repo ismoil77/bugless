@@ -34,7 +34,7 @@ const cursorPrefs = () => ({ others: localStorage.getItem('bugless:hideCursors')
 // Everyone sees the frame (or a pulsing dot) in the author's colour for a while; the chat keeps a line that brings it back.
 let pinging = false, pingDrag = null, pingForm = null, pingSwallow = 0;
 // Where a press is the page's own and not a mark: the panels, the top bar, windows, the toasts, the mark's own bars.
-const PING_OFF = '.side, .side-scrim, .topbar, footer, dialog, .toasts, .follow-chip, .ping-hint, .ping-form';
+const PING_OFF = '.side, .side-scrim, .topbar, footer, dialog, .toasts, .follow-chip, .ping-hint, .ping-form, .ping-pin, .ping-card';
 function setPinging(on) {
   if (on) closePingForm();
   pinging = on;
@@ -174,24 +174,87 @@ function openPingForm(at, box) {
 }
 
 // Everyone's marks: a frame or a dot with a label, fading after 20 s. "Показать" brings one back, scrolls to it and flashes it.
+// Marks stay, like comments in Figma: a pin with the author's letter at the frame's corner (or at the point), the frame faint
+// until the pin is hovered or open. A click on the pin opens the comment; "Выполнено" (the author or the developer) closes it
+// for everyone. The top bar's button hides all marks at once.
 const pingEls = new Map();
+let marksDone = {}, openCard = null;
+const marksHidden = () => localStorage.getItem('bugless:hideMarks') === '1';
+const canClose = (m) => !runInfo.guest || isMe(m.from);
 function showPing(m, reveal) {
   let node = pingEls.get(m.id);
   if (!node) {
     const area = (m.rw > 0 && m.rh > 0) || m.whole;
-    node = el('div', { class: 'ping' + (area ? ' area' : '') + (m.whole ? ' whole' : '') + (m.claude ? ' claude' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'),
-      el('b', {}, m.from + (m.text ? ': ' + m.text : '')));
-    node.style.setProperty('--c', m.color || colorOf(m.from));
+    const pin = el('button', { class: 'ping-pin', type: 'button', 'aria-label': T.evPing(m.from, m.text), 'data-tip': (m.claude ? T.claudeName : m.from) + (m.text ? ': ' + m.text : ''),
+      onclick: (e) => { e.stopPropagation(); toggleCard(node); } }, m.claude ? 'C' : initials(m.from));
+    node = el('div', { class: 'ping' + (area ? ' area' : '') + (m.whole ? ' whole' : '') + (m.claude ? ' claude' : '') }, area ? el('span', { class: 'ping-box' }) : el('i'), pin);
+    node.style.setProperty('--c', m.claude ? 'var(--accent)' : colorOf(m.from));
+    if (!m.claude) node.dataset.who = m.from;
     node.addEventListener('animationend', () => node.classList.remove('flash'));
     $('cursors').append(node);
     pingEls.set(m.id, node);
   }
   node.ping = m;
-  clearTimeout(node.timer);
-  node.classList.remove('gone');
-  node.timer = setTimeout(() => node.classList.add('gone'), m.claude ? 60000 : 20000); // Claude's frame explains a step: it stays longer
   paintPings();
-  if (reveal) revealPing(node);
+  if (reveal) (node.forced = true, revealPing(node), setTimeout(() => toggleCard(node, true), 450));
+}
+function setMarksDone(map) {
+  const before = marksDone;
+  marksDone = map || {};
+  for (const [id, node] of pingEls) if (marksDone[id] && !before[id]) (node.forced = false, openCard && openCard.node === node && closeCard());
+  for (const n of document.querySelectorAll('.ping-ev')) n.classList.toggle('done', !!marksDone[n.dataset.id]);
+  paintPings();
+  if (openCard) paintCard();
+}
+async function markDone(m, on) {
+  const r = await fetch('mark-done', { method: 'PUT', headers: { 'X-Bugless-Run': runName }, body: JSON.stringify({ id: m.id, on, name: myName() }) }).catch(() => null);
+  if (!r || !r.ok) return toast('error', r && r.status === 403 ? T.markOnlyAuthor : T.saveFailed);
+  if (on) toast('success', T.markClosed, { duration: 2500, action: { label: T.markReopen, run: () => markDone(m, false) } });
+}
+// The comment: who, when, the words, and what can be done with it. Placed by Floating UI next to the pin.
+function toggleCard(node, open) {
+  if (openCard && openCard.node === node && !open) return closeCard();
+  closeCard();
+  const card = el('div', { class: 'ping-card', role: 'dialog' });
+  document.body.append(card);
+  const { computePosition, autoUpdate, offset, flip, shift } = FloatingUIDOM;
+  const pin = node.querySelector('.ping-pin');
+  const place = () => computePosition(pin, card, { strategy: 'fixed', placement: 'right-start', middleware: [offset(10), flip(), shift({ padding: 8 })] })
+    .then(({ x, y }) => Object.assign(card.style, { left: x + 'px', top: y + 'px' }));
+  openCard = { node, card, stop: autoUpdate(pin, card, place) };
+  node.classList.add('open');
+  paintCard();
+}
+function paintCard() {
+  const { node, card } = openCard, m = node.ping, done = marksDone[m.id];
+  const who = m.claude ? T.claudeName : m.from;
+  card.style.setProperty('--c', m.claude ? 'var(--accent)' : colorOf(m.from));
+  card.replaceChildren(...[
+    el('div', { class: 'ping-card-head' }, avatar(m.claude ? 'Claude' : m.from, 'sm'), el('b', {}, who), el('time', {}, timeOf(m.at)),
+      el('button', { class: 'ping-card-x', type: 'button', 'aria-label': T.close, onclick: closeCard }, icon('x'))),
+    el('div', { class: 'ping-card-text' }, ...(m.text ? chatText(m.text) : [el('span', { class: 'muted' }, T.markNoText)])),
+    done ? el('p', { class: 'ping-card-done' }, icon('check'), T.markDoneBy(done.by)) : null,
+    canClose(m) ? el('div', { class: 'ping-card-actions' },
+      done ? el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: () => markDone(m, false) }, icon('undo'), T.markReopen)
+        : el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => (markDone(m, true), closeCard()) }, icon('check'), T.markDone))
+      : el('p', { class: 'ping-card-note' }, T.markOnlyAuthor)].filter(Boolean));
+}
+function closeCard() {
+  if (!openCard) return;
+  openCard.stop();
+  openCard.card.remove();
+  openCard.node.classList.remove('open');
+  openCard.node.forced = false;
+  openCard = null;
+  paintPings();
+}
+document.addEventListener('pointerdown', (e) => openCard && !e.target.closest('.ping-card, .ping-pin') && closeCard());
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openCard) (e.stopPropagation(), closeCard()); }, true);
+function setMarksHidden(on) {
+  localStorage.setItem('bugless:hideMarks', on ? '1' : '0');
+  document.body.classList.toggle('marks-hidden', on);
+  if (on) closeCard();
+  paintTools();
 }
 function revealPing(node) {
   const m = node.ping;
@@ -215,7 +278,8 @@ function paintPings() {
   for (const node of pingEls.values()) {
     const box = node.ping.whole && wholeBox(node.ping);
     const at = box ? [box.x, box.y] : placeOf(node.ping);
-    node.hidden = !at;
+    node.hidden = !at || (!!marksDone[node.ping.id] && !node.forced);
+    node.classList.toggle('forced', !!node.forced);
     if (!at) continue;
     node.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px)`;
     if (box) (node.style.setProperty('--w', box.w.toFixed(1) + 'px'), node.style.setProperty('--h', box.h.toFixed(1) + 'px'));
@@ -342,6 +406,7 @@ function setupTools() {
   });
   $('top-tools').append(cur,
     tool('tool-ping', 'mark', () => setPinging(!pinging)),
+    tool('tool-marks', 'marks', () => setMarksHidden(!marksHidden())),
     tool('tool-lead', 'lead', () => setLeading(!leading)));
   // Following someone: a small chip next to the tools, with their colour and a cross to stop.
   $('top-tools').after(el('div', { id: 'follow-bar', class: 'follow-chip', hidden: true, role: 'status' }, el('i'), el('span'),
@@ -362,5 +427,10 @@ function paintTools() {
   setTip(b, state === 'all' ? T.cursorsAll : state === 'mine' ? T.cursorsMineHidden : T.cursorsNone, T.cursorsHint);
   b.classList.toggle('on', state !== 'all');
   setTip($('tool-ping'), T.ping, T.pingHint);
+  const mh = marksHidden(), mb = $('tool-marks');
+  mb.replaceChildren(icon(mh ? 'marks-off' : 'marks'));
+  mb.classList.toggle('on', mh);
+  setTip(mb, mh ? T.marksShow : T.marksHide, T.marksHint);
+  document.body.classList.toggle('marks-hidden', mh);
   setTip($('tool-lead'), leading ? T.leadOn : T.lead, T.leadHint);
 }

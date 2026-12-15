@@ -16,6 +16,7 @@ function paintBadge() {
 const mentions = (text, name) => !!name && new RegExp('@' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(text);
 async function loadChat() {
   let list = [];
+  try { marksDone = await (await fetch('marks', { cache: 'no-store' })).json(); } catch {}
   try { list = await (await fetch('chat' + (runInfo.guest ? '' : '?name=' + encodeURIComponent(myName())), { cache: 'no-store' })).json(); } catch {}
   $('feed').replaceChildren();
   feedIds.clear();
@@ -66,7 +67,10 @@ function addFeed(m, live) {
     else if (m.answer) node = el('div', { class: 'ev' }, ...(els[m.step] ? [el('span', {}, T.evAnswer('')), el('button', { class: 'ref', type: 'button', onclick: () => goRef(els[m.step].index) }, '#' + els[m.step].index)] : [el('span', {}, T.evAnswerGeneral)]));
     else if (m.assign) node = el('div', { class: 'ev' }, el('span', {}, T.evAssign(m.from, m.who, scNum(m.assign))));
     // A mark: the whole line (and its button) brings the mark back and scrolls to it.
-    else if (m.ping) node = el('div', { class: 'ev ping-ev', onclick: () => showPing(m, true) }, el('span', {}, T.evPing(m.from, m.text)), el('button', { class: 'ref', type: 'button' }, T.pingShow));
+    else if (m.ping) {
+      node = el('div', { class: 'ev ping-ev' + (marksDone[m.id] ? ' done' : ''), 'data-id': m.id, onclick: () => showPing(m, true) }, el('span', {}, T.evPing(m.from, m.text)), el('button', { class: 'ref', type: 'button' }, T.pingShow));
+      if (!live) showPing(m, false); // marks stay on the page until done
+    }
     else if (m.kick !== undefined) node = el('div', { class: 'ev' }, el('span', {}, m.kick ? T.evKick(m.from, m.who) : T.evUnkick(m.from, m.who)));
     else return;
     if (live && m.assign && isMe(m.who)) toast('info', T.youAssigned(scNum(m.assign)));
@@ -79,7 +83,7 @@ function addFeed(m, live) {
   } else {
     const mine = isMe(m.from) && !m.claude;
     node = el('div', { class: 'msg' + (m.claude ? ' claude' : '') + (mine ? ' mine' : '') },
-      el('span', { class: 'av', style: `background:${m.claude ? 'var(--accent)' : colorOf(m.from)}` }, m.claude ? 'C' : initials(m.from)),
+      avatar(m.claude ? 'Claude' : m.from, 'sm'),
       el('div', { class: 'b' },
         el('div', { class: 'h' }, el('b', {}, m.claude ? T.claudeName : m.from), m.to ? el('span', { class: 'dm' }, isMe(m.to) ? T.dmLabel : T.dmTo(m.to)) : null, el('time', {}, timeOf(m.at))),
         m.claude && m.re ? el('div', { class: 're' }, '↳ ' + (m.asker ? m.asker + ': ' : '') + m.re.slice(0, 140)) : null,

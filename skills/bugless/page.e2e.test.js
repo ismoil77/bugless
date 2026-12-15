@@ -241,7 +241,7 @@ test('a mark: drag a frame, write, send; the others see the frame and "Пока�
 
   const mark = o.locator('.ping.area:not(.draft)');
   await mark.waitFor({ state: 'attached', timeout: 4000 });
-  assert.match(await mark.locator('b').textContent(), /Anna: look at this/);
+  assert.match(await mark.locator('.ping-pin').getAttribute('data-tip'), /Anna: look at this/);
   const box = await mark.locator('.ping-box').boundingBox();
   assert.ok(Math.abs(box.width - 200) <= 4 && Math.abs(box.height - 50) <= 4, 'the frame has the drawn size: ' + JSON.stringify(box));
   const inView = (page) => page.waitForFunction(() => {
@@ -264,6 +264,18 @@ test('a mark: drag a frame, write, send; the others see the frame and "Пока�
   // The author sees their own frame without a toast.
   await g.locator('.ping.area:not(.draft)').waitFor({ state: 'attached' });
   assert.equal(await g.locator('.toast', { hasText: 'отметил(а) место' }).count(), 0);
+
+  // Like Figma: the pin opens the comment; its author closes it with "Выполнено", and it goes from everyone's page.
+  await g.keyboard.press('Escape');
+  await g.locator('.ping.area:not(.draft) .ping-pin').click();
+  await g.locator('.ping-card', { hasText: 'look at this' }).waitFor();
+  await g.locator('.ping-card').getByRole('button', { name: 'Выполнено' }).click();
+  await o.waitForFunction(() => document.querySelector('.ping.area:not(.draft)').hidden);
+  assert.ok(await o.locator('#feed .ping-ev.done').count() >= 1, 'the chat line shows it done');
+  // The top bar button hides all marks for me only.
+  await o.click('#tool-marks');
+  assert.ok(await o.evaluate(() => document.body.classList.contains('marks-hidden')));
+  await o.click('#tool-marks');
 
   // A plain click makes a point mark.
   await g.click('#tool-ping');
@@ -396,9 +408,11 @@ test('"/" in the step ask box lists the kinds; picking "Визуализируй
   const all = await menuItems(o);
   for (const label of ['Почему так?', 'Это баг?', 'Как должно быть?', 'Визуализируй', 'Почини', 'Как лучше?', 'Не понял', 'Подробнее']) assert.ok(all.some((x) => x.startsWith(label)), label + ' is in the list');
   // The menu sits next to the box and inside the window.
-  const m = await o.locator('#bugless-suggest').boundingBox(), b = await box.boundingBox(), vp = o.viewportSize();
+  // The step may still be gliding into view: give the menu a moment to follow it.
+  let m, b; const vp = o.viewportSize();
+  for (let i = 0; i < 20; i++) { m = await o.locator('#bugless-suggest').boundingBox(); b = await box.boundingBox(); if (Math.abs(m.x - b.x) < 2) break; await o.waitForTimeout(50); }
   assert.ok(m.y >= 0 && m.y + m.height <= vp.height && m.x >= 0 && m.x + m.width <= vp.width, 'inside the window');
-  assert.ok(Math.abs(m.x - b.x) < 2, 'lined up with the box');
+  assert.ok(Math.abs(m.x - b.x) < 2, 'lined up with the box ' + m.x + ' ' + b.x);
   await o.keyboard.type('виз');
   assert.deepEqual((await menuItems(o)).map((x) => x.split(' ')[0]), ['Визуализируй']);
   await o.keyboard.press('Enter');

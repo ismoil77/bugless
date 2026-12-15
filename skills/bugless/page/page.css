@@ -343,8 +343,6 @@ html { overflow-x: clip; } /* a closed drawer sits just off the right edge: no s
 .nav-sc-head .c { color: var(--faint); font-weight: 500; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .nav-sc.dragging { opacity: .45; }
 .avs { display: inline-flex; }
-.avs i { width: 1.125rem; height: 1.125rem; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .5625rem; font-weight: 700; color: #fff;
-  margin-left: -4px; box-shadow: 0 0 0 2px var(--card); }
 .nav-step { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .3125rem .5rem .3125rem 1.25rem; border: 0; background: none; border-radius: 6px;
   color: var(--foreground); font: inherit; font-size: .8125rem; text-align: left; cursor: pointer; }
 .nav-step:hover { background: var(--muted); }
@@ -371,15 +369,12 @@ button.sec-head:hover { color: var(--heading); }
 .person { display: flex; align-items: center; gap: .5rem; padding: .375rem .5rem; border-radius: 8px; font-size: .8125rem; cursor: pointer; border: 1px dashed transparent; }
 .person:hover { background: var(--muted); }
 .person.drop { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.person .av { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .625rem; font-weight: 700; flex: none; position: relative; }
-.person .av.on::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: .5rem; height: .5rem; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 2px var(--card); }
 .person .nm { font-weight: 500; color: var(--heading); }
 .person .sub { color: var(--faint); font-size: .75rem; margin-left: auto; white-space: nowrap; }
 .person .sc { color: var(--muted-foreground); font-size: .6875rem; }
 .feed { flex: 1 1 0; overflow: auto; overscroll-behavior: contain; padding: .25rem 1rem 1rem; display: flex; flex-direction: column; gap: .75rem; min-height: 5rem; }
 .feed .empty { color: var(--faint); font-size: .8125rem; line-height: 1.45; margin: auto 0; }
 .msg { display: flex; gap: .5rem; font-size: .8125rem; line-height: 1.4; }
-.msg .av { width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: .625rem; font-weight: 700; flex: none; }
 .msg .b { min-width: 0; flex: 1; }
 .msg .h { display: flex; gap: .375rem; align-items: baseline; }
 .msg .h b { color: var(--heading); font-weight: 600; }
@@ -415,7 +410,6 @@ button.sec-head:hover { color: var(--heading); }
 .dlg .links { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .row-end { display: inline-flex; align-items: center; gap: .5rem; }
 .here { display: inline-flex; }
-.here span { width: 1.375rem; height: 1.375rem; margin-left: -.25rem; border-radius: 50%; border: 2px solid var(--card); font-size: .5625rem; font-weight: 700; color: #fff; display: inline-grid; place-items: center; }
 .scenario-head .takers { display: inline-flex; gap: .375rem; margin-left: auto; font-size: .75rem; }
 .scenario-head .taker { display: inline-flex; align-items: center; gap: .3rem; padding: .0625rem .5rem; border-radius: 999px; background: var(--muted); color: var(--foreground); }
 .scenario-head .taker i { width: .5rem; height: .5rem; border-radius: 50%; }
@@ -686,27 +680,19 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .ping.draft b { opacity: .9; font-weight: 500; }
 .ping.draft i::after { animation: none; }
 /* On a phone the top bar is short of room: no cursors there anyway, so only the mark stays. */
-@media (max-width: 40rem) { #tool-cursors, #tool-lead { display: none; } .top-tools { border: 0; padding: 0; } .topbar .container { gap: .25rem; } }
+@media (max-width: 40rem) { #tool-cursors, #tool-lead, #tool-marks { display: none; } .top-tools { border: 0; padding: 0; } .topbar .container { gap: .25rem; } }
 
 /* People in the top bar: overlapping avatars in their colours, a green dot when on the page, mine ringed. */
 .avatars { flex: none; display: inline-flex; align-items: center; padding-left: .375rem; }
 .avatars:empty { display: none; }
-.av { position: relative; width: 2rem; height: 2rem; margin-left: -.375rem; display: grid; place-items: center; padding: 0; border-radius: 50%;
-  border: 2px solid var(--card); background: var(--c, var(--muted)); color: #fff; font-family: inherit; font-size: .6875rem; font-weight: 600; line-height: 1; letter-spacing: 0; text-align: center; box-sizing: border-box; cursor: pointer;
-  transition: transform .12s ease; }
-.av:hover { transform: translateY(-1px); z-index: 1; }
-.av.me { box-shadow: 0 0 0 2px var(--ink); }
-.av:not(.online) { filter: saturate(.35); opacity: .7; }
-.av.online::after { content: ''; position: absolute; right: -2px; bottom: -2px; width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--success); border: 2px solid var(--card); }
-.av.more { background: var(--muted); color: var(--foreground); cursor: default; }
-@media (max-width: 40rem) { .avatars .av:not(.me) { display: none; } }
+@media (max-width: 40rem) { .avatars .top-av:not(.me) { display: none; } }
 /* A laptop: the top bar keeps one line, buttons turn into icons (their names show on hover), the run name goes first. */
 @media (max-width: 90rem) {
   .topbar .top-btn { width: 2.25rem; padding: 0 !important; justify-content: center; }
   .topbar .top-btn span { display: none; }
   .topbar .run { display: none; }
 }
-@media (max-width: 64rem) { .avatars .av:not(.me) { display: none; } .top-progress .strip { display: none; } }
+@media (max-width: 64rem) { .avatars .top-av:not(.me) { display: none; } .top-progress .strip { display: none; } }
 @media (max-width: 40rem) { .avatars { display: none; } }
 /* The top bar spans the window, like Figma's and Linear's; every control in it is the same height and corner. */
 .topbar .container { max-width: none; padding-left: 1rem; padding-right: 1rem; }
@@ -734,8 +720,6 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .sg-item.on .sg-ic { background: var(--accent); color: var(--accent-foreground); border-color: transparent; }
 .sg-ic { flex: none; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--border); background: var(--muted); color: var(--muted-foreground); }
 .sg-ic svg.i { width: .875rem; height: .875rem; }
-.sg-av { flex: none; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: .625rem; font-weight: 600; letter-spacing: .02em; }
-.sg-av.claude { background: var(--accent); color: var(--accent-foreground); }
 .sg-ref { flex: none; min-width: 2.25rem; height: 1.375rem; padding: 0 .375rem; display: grid; place-items: center; border-radius: 6px; background: var(--muted);
   color: var(--heading); font: 600 .75rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .sg-ref.sc { background: color-mix(in srgb, var(--accent) 16%, transparent); }
@@ -761,7 +745,81 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 @keyframes badge-ping { 50% { transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .icon-btn .badge.for-me { animation: none; } }
 /* Claude on the page (mcp.js): its avatar in the top bar and its frames around a step or a part of it */
-.av.claude { color: var(--accent-foreground); font-weight: 700; }
 .ping.whole .ping-box { border-radius: 10px; background: color-mix(in srgb, var(--c) 5%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 16%, transparent); }
 .ping.whole b { max-width: min(28rem, 70vw); }
 .ping.claude b { color: var(--accent-foreground); }
+
+/* Marks as comments, like Figma: a pin with the author's letter, a faint frame that lights up on hover or when open, a card. */
+.ping .ping-pin { position: absolute; left: -14px; top: -30px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; pointer-events: auto; cursor: pointer;
+  border: 2px solid #fff; border-radius: 50% 50% 50% 4px; background: var(--c); color: #fff; font-family: inherit; font-size: .6875rem; font-weight: 700; line-height: 1;
+  box-shadow: 0 4px 12px -2px rgb(0 0 0 / .3); transition: transform .12s ease; }
+.ping .ping-pin:hover, .ping.open .ping-pin { transform: scale(1.12); }
+.ping.area .ping-pin { left: -12px; top: -26px; }
+.ping:not(.area) .ping-pin { left: 6px; top: -34px; }
+.ping .ping-box { border-width: 1.5px; background: color-mix(in srgb, var(--c) 5%, transparent); opacity: .55; transition: opacity .15s, background .15s; }
+.ping:hover .ping-box, .ping.open .ping-box, .ping.flash .ping-box, .ping.forced .ping-box { opacity: 1; background: color-mix(in srgb, var(--c) 10%, transparent); }
+.ping:not(.area) i::after { animation: none; }
+.ping:not(.draft) > b { display: none; }
+body.marks-hidden .ping:not(.forced):not(.draft) { display: none; }
+.ping-card { position: fixed; left: 0; top: 0; z-index: 82; width: min(18rem, calc(100vw - 1rem)); padding: .75rem; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / .35); font-size: .8125rem; line-height: 1.25rem; animation: toast-in .15s ease-out; }
+.ping-card-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .375rem; }
+.ping-card-head b { color: var(--heading); font-weight: 600; }
+.ping-card-head time { color: var(--faint); font-size: .75rem; }
+.ping-card-x { margin-left: auto; width: 1.75rem; height: 1.75rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.ping-card-x:hover { background: var(--muted); color: var(--foreground); }
+.ping-card-x svg.i { width: .875rem; height: .875rem; }
+.ping-card-text { color: var(--foreground); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ping-card-text .muted { color: var(--faint); }
+.ping-card-done { display: flex; align-items: center; gap: .375rem; margin: .5rem 0 0; color: var(--success-text); font-size: .75rem; }
+.ping-card-done svg.i { width: .875rem; height: .875rem; }
+.ping-card-actions { display: flex; justify-content: flex-end; margin-top: .625rem; }
+.ping-card-note { margin: .5rem 0 0; color: var(--faint); font-size: .75rem; }
+.ping-ev.done span { text-decoration: line-through; color: var(--faint); }
+
+/* One avatar for every place: the person's colour, one letter exactly in the middle, three sizes. */
+.avatar { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%;
+  background: var(--c, var(--faint)); color: #fff; font-family: inherit; font-weight: 600; line-height: 1; letter-spacing: 0; text-align: center;
+  text-transform: uppercase; user-select: none; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.avatar-xs { width: 1.25rem; height: 1.25rem; font-size: .625rem; }
+.avatar-sm { width: 1.5rem; height: 1.5rem; font-size: .6875rem; }
+.avatar-md { width: 1.75rem; height: 1.75rem; font-size: .75rem; }
+.avatar.claude { background: var(--accent); color: var(--accent-foreground, #fff); }
+.avatar.online::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 33%; height: 33%; min-width: 7px; min-height: 7px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 2px var(--card); }
+.avatar.away { opacity: .55; }
+/* In the top bar: overlapping, a ring in the bar's colour between them, mine with an outline. */
+.top-av { margin-left: -.3125rem; box-shadow: 0 0 0 2px var(--card); cursor: pointer; transition: transform .12s ease; }
+.top-av:first-child { margin-left: 0; }
+.top-av:hover { transform: translateY(-1px); z-index: 1; }
+.top-av.me { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink); }
+.top-av.more { background: var(--muted); color: var(--foreground); cursor: default; }
+.avatars { gap: 0; padding-left: .25rem; }
+.here { gap: 0; }
+.here .avatar { margin-left: -.25rem; box-shadow: 0 0 0 2px var(--card); }
+.avs { display: inline-flex; }
+.avs .avatar { margin-left: -.25rem; box-shadow: 0 0 0 2px var(--card); }
+.avs .avatar:first-child, .here .avatar:first-child { margin-left: 0; }
+
+/* "Проверьте перед завершением": grouped by scenario, every row the same height, the status as a dot, a click opens the step. */
+.dlg ul.rv { max-height: min(22rem, 55vh); margin: 0 0 1rem; border: 1px solid var(--border); border-radius: 10px; overflow: auto; }
+.rv li { border: 0; padding: 0; }
+.rv .rv-sc { display: flex; align-items: center; gap: .5rem; height: 2rem; padding: 0 .75rem; background: var(--muted); color: var(--heading); font-size: .75rem; font-weight: 600; cursor: default; position: sticky; top: 0; z-index: 1; }
+.rv .rv-row { display: grid; grid-template-columns: .5rem 2rem minmax(0, 1fr) auto 1rem; align-items: center; gap: .625rem; height: 2.5rem; padding: 0 .75rem; border-top: 1px solid var(--border); font-size: .8125rem; color: var(--foreground); cursor: pointer; }
+.rv .rv-sc + .rv-row { border-top: 0; }
+.rv .rv-row:hover, .rv .rv-row:focus-visible { background: color-mix(in srgb, var(--muted) 60%, transparent); outline: none; }
+.rv .rv-n { color: var(--faint); font-variant-numeric: tabular-nums; }
+.rv .rv-sc .rv-n { color: var(--muted-foreground); }
+.rv .rv-t { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rv .rv-sc .rv-t { flex: 1; }
+.rv .rv-c { color: var(--muted-foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
+.rv .rv-s { color: var(--muted-foreground); font-size: .75rem; white-space: nowrap; }
+.rv .rv-row > svg.i { width: 1rem; height: 1rem; color: var(--faint); }
+.rv-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--faint); }
+.rv-dot.fail { background: var(--error); } .rv-dot.issue { background: var(--warning); } .rv-dot.pass { background: var(--success); } .rv-dot.none { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+.rv .rv-general { grid-template-columns: 1rem minmax(0, 1fr) 1rem; border-top: 1px solid var(--border); }
+.rv-dot.pen { width: 1rem; height: 1rem; background: none; display: grid; place-items: center; color: var(--muted-foreground); }
+.rv-dot.pen svg.i { width: .9375rem; height: .9375rem; }
+.rv .rv-empty { display: flex; align-items: center; gap: .5rem; height: 2.5rem; padding: 0 .75rem; color: var(--success-text); cursor: default; }
+.rv .rv-empty svg.i { width: 1rem; height: 1rem; }
+/* A toast's button: small and to the left, not a bar across the toast. */
+.toast .toast-action { align-self: flex-start; height: 1.75rem; padding: 0 .75rem; margin-top: .5rem; }

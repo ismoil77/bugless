@@ -110,7 +110,7 @@ function paintSides() {
     const ids = sc.steps.map((x) => x.id);
     const head = el('div', { class: 'nav-sc-head', draggable: 'true', title: T.navHint },
       el('span', { class: 'n' }, String(si + 1)), el('span', { class: 't' }, sc.title),
-      el('span', { class: 'avs' }, ...takersOf(sc.id).map((n) => el('i', { style: `background:${colorOf(n)}`, title: T.takenBy(n) }, initials(n)))),
+      el('span', { class: 'avs' }, ...takersOf(sc.id).map((n) => avatar(n, 'xs', { title: T.takenBy(n) }))),
       el('span', { class: 'c' }, `${ids.filter((id) => statusOf(id)).length}/${ids.length}`));
     const box = el('div', { class: 'nav-sc' }, head, ...sc.steps.map((st) => el('button', {
       class: 'nav-step' + (st.id === activeId ? ' on' : ''), type: 'button', title: st.do,
@@ -135,7 +135,7 @@ function paintSides() {
     const mine = Object.keys(assignMap).filter((id) => takersOf(id).some((n) => n.toLowerCase() === p.name.toLowerCase())).map(scNum).filter(Boolean);
     const row = el('div', { class: 'person', draggable: 'true', title: p.me ? '' : '@' + p.name,
       onclick: () => { if (p.me) rename(); else mentionInto('@' + p.name + ' '); } },
-      el('span', { class: 'av' + (p.online ? ' on' : ''), style: `background:${colorOf(p.name)}` }, initials(p.name)),
+      avatar(p.name, 'sm', { cls: p.online ? 'online' : 'away' }),
       el('span', {}, el('span', { class: 'nm' }, p.name + (p.me ? ` (${T.you})` : p.owner ? ` · ${T.owner}` : '')),
         mine.length ? el('div', { class: 'sc' }, mine.map((n) => '#' + n).join(' ')) : null),
       el('span', { class: 'sub' }, T.progressOf(d, order.length) + (at && els[at] ? ' · ' + T.nowAt(els[at].index) : '')),

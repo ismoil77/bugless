@@ -8,12 +8,30 @@ let people = [], reviewsList = [], claudeNow = 'off', live = false;
 const myName = () => (runInfo.guest ? reviewer : localStorage.getItem('bugless:me') || runInfo.me || '');
 const hashColor = (name) => { let h = 7; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `hsl(${h % 360} 72% 42%)`; };
 // The colour a person picked (sent with their presence), else one made from the name.
-const colorOf = (name) => (isMe(name) && myColor()) || people.find((p) => p.color && String(p.name).toLowerCase() === String(name).toLowerCase())?.color || hashColor(name);
-const initials = (n) => String(n).trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+// A person's colour: the one they picked (remembered here once seen, so it stays when they leave), else one made from the name.
+const seenColors = (() => { try { return JSON.parse(localStorage.getItem('bugless:colors') || '{}'); } catch { return {}; } })();
+function rememberColors() {
+  let changed = false;
+  for (const p of people) if (p.color && seenColors[String(p.name).toLowerCase()] !== p.color) (seenColors[String(p.name).toLowerCase()] = p.color, (changed = true));
+  if (changed) localStorage.setItem('bugless:colors', JSON.stringify(seenColors));
+}
+const colorOf = (name) => String(name).toLowerCase() === 'claude' ? 'var(--accent)' : (isMe(name) && myColor())
+  || people.find((p) => p.color && String(p.name).toLowerCase() === String(name).toLowerCase())?.color || seenColors[String(name).toLowerCase()] || hashColor(name);
+// One avatar everywhere (top bar, people, chat, steps, marks, menus): the person's colour, one letter in the middle, three sizes.
+function avatar(name, size = 'sm', { tag = 'span', cls = '', ...props } = {}) {
+  const claude = String(name).toLowerCase() === 'claude';
+  return el(tag, { class: `avatar avatar-${size}${claude ? ' claude' : ''}${cls ? ' ' + cls : ''}`, style: `--c:${colorOf(name)}`, 'data-who': String(name), ...props }, claude ? 'C' : initials(name));
+}
+// Avatars drawn before someone's colour was known (chat history, marks) take it once presence brings it.
+function recolorAvatars() {
+  for (const a of document.querySelectorAll('.avatar[data-who], .ping[data-who]')) a.style.setProperty('--c', colorOf(a.dataset.who));
+}
+const initials = (n) => (String(n).trim()[0] || '?').toUpperCase();
 
 let pageVersionSeen = '';
 function connectLive() {
   const es = new EventSource('events?id=' + TAB + '&name=' + encodeURIComponent(myName()));
+  es.addEventListener('marks', (e) => setMarksDone(JSON.parse(e.data)));
   es.addEventListener('removed', () => (es.close(), showRemoved()));
   // The server came back with a newer page: reload, results and drafts are kept on the server and in this browser.
   es.addEventListener('version', (e) => {
@@ -26,7 +44,7 @@ function connectLive() {
   es.addEventListener('assign', (e) => { assignMap = JSON.parse(e.data); paintTakes(); paintSides(); });
   es.onopen = () => { live = true; sendPresence(true); };
   es.onerror = () => { live = false; };
-  es.addEventListener('presence', (e) => { people = JSON.parse(e.data).filter((p) => p.id !== TAB); keepColorFree(); paintPeople(); followTick(); });
+  es.addEventListener('presence', (e) => { people = JSON.parse(e.data).filter((p) => p.id !== TAB); rememberColors(); keepColorFree(); paintPeople(); recolorAvatars(); followTick(); });
   es.addEventListener('reviews', (e) => { reviewsList = JSON.parse(e.data); paintPeople(); });
   es.addEventListener('asks', () => refreshAsks());
   es.addEventListener('status', (e) => {
@@ -175,7 +193,7 @@ function paintPeople() {
   for (const id of order) {
     const e = els[id];
     const here = people.filter((p) => p.active === id && p.name !== me);
-    e.here.replaceChildren(...[...new Map(here.map((p) => [p.name, p])).values()].map((p) => el('span', { style: `background:${colorOf(p.name)}`, title: p.name }, initials(p.name))));
+    e.here.replaceChildren(...[...new Map(here.map((p) => [p.name, p])).values()].map((p) => avatar(p.name, 'xs', { title: p.name })));
     e.others.replaceChildren(...reviewsList.filter((r) => r.name !== me && r.marks?.[id]).map((r) =>
       el('span', { class: 'om', title: r.name }, el('i', { style: `background:${colorOf(r.name)}` }), `${r.name}: ${T.tag[r.marks[id]]}`)));
   }
@@ -198,11 +216,10 @@ function paintPeople() {
     return { r, mine, on: mine || !!p, cur, tip };
   }).sort((a, b) => (b.mine - a.mine) || (b.on - a.on));
   const shown = all.slice(0, 5), more = all.slice(5);
-  const avs = shown.map(({ r, mine, on, cur, tip }) => el('button', {
-    class: 'av' + (mine ? ' me' : '') + (on ? ' online' : '') + (r.finished ? ' done' : '') + (r.claude ? ' claude' : ''), type: 'button', style: `--c:${r.claude ? 'var(--accent)' : colorOf(r.name)}`,
-    'aria-label': tip, 'data-tip': tip,
-    onclick: mine ? rename : () => cur && els[cur] && (activate(cur, false), els[cur].root.scrollIntoView({ block: 'center', behavior: 'smooth' })) }, initials(r.name)));
-  if (more.length) avs.push(el('span', { class: 'av more', 'data-tip': more.map((x) => x.tip).join('\n') }, '+' + more.length));
+  const avs = shown.map(({ r, mine, on, cur, tip }) => avatar(r.claude ? 'Claude' : r.name, 'md', { tag: 'button', type: 'button',
+    cls: 'top-av' + (mine ? ' me' : '') + (on ? ' online' : ' away') + (r.finished ? ' done' : ''), 'aria-label': tip, 'data-tip': tip,
+    onclick: mine ? rename : () => cur && els[cur] && (activate(cur, false), els[cur].root.scrollIntoView({ block: 'center', behavior: 'smooth' })) }));
+  if (more.length) avs.push(el('span', { class: 'avatar avatar-md top-av more', 'data-tip': more.map((x) => x.tip).join('\n') }, '+' + more.length));
   $('avatars').replaceChildren(...avs);
 }
 

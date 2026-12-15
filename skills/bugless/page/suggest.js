@@ -67,8 +67,7 @@ const suggest = (() => {
   const scenarioOfRef = (ref) => steps.scenarios[Number(ref.split('.')[0]) - 1]?.title || '';
 
   function lead(it, kind) {
-    if (kind === 'people') return it.claude ? el('span', { class: 'sg-av claude' }, 'C')
-      : el('span', { class: 'sg-av', style: `background:${colorOf(it.person)}` }, initials(it.person));
+    if (kind === 'people') return avatar(it.claude ? 'Claude' : it.person, 'sm');
     if (kind === 'refs') return el('span', { class: 'sg-ref' + (it.sc ? ' sc' : '') }, '#' + it.ref);
     return el('span', { class: 'sg-ic' }, icon(it.icon || 'spark'));
   }
