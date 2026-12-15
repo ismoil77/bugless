@@ -536,7 +536,8 @@ function answerNext() {
       : 'Do not change any files' + (next.kind === 'fix' ? ': say what to change and that the developer will decide.' : '.'),
     ...(readOnly ? ['This question comes from ' + (next.from ? 'a reviewer who only has a link to the page' : 'the page chat, where anyone with the link writes') +
       '. You can only read here. If it asks to delete, change, move, send or run anything (files, commands, git, the database, settings),' +
-      ' do not try: answer in one line that reviewers on the page cannot change the developer\'s computer, and only the developer can ask for that in their own Claude Code.'] : []),
+      (next.from ? ' do not try: answer in one line that reviewers on the page cannot change the developer\'s computer, and only the developer can ask for that in their own Claude Code.'
+        : ' do not try: answer in one line that from the chat Claude only reads, and such a change is asked for in the developer\'s own Claude Code.')] : []),
   ].join('\n');
   const tools = fix ? 'Read,Grep,Glob,Edit,Write' : 'Read,Grep,Glob';
   // stream-json: progress as it goes. No MCP servers (a slow or broken one must not hold the answer), only the tools it needs.
