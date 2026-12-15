@@ -375,12 +375,28 @@ function followTick() {
     const a = anchors().find(([key]) => key === p.view.anchor);
     if (a) {
       const top = document.querySelector('.topbar').getBoundingClientRect().bottom + 8;
-      const by = a[1].getBoundingClientRect().top + (p.view.dy || 0) - top;
-      if (Math.abs(by) > 2) { followScrolling = Date.now(); scrollBy({ top: by, behavior: 'instant' }); }
+      const target = a[1].getBoundingClientRect().top + scrollY + (p.view.dy || 0) - top;
+      if (Math.abs(target - scrollY) > 2) glideScroll(target);
     }
   }
 }
 let followScrolling = 0;
+// The leader's place comes ~15 times a second; jumping to each one looked like dots. Each frame the page covers a share
+// of the way to the latest place (the same easing as the cursors), so it rolls smoothly and keeps up.
+let scrollGoal = null, scrollFrame = 0, scrollLast = 0;
+function glideScroll(target) {
+  scrollGoal = Math.max(0, Math.min(target, document.documentElement.scrollHeight - innerHeight));
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(scrollStep);
+}
+function scrollStep(now) {
+  const k = 1 - Math.exp(-Math.min(now - (scrollLast || now - 16), 100) / 90);
+  scrollLast = now;
+  const d = scrollGoal - scrollY;
+  if (!following || scrollGoal === null || Math.abs(d) < 1) { scrollFrame = 0; scrollLast = 0; if (following && scrollGoal !== null) scrollTo({ top: scrollGoal, behavior: 'instant' }); return; }
+  followScrolling = Date.now();
+  scrollTo({ top: scrollY + (Math.abs(d * k) < 1 ? Math.sign(d) : d * k), behavior: 'instant' });
+  scrollFrame = requestAnimationFrame(scrollStep);
+}
 // Scrolling yourself pauses following; the toast and the leader's avatar in the top bar bring you back.
 function stopFollowing() {
   if (!following || Date.now() - followScrolling < 300) return;
