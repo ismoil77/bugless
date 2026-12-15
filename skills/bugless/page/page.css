@@ -699,7 +699,7 @@ body.pinging :is(main, .page-head-wrap), body.pinging :is(main, .page-head-wrap)
 .avatars { flex: none; display: inline-flex; align-items: center; padding-left: .375rem; }
 .avatars:empty { display: none; }
 .av { position: relative; width: 2rem; height: 2rem; margin-left: -.375rem; display: grid; place-items: center; padding: 0; border-radius: 50%;
-  border: 2px solid var(--card); background: var(--c, var(--muted)); color: #fff; font-family: inherit; font-size: .6875rem; font-weight: 600; line-height: 1; letter-spacing: .02em; cursor: pointer;
+  border: 2px solid var(--card); background: var(--c, var(--muted)); color: #fff; font-family: inherit; font-size: .6875rem; font-weight: 600; line-height: 1; letter-spacing: 0; text-align: center; box-sizing: border-box; cursor: pointer;
   transition: transform .12s ease; }
 .av:hover { transform: translateY(-1px); z-index: 1; }
 .av.me { box-shadow: 0 0 0 2px var(--ink); }
