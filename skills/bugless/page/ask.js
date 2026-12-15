@@ -22,42 +22,67 @@ const followUps = (step) => el('div', { class: 'follow' }, el('span', { class: '
   ...Object.entries(T.followKinds).map(([k, label]) => el('button', { class: 'chip', type: 'button',
     onclick: async (e) => { e.currentTarget.disabled = true; if (await postAsk(step, k, label)) refreshAsks(); } }, label)));
 
+// What "/" offers in the ask box: the kinds of question, by Russian and English words. Picking one is like pressing its chip.
+const ASK_CMDS = [
+  ['why', ['почему'], ['why']], ['bug', ['баг'], ['bug']], ['expect', ['должно'], ['expect', 'should']],
+  ['visual', ['визуализируй', 'схема', 'нарисуй'], ['visual', 'visualize', 'draw']], ['fix', ['почини'], ['fix']], ['idea', ['лучше'], ['idea', 'better']],
+  ['unclear', ['непонял', 'не-понял', 'неясно'], ['unclear']], ['more', ['подробнее'], ['more']], ['rephrase', ['по-другому', 'иначе'], ['rephrase', 'differently']],
+];
+const KIND_ICON = { claude: 'spark', why: 'note', bug: 'bang', expect: 'check', visual: 'pen', fix: 'flag', idea: 'spark', unclear: 'alert', more: 'expand', rephrase: 'undo',
+  go: 'right', take: 'take', give: 'share', dm: 'send', mark: 'mark', kick: 'x' };
+const askKindLabel = (k) => T.askKinds[k] || T.followKinds[k] || k;
+const askKindOf = (word) => ASK_CMDS.find(([, ru, en]) => ru.includes(word) || en.includes(word))?.[0];
+const askCommands = () => ASK_CMDS.map(([id, ru, en]) => ({ id, words: LANG === 'ru' ? [...ru, ...en] : [...en, ...ru], label: askKindLabel(id), hint: T.askCmd[id], icon: KIND_ICON[id] }));
+
 function askBlock(st) {
   let kind = 'free';
   const text = el('textarea', { placeholder: st.id === GENERAL ? T.askPlaceholderGeneral : T.askPlaceholder, 'aria-label': T.ask });
   const thread = el('div', { class: 'thread', 'aria-live': 'polite' });
-  const chips = Object.entries(T.askKinds).map(([k, label]) => el('button', { class: 'chip', type: 'button', onclick: () => {
+  const prefills = new Set(Object.values(T.askPrefill));
+  const kindPill = el('span', { class: 'ask-kind', hidden: true });
+  // One place sets the kind: a chip, a "/" command, a "/word" typed at the start and sent.
+  const setKind = (k) => {
     kind = k;
     chips.forEach((c) => c.classList.toggle('on', c === chipFor[k]));
+    kindPill.hidden = k === 'free';
+    kindPill.replaceChildren(...(k === 'free' ? [] : [icon(KIND_ICON[k] || 'spark'), el('span', {}, askKindLabel(k)),
+      el('button', { type: 'button', class: 'ask-kind-x', title: T.askKindClear, onclick: () => (setKind('free'), text.focus()) }, icon('x'))]));
+    root.dataset.kind = k;
+  };
+  const chips = Object.entries(T.askKinds).map(([k, label]) => el('button', { class: 'chip', type: 'button', onclick: () => {
+    setKind(k);
     root.classList.add('open');
-    text.value = T.askPrefill[k];
+    if (!text.value.trim() || prefills.has(text.value.trim())) text.value = T.askPrefill[k]; // never over what was typed
     text.focus();
   } }, label));
   const chipFor = Object.fromEntries(Object.keys(T.askKinds).map((k, i) => [k, chips[i]]));
   const send = async () => {
-    const q = text.value.trim();
+    let q = text.value.trim(), k = kind;
+    const typed = q.match(/^\/([\p{L}-]+)(?:\s+([\s\S]*))?$/u), typedKind = typed && askKindOf(typed[1].toLowerCase());
+    if (typedKind) (k = typedKind, (q = (typed[2] || '').trim()));
+    if (!q && k !== 'free') q = T.askPrefill[k] || askKindLabel(k);
     if (!q) return text.focus();
-    if (!(await postAsk(st.id, kind, q))) return;
+    if (!(await postAsk(st.id, k, q))) return;
     text.value = '';
-    kind = 'free';
-    chips.forEach((c) => c.classList.remove('on'));
+    setKind('free');
     toast('success', T.askSent, { duration: 2500, icon: 'send' });
     refreshAsks();
   };
   text.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); send(); }
   });
+  attachSuggest(text, { commands: askCommands, onCommand: (it) => setKind(it.id), people: true, refs: true, placement: 'bottom-start' });
   const copy = () => navigator.clipboard.writeText(promptFor(st, text.value.trim())).then(() => toast('success', T.promptCopied, { duration: 2000, icon: 'copy' }), () => {});
   const root = el('div', { class: 'ask' },
     el('div', { class: 'ask-head' },
       el('button', { class: 'label chip', type: 'button', onclick: () => { root.classList.toggle('open'); if (root.classList.contains('open')) text.focus(); } }, icon('spark'), T.ask),
       ...chips),
     el('div', { class: 'ask-form' }, text,
-      el('div', { class: 'ask-actions' }, T.askHint, el('span', { class: 'spacer' }),
+      el('div', { class: 'ask-actions' }, kindPill, el('span', { class: 'ask-hint' }, T.askHint), el('span', { class: 'spacer' }),
         el('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: copy }, icon('copy'), T.askCopy),
         el('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: send }, icon('send'), T.askSend))),
     claudeLine(), thread);
-  asks.set(st.id, { thread });
+  asks.set(st.id, { thread, setKind, text, send });
   return root;
 }
 
