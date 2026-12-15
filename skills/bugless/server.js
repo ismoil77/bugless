@@ -324,6 +324,10 @@ function feedMarks() {
     for (const [step, status] of Object.entries(r.marks)) if (before[step] !== status) addChat({ kind: 'event', from: r.name, step, status });
   }
 }
+// People the developer removed from the review (by name): their page stops, every request is refused.
+const bannedFile = path.join(runDir, 'banned.json');
+const banned = new Set((() => { try { return JSON.parse(fs.readFileSync(bannedFile, 'utf8')); } catch { return []; } })().map((n) => String(n).toLowerCase()));
+const isBanned = (name) => !!name && banned.has(String(name).toLowerCase());
 // Scenarios given to people: { scenario id: [names] }. Anyone takes one for themselves; the developer gives them out.
 const assignFile = path.join(runDir, 'assign.json');
 function readAssign() { try { return JSON.parse(fs.readFileSync(assignFile, 'utf8')); } catch { return {}; } }
@@ -356,10 +360,10 @@ setInterval(() => {
 }, 1500).unref();
 setInterval(() => { for (const s of streams) s.res.write(': ping\n\n'); }, 15000).unref(); // proxies drop a silent stream
 
-function openStream(req, res, url, viewerName) {
+function openStream(req, res, url, viewerName, isGuest) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', Connection: 'keep-alive' });
   const id = String(url.searchParams.get('id') || '');
-  const s = { res, id, name: viewerName };
+  const s = { res, id, name: viewerName, guest: !!isGuest };
   streams.add(s);
   res.write(`retry: 2000\nevent: presence\ndata: ${JSON.stringify([...presence.values()])}\n\n`);
   res.write(`event: status\ndata: ${JSON.stringify(statusInfo())}\n\n`);
@@ -672,6 +676,13 @@ async function handle(req, res) {
     }
   }
   const reviewer = guest ? reviewerOf(req) : null;
+  if (guest && (isBanned(reviewer && reviewer.name) || (p === '/events' && isBanned(url.searchParams.get('name'))))) {
+    if (p === '/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end('retry: 600000\nevent: removed\ndata: {}\n\n');
+    }
+    return send(res, 403, 'removed');
+  }
   const resultsFile = guest ? reviewer && reviewer.file : path.join(runDir, 'results.json');
   const media = p.startsWith('/media/') ? p.slice(7) : null;
   const prepared = p.startsWith('/files/') ? p.slice(7) : null; // files prepared for the steps, read-only
@@ -682,6 +693,10 @@ async function handle(req, res) {
 
   if (req.method === 'GET') {
     if (p === '/') return serveFile(res, path.join(__dirname, 'page.html'), { page: true });
+    if (p === '/favicon.ico') { // the same "bl" mark as the page's icon link, for browsers that ask for the file anyway
+      const m = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8').match(/rel="icon" href="data:image\/svg\+xml,([^"]+)"/);
+      return m ? send(res, 200, decodeURIComponent(m[1]), 'image/svg+xml') : send(res, 404, 'not found');
+    }
     if (p === '/run') {
       const info = { name: runName, shared, guest, stand: standState().ready };
       if (!guest) info.me = ownerName; // the owner's default name for the others: their account name
@@ -694,12 +709,13 @@ async function handle(req, res) {
       return resultsFile && fs.existsSync(resultsFile) ? serveFile(res, resultsFile) : send(res, 200, '{}', TYPES['.json']);
     }
     if (p === '/reviews') return send(res, 200, JSON.stringify(shared ? listReviews() : []), TYPES['.json']);
-    if (p === '/events') return openStream(req, res, url, guest ? reviewer && reviewer.name : cleanName(url.searchParams.get('name')) || ownerName);
+    if (p === '/events') return openStream(req, res, url, guest ? (reviewer && reviewer.name) || cleanName(url.searchParams.get('name')) || null : cleanName(url.searchParams.get('name')) || ownerName, guest);
     if (p === '/chat') {
       const me = guest ? reviewer && reviewer.name : cleanName(url.searchParams.get('name')) || ownerName;
       return send(res, 200, JSON.stringify(readChat().filter((m) => canSee(m, me)).slice(-300)), TYPES['.json']);
     }
     if (p === '/assign') return send(res, 200, JSON.stringify(readAssign()), TYPES['.json']);
+    if (p === '/banned') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify([...banned]), TYPES['.json']);
     if (p === '/status') return send(res, 200, JSON.stringify(statusInfo()), TYPES['.json']);
     if (p === '/share') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(shareInfo()), TYPES['.json']);
     if (p === '/stand-state') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(standState()), TYPES['.json']);
@@ -764,8 +780,41 @@ async function handle(req, res) {
       id: d.id, owner: !guest, name: guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName,
       anchor: typeof d.anchor === 'string' && /^[\w-]{1,90}$/.test(d.anchor) ? d.anchor : null, active: typeof d.active === 'string' && /^[\w-]{1,80}$/.test(d.active) ? d.active : null,
       rx: num(d.rx), ry: num(d.ry), at: Date.now(),
+      color: typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color.toLowerCase() : null,
+      lead: d.lead === true, // "follow me": the others may scroll along with this person
+      view: d.view && typeof d.view.anchor === 'string' && /^[\w-]{1,90}$/.test(d.view.anchor) ? { anchor: d.view.anchor, dy: num(d.view.dy) } : null,
     });
+    const me = presence.get(d.id); // a colour is one person's: someone else on the page has it already, so not this one
+    if (me.color && [...presence.values()].some((o) => o.id !== d.id && o.color === me.color && !sameName(o.name, me.name))) me.color = null;
     emitPresence();
+    return send(res, 204);
+  }
+  // A mark on the page: "look here", with a few words. Everyone sees a dot at that place; the chat keeps a line with a link.
+  if (p === '/ping') {
+    let d;
+    try { d = JSON.parse(await readBody(req, 16 * 1024)); } catch { return send(res, 400, 'bad json'); }
+    if (!d || typeof d.anchor !== 'string' || !/^[\w-]{1,90}$/.test(d.anchor) || !Number.isFinite(d.rx) || !Number.isFinite(d.ry)) return send(res, 400, 'bad place');
+    const from = guest ? (reviewer ? reviewer.name : 'guest') : cleanName(d.name) || ownerName;
+    const color = typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : null;
+    addChat({ kind: 'event', ping: true, from, color, anchor: d.anchor, rx: Math.round(d.rx * 1000) / 1000, ry: Math.round(d.ry), text: typeof d.text === 'string' ? d.text.trim().slice(0, 300) : '' });
+    return send(res, 204);
+  }
+  // Two roles: the developer who started the run decides; everyone who came by the link reviews. Only the developer removes someone.
+  if (p === '/kick') {
+    if (guest) return send(res, 403, 'owner only');
+    let d;
+    try { d = JSON.parse(await readBody(req, 16 * 1024)); } catch { return send(res, 400, 'bad json'); }
+    const name = cleanName(d && d.name);
+    if (!name || sameName(name, ownerName)) return send(res, 400, 'bad name');
+    if (d.on) banned.add(name.toLowerCase()); else banned.delete(name.toLowerCase());
+    fs.writeFileSync(bannedFile, JSON.stringify([...banned], null, 2));
+    if (d.on) {
+      for (const st of streams) if (sameName(st.name, name)) (st.res.write('event: removed\ndata: {}\n\n'), st.res.end());
+      for (const [k, v] of presence) if (!v.owner && sameName(v.name, name)) presence.delete(k);
+      emitPresence();
+    }
+    addChat({ kind: 'event', from: cleanName(d.by) || ownerName, kick: !!d.on, who: name });
+    emit('banned', [...banned], (st) => !st.guest);
     return send(res, 204);
   }
   if (p === '/share') {
