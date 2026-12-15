@@ -365,8 +365,8 @@ test('chat: messages for all, direct messages only for their two people, questio
   assert.deepEqual([reply.text, reply.re, reply.asker], ['Потому что так.', 'почему?', 'Bob']);
   // Marks show up in the feed as events.
   assert.equal((await put('/results.json', g('Аня'), { updatedAt: '2026-12-14T17:00:00Z', steps: { 's1-1': { status: 'fail' } } }, PUBLIC)).status, 204);
-  await new Promise((r) => setTimeout(r, 300));
-  const marks = (await read(g('Dilnoza'))).filter((m) => m.kind === 'event' && m.status);
+  let marks = [];
+  for (let i = 0; i < 30 && !marks.length; i++) (await new Promise((r) => setTimeout(r, 100))), (marks = (await read(g('Dilnoza'))).filter((m) => m.kind === 'event' && m.status));
   assert.deepEqual(marks.map((m) => [m.from, m.step, m.status]), [['Аня', 's1-1', 'fail']]);
 });
 

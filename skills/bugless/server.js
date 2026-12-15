@@ -299,7 +299,7 @@ const streams = new Set(); // { res, id }
 const presence = new Map(); // tab id -> { id, name, owner, step, rx, ry, view, at }
 function emit(event, data, only) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const s of streams) if (!only || only(s)) s.res.write(msg);
+  for (const s of streams) if (!s.res.writableEnded && (!only || only(s))) s.res.write(msg);
 }
 
 // --- Chat: messages, direct messages and the activity feed (who marked what, Claude's answers), in chat.jsonl of the run.
@@ -326,7 +326,7 @@ function feedMarks() {
 }
 // People the developer removed from the review (by name): their page stops, every request is refused.
 const bannedFile = path.join(runDir, 'banned.json');
-const banned = new Set((() => { try { return JSON.parse(fs.readFileSync(bannedFile, 'utf8')); } catch { return []; } })().map((n) => String(n).toLowerCase()));
+const banned = new Map((() => { try { return JSON.parse(fs.readFileSync(bannedFile, 'utf8')); } catch { return []; } })().map((n) => [String(n).toLowerCase(), String(n)]));
 const isBanned = (name) => !!name && banned.has(String(name).toLowerCase());
 // Scenarios given to people: { scenario id: [names] }. Anyone takes one for themselves; the developer gives them out.
 const assignFile = path.join(runDir, 'assign.json');
@@ -715,7 +715,8 @@ async function handle(req, res) {
       return send(res, 200, JSON.stringify(readChat().filter((m) => canSee(m, me)).slice(-300)), TYPES['.json']);
     }
     if (p === '/assign') return send(res, 200, JSON.stringify(readAssign()), TYPES['.json']);
-    if (p === '/banned') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify([...banned]), TYPES['.json']);
+    if (p === '/presence') return send(res, 200, JSON.stringify([...presence.values()]), TYPES['.json']); // who is on the page, before one joins
+    if (p === '/banned') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify([...banned.values()]), TYPES['.json']);
     if (p === '/status') return send(res, 200, JSON.stringify(statusInfo()), TYPES['.json']);
     if (p === '/share') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(shareInfo()), TYPES['.json']);
     if (p === '/stand-state') return guest ? send(res, 403, 'owner only') : send(res, 200, JSON.stringify(standState()), TYPES['.json']);
@@ -806,15 +807,15 @@ async function handle(req, res) {
     try { d = JSON.parse(await readBody(req, 16 * 1024)); } catch { return send(res, 400, 'bad json'); }
     const name = cleanName(d && d.name);
     if (!name || sameName(name, ownerName)) return send(res, 400, 'bad name');
-    if (d.on) banned.add(name.toLowerCase()); else banned.delete(name.toLowerCase());
-    fs.writeFileSync(bannedFile, JSON.stringify([...banned], null, 2));
+    if (d.on) banned.set(name.toLowerCase(), name); else banned.delete(name.toLowerCase());
+    fs.writeFileSync(bannedFile, JSON.stringify([...banned.values()], null, 2));
     if (d.on) {
-      for (const st of streams) if (sameName(st.name, name)) (st.res.write('event: removed\ndata: {}\n\n'), st.res.end());
+      for (const st of streams) if (st.guest && sameName(st.name, name)) (st.res.write('event: removed\ndata: {}\n\n'), st.res.end(), streams.delete(st));
       for (const [k, v] of presence) if (!v.owner && sameName(v.name, name)) presence.delete(k);
       emitPresence();
     }
     addChat({ kind: 'event', from: cleanName(d.by) || ownerName, kick: !!d.on, who: name });
-    emit('banned', [...banned], (st) => !st.guest);
+    emit('banned', [...banned.values()], (st) => !st.guest);
     return send(res, 204);
   }
   if (p === '/share') {
