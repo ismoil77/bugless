@@ -114,9 +114,9 @@ h1 { margin: 0; color: var(--heading); font-size: 2.5rem; line-height: 2.75rem; 
 /* Scenarios */
 .scenario + .scenario { margin-top: 2.75rem; }
 .notes { margin-top: 2.5rem; }
-.scenario-head { display: flex; align-items: baseline; gap: .75rem; margin: 0 0 .75rem .25rem; }
+.scenario-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .375rem .75rem; margin: 0 0 .75rem .25rem; }
 .scenario-num { color: var(--faint); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.scenario-title { margin: 0; flex: 1; color: var(--heading); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
+.scenario-title { margin: 0; flex: 1 1 10rem; min-width: 0; color: var(--heading); font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -.02em; }
 .scenario-count { color: var(--faint); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .scenario.complete .scenario-title { color: var(--muted-foreground); font-weight: 500; }
 .steps { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden;
@@ -164,7 +164,7 @@ h1 { margin: 0; color: var(--heading); font-size: 2.5rem; line-height: 2.75rem; 
 .expect-text ul { margin: .25rem 0; padding-left: 1.25rem; }
 .expect-text li::marker { color: var(--muted-foreground); }
 code { font: .8125rem/1.25rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--muted);
-  border: 1px solid var(--border); padding: 0 .3125rem; border-radius: 4px; cursor: copy; }
+  border: 1px solid var(--border); padding: 0 .3125rem; border-radius: 4px; cursor: copy; overflow-wrap: anywhere; }
 
 /* Status switch: one bordered strip shaped like the field under it, cut into four; the chosen part fills with its status colour */
 .segmented { display: inline-flex; flex-wrap: wrap; overflow: hidden; margin-bottom: .75rem; background: var(--card);
@@ -480,7 +480,7 @@ button.sec-head:hover { color: var(--heading); }
 .bubble { padding: .5rem .75rem; border-radius: 10px; font-size: .8125rem; line-height: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 92%; }
 .bubble.q { align-self: flex-end; background: var(--muted); color: var(--heading); border-bottom-right-radius: 3px; }
 .bubble.a { align-self: flex-start; background: color-mix(in srgb, var(--accent) 9%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-bottom-left-radius: 3px; }
-.answer-code { margin: .375rem 0; padding: .5rem .625rem; border-radius: 6px; background: var(--muted); font: .75rem/1.125rem ui-monospace, monospace; white-space: pre-wrap; }
+.answer-code { margin: .375rem 0; padding: .5rem .625rem; border-radius: 6px; background: var(--muted); font: .75rem/1.125rem ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.wait { align-self: flex-start; color: var(--muted-foreground); font-style: italic; background: none; padding-left: 0; }
 .bubble.wait::before { content: ''; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--accent); margin-right: .5rem; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
@@ -598,7 +598,8 @@ body.finished .top-progress, body.finished #finish { display: none; }
 /* Too narrow for four in a row: two rows of two, each with its dividing lines. */
 @media (max-width: 24rem) {
   .segmented { display: grid; grid-template-columns: 1fr 1fr; }
-  .seg { justify-content: center; }
+  .segmented { width: 100%; }
+  .seg { justify-content: center; min-width: 0; padding: 0 .5rem; }
   .seg:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -834,3 +835,17 @@ body.marks-hidden .ping:not(.forced):not(.draft) { display: none; }
 .toast .toast-av { width: 2rem; height: 2rem; font-size: .8125rem; }
 .toast:has(.toast-actions) { width: min(26rem, 100%); }
 @media (max-width: 30rem) { .toast:has(.toast-actions) { flex-wrap: wrap; } .toast-actions { flex-basis: 100%; justify-content: flex-end; } }
+
+/* The page never scrolls sideways: a drawer parked off-screen or a long word must not widen it (clip keeps the sticky header). */
+html { overflow-x: clip; }
+/* Phones: the developer's header holds the most buttons; slightly smaller ones keep Finish on screen at 360px. */
+@media (max-width: 24rem) {
+  .topbar .container { padding-inline: .75rem; }
+  .topbar .icon-btn, .topbar .top-btn, .topbar #finish, #general-btn, #focus { width: 2rem; height: 2rem; padding: 0; }
+  .topbar .container { gap: .25rem; }
+}
+/* 320px phones: the counter goes (the scenario list shows it), buttons shrink a little more */
+@media (max-width: 21rem) {
+  .topbar .top-progress { display: none; }
+  .topbar .icon-btn, .topbar .top-btn, .topbar #finish, #general-btn, #focus { width: 1.875rem; height: 1.875rem; }
+}
