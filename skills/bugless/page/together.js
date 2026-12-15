@@ -344,6 +344,7 @@ function setLeading(on) {
 }
 function follow(p) {
   following = p ? p.id : null;
+  if (p) (dismissToast('lead-' + p.id), dismissToast('follow-paused')); // the invitation is answered
   const bar = $('follow-bar');
   bar.hidden = !p;
   if (p) {
@@ -356,10 +357,11 @@ function follow(p) {
 function followTick() {
   const leaders = people.filter((p) => p.lead);
   // Someone who stopped leading is asked again the next time they lead.
-  for (const id of declined) if (!leaders.some((p) => p.id === id)) declined.delete(id);
+  // (only when they are seen not leading: missing from one update is not the end of a tour)
+  for (const id of declined) if (people.some((p) => p.id === id && !p.lead)) declined.delete(id);
   for (const p of leaders) if (following !== p.id && !declined.has(p.id)) {
     declined.add(p.id); // asked once per showing
-    toast('info', T.leadAsk(p.name), { person: p.name, description: T.leadAskDesc, duration: 15000, action: { label: T.followBtn, run: () => follow(p) }, cancel: { label: T.notNow } });
+    toast('info', T.leadAsk(p.name), { id: 'lead-' + p.id, person: p.name, description: T.leadAskDesc, duration: 15000, action: { label: T.followBtn, run: () => follow(p) }, cancel: { label: T.notNow } });
   }
   if (!following) return;
   const p = people.find((x) => x.id === following);
