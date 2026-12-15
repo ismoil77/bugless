@@ -176,3 +176,20 @@ Object.assign(STRINGS.en, {
   },
   peopleNone: 'You are alone so far. Share (top) gives a link to a second reviewer.', progressOf: (d, t) => `${d}/${t}`, nowAt: (st) => `step ${st}`,
 });
+// The "/ @ #" menu in every text box (suggest.js), the ask box's commands, marks addressed to someone.
+Object.assign(STRINGS.ru, {
+  sgHead: { cmd: 'Команды', people: 'Люди', refs: 'Шаги и сценарии' }, sgMove: 'выбрать', sgPick: 'вставить', sgClose: 'закрыть', sgOnline: 'на странице',
+  askCmd: { why: 'Claude объяснит причину по коду', bug: 'баг или так задумано', expect: 'правильное поведение по шагам', visual: 'Claude нарисует схему',
+    fix: 'разработчик: Claude правит код', idea: 'идеи, как сделать удобнее', unclear: 'объяснить проще прошлый ответ', more: 'подробнее о прошлом ответе', rephrase: 'объяснить иначе' },
+  askKindClear: 'Убрать вид вопроса', askHint: 'Ctrl+Enter отправить · / вид вопроса · @ человек · # шаг',
+  pingedYou: (n, t) => `${n} отметил(а) вас${t ? ': ' + t : ''}`, onlyOwnerKick: 'Отключать людей от проверки может только разработчик', pingPlaceholderAt: 'Что здесь? @имя позовёт человека. Enter отправить',
+});
+Object.assign(STRINGS.ru.cmd, { visual: ['Визуализируй', '#1.2: Claude нарисует схему'], mark: ['Метка', 'отметить место на странице'], kick: ['Отключить', '@имя: убрать из проверки (разработчик)'] });
+Object.assign(STRINGS.en, {
+  sgHead: { cmd: 'Commands', people: 'People', refs: 'Steps and scenarios' }, sgMove: 'move', sgPick: 'insert', sgClose: 'close', sgOnline: 'on the page',
+  askCmd: { why: 'Claude explains the cause from the code', bug: 'a bug or intended', expect: 'the right behaviour, step by step', visual: 'Claude draws a diagram',
+    fix: 'developer: Claude edits the code', idea: 'ideas to make it easier', unclear: 'the last answer, simpler', more: 'more on the last answer', rephrase: 'explain it another way' },
+  askKindClear: 'Clear the question kind', askHint: 'Ctrl+Enter sends · / kind · @ person · # step',
+  pingedYou: (n, t) => `${n} marked you${t ? ': ' + t : ''}`, onlyOwnerKick: 'Only the developer removes people from the review', pingPlaceholderAt: 'What is here? @name calls someone. Enter sends',
+});
+Object.assign(STRINGS.en.cmd, { mark: ['Mark', 'mark a place on the page'], kick: ['Remove', '@name: remove from the review (developer)'] });

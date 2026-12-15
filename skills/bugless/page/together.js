@@ -146,14 +146,18 @@ function closePingForm() {
 function openPingForm(at, box) {
   closePingForm();
   const { computePosition, autoUpdate, offset, flip, shift } = FloatingUIDOM;
-  const text = el('textarea', { rows: 3, maxLength: 300, placeholder: T.pingPlaceholder, 'aria-label': T.ping });
+  const text = el('textarea', { rows: 3, maxLength: 300, placeholder: T.pingPlaceholderAt, 'aria-label': T.ping });
+  attachSuggest(text, { people: true, refs: true, placement: 'bottom-start' });
   const node = el('form', { class: 'ping-form' }, text, el('div', { class: 'ping-form-row' },
     el('button', { class: 'btn btn-outline btn-sm', type: 'button', onclick: closePingForm }, T.pingCancel),
     el('button', { class: 'btn btn-primary btn-sm', type: 'submit' }, T.pingSend)));
   node.style.setProperty('--c', myPingColor());
   node.onsubmit = async (ev) => {
     ev.preventDefault();
-    const body = JSON.stringify({ ...at, text: text.value, name: myName(), color: myColor() || null });
+    // @Name in the words calls that person: the server keeps them on the mark, their page shows it like a mention.
+    const known = [...new Set([...people.map((p) => p.name), ...reviewsList.map((r) => r.name)].filter(Boolean))];
+    const to = known.filter((n) => !isMe(n) && mentions(text.value, n));
+    const body = JSON.stringify({ ...at, text: text.value, name: myName(), color: myColor() || null, ...(to.length ? { to } : {}) });
     closePingForm();
     const r = await fetch('ping', { method: 'PUT', headers: { 'X-Bugless-Run': runName }, body }).catch(() => null);
     if (!r || !r.ok) toast('error', T.saveFailed);

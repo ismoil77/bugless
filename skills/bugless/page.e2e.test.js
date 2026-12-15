@@ -374,3 +374,111 @@ test('hints: a title becomes a styled tooltip on hover and keyboard focus, Escap
   await tip.waitFor({ state: 'hidden', timeout: 2000 });
   assert.deepEqual(errors, []);
 });
+
+// The "/ @ #" menu: one component (suggest.js) in the chat, the "Спросить Claude" box and a mark's words.
+const menuItems = (page) => page.evaluate(() => {
+  const n = document.getElementById('bugless-suggest');
+  return n && n.matches(':popover-open') ? [...n.querySelectorAll('.sg-item')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()) : null;
+});
+const waitMenu = (page) => page.waitForFunction(() => document.getElementById('bugless-suggest')?.matches(':popover-open'), null, { timeout: 2000 });
+
+test('"/" in the step ask box lists the kinds; picking "Визуализируй" sends kind visual with the typed words', { skip }, async (t) => {
+  const { owner, errors } = await setup(t);
+  const o = await owner();
+  const sent = [];
+  o.on('request', (r) => r.method() === 'PUT' && /\/asks\//.test(r.url()) && sent.push(JSON.parse(r.postData())));
+  await o.evaluate(() => activate('s1-1'));
+  await o.locator('.step.active .ask .label').click();
+  const box = o.locator('.step.active .ask textarea');
+  await box.click();
+  await o.keyboard.type('/');
+  await waitMenu(o);
+  const all = await menuItems(o);
+  for (const label of ['Почему так?', 'Это баг?', 'Как должно быть?', 'Визуализируй', 'Почини', 'Как лучше?', 'Не понял', 'Подробнее']) assert.ok(all.some((x) => x.startsWith(label)), label + ' is in the list');
+  // The menu sits next to the box and inside the window.
+  const m = await o.locator('#bugless-suggest').boundingBox(), b = await box.boundingBox(), vp = o.viewportSize();
+  assert.ok(m.y >= 0 && m.y + m.height <= vp.height && m.x >= 0 && m.x + m.width <= vp.width, 'inside the window');
+  assert.ok(Math.abs(m.x - b.x) < 2, 'lined up with the box');
+  await o.keyboard.type('виз');
+  assert.deepEqual((await menuItems(o)).map((x) => x.split(' ')[0]), ['Визуализируй']);
+  await o.keyboard.press('Enter');
+  assert.equal(await menuItems(o), null, 'picking closes the menu');
+  assert.equal(await box.inputValue(), '', 'the command word leaves the box');
+  assert.equal(await o.locator('.step.active .ask .chip.on').textContent(), 'Визуализируй', 'its chip lights up');
+  await o.keyboard.type('что-то');
+  await o.keyboard.press('Control+Enter');
+  await o.waitForFunction(() => document.querySelector('.step.active .ask textarea').value === '');
+  // Typed without the menu: "/почему тут пусто" sent at once.
+  await box.fill('/почему тут пусто');
+  await o.keyboard.press('Control+Enter');
+  await o.waitForFunction(() => document.querySelector('.step.active .ask textarea').value === '');
+  assert.deepEqual(sent.map((a) => [a.step, a.kind, a.text]), [['s1-1', 'visual', 'что-то'], ['s1-1', 'why', 'тут пусто']]);
+  // "@" and "#" work in the ask box too; Esc closes the menu and leaves the box open.
+  await box.type('#1.');
+  await waitMenu(o);
+  assert.deepEqual((await menuItems(o)).map((x) => x.split(' ')[0]), ['#1.1', '#1.2']);
+  await o.keyboard.press('Escape');
+  assert.equal(await menuItems(o), null);
+  assert.ok(await box.isVisible(), 'Esc closed only the menu');
+  assert.deepEqual(errors, []);
+});
+
+test('the chat menu: "/" commands, "@" people, "#" steps; arrows, Enter and Esc', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t);
+  const o = await owner();
+  await guest('Anna');
+  await o.waitForFunction(() => people.some((p) => p.name === 'Anna'));
+  await o.click('#chat-input');
+  await o.keyboard.type('/');
+  await waitMenu(o);
+  const cmds = await menuItems(o);
+  for (const w of ['/клод', '/почему', '/визуализируй', '/шаг', '/беру', '/поручить', '/лс', '/метка', '/отключить']) assert.ok(cmds.some((x) => x.endsWith(w)), w + ' is listed');
+  await o.keyboard.type('по');
+  assert.ok((await menuItems(o)).some((x) => x.endsWith('/почему')));
+  await o.keyboard.press('Escape');
+  assert.equal(await menuItems(o), null, 'Esc closes the menu');
+  assert.equal(await o.inputValue('#chat-input'), '/по', 'and keeps the text');
+  await o.fill('#chat-input', '');
+  await o.type('#chat-input', '@');
+  await waitMenu(o);
+  assert.deepEqual((await menuItems(o)).map((x) => x.split(' ').slice(1, 2)[0]), ['Claude', 'Anna']);
+  await o.keyboard.press('ArrowDown');
+  await o.keyboard.press('Tab');
+  assert.equal(await o.inputValue('#chat-input'), '@Anna ');
+  await o.type('#chat-input', 'see #');
+  await waitMenu(o);
+  assert.deepEqual((await menuItems(o)).map((x) => x.split(' ')[0]), ['#1', '#1.1', '#1.2']);
+  await o.locator('#bugless-suggest .sg-item', { hasText: '#1.2' }).click(); // a click picks too
+  assert.equal(await o.inputValue('#chat-input'), '@Anna see #1.2 ');
+  await o.keyboard.press('Enter');
+  await feedHas(o, 'see');
+  assert.deepEqual(errors, []);
+});
+
+test('a mark with @name: the named person gets a toast and the chat badge', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t, { viewport: { width: 1280, height: 800 } });
+  const o = await owner();
+  const g = await guest('Anna');
+  const me = await o.evaluate(() => myName());
+  await g.waitForFunction((n) => people.some((p) => p.name === n), me);
+  await g.click('#tool-ping');
+  const r = await g.evaluate(() => { const b = els['s1-1'].root.getBoundingClientRect(); return { x: b.left, y: b.top }; });
+  await g.mouse.move(r.x + 20, r.y + 6);
+  await g.mouse.down();
+  await g.mouse.move(r.x + 200, r.y + 50, { steps: 4 });
+  await g.mouse.up();
+  const words = g.locator('.ping-form textarea');
+  await words.waitFor({ state: 'visible' });
+  await words.type('@');
+  await waitMenu(g);
+  assert.ok((await menuItems(g)).some((x) => x.includes(me)), 'the owner is in the list');
+  await g.keyboard.press('Enter'); // picks, does not send
+  assert.equal(await g.locator('.ping-form').count(), 1);
+  assert.equal(await words.inputValue(), `@${me} `);
+  await g.keyboard.type('посмотри');
+  await g.keyboard.press('Enter');
+  await o.locator('.toast', { hasText: `Anna отметил(а) вас: @${me} посмотри` }).waitFor({ timeout: 4000 });
+  assert.equal(await o.locator('#chat-badge').isVisible(), true, 'the chat button shows the unread badge');
+  assert.match(await o.locator('#chat-badge').getAttribute('class'), /for-me/);
+  assert.deepEqual(errors, []);
+});

@@ -822,7 +822,9 @@ async function handle(req, res) {
     // An area, not a point: rw is its width in column widths, rh its height in pixels; both or neither, clamped to a sane size.
     const area = Number.isFinite(d.rw) && Number.isFinite(d.rh) && d.rw > 0 && d.rh > 0
       ? { rw: Math.round(Math.min(d.rw, 2) * 1000) / 1000, rh: Math.round(Math.min(d.rh, 20000)) } : {};
-    addChat({ kind: 'event', ping: true, from, color, anchor: d.anchor, rx: Math.round(d.rx * 1000) / 1000, ry: Math.round(d.ry), ...area, text: typeof d.text === 'string' ? d.text.trim().slice(0, 300) : '' });
+    // to: the people the mark calls by @Name. The mark stays everyone's; their pages show it like a mention.
+    const notify = Array.isArray(d.to) ? [...new Set(d.to.filter((n) => typeof n === 'string').map(cleanName).filter(Boolean))].slice(0, 20) : [];
+    addChat({ kind: 'event', ping: true, from, color, anchor: d.anchor, rx: Math.round(d.rx * 1000) / 1000, ry: Math.round(d.ry), ...area, text: typeof d.text === 'string' ? d.text.trim().slice(0, 300) : '', ...(notify.length ? { notify } : {}) });
     return send(res, 204);
   }
   // Two roles: the developer who started the run decides; everyone who came by the link reviews. Only the developer removes someone.
