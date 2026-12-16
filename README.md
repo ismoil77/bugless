@@ -19,6 +19,8 @@
 | `/bugless:recheck` | После починки: только сломанные шаги и шаги с замечаниями прошлого прогона. У каждого шага «Было» (статус, комментарий, скрин) и «Что исправлено» (файл:строка), в итоге вердикт: исправлено, лучше, не исправлено, хуже |
 | `/bugless:pick` | Без прогона: какие шаблоны и правила подходят к текущему изменению и что проверить в первую очередь |
 | `/bugless:setup` | Один раз на проект: Claude сам заполняет `.bugless/` (стенд, логины, данные, правила, свои шаблоны) из репозитория |
+| `/bugless:share` | Дать проверить другим. Проще всего кнопкой «Поделиться» на странице: Wi-Fi одним кликом или HTTPS-ссылка через Cloudflare без аккаунта. Каждый вводит имя один раз; видны курсоры, кто на каком шаге и чьи отметки. [docs/share.md](docs/share.md) |
+| `/bugless:stand` | Упаковать стенд с готовой тестовой базой (или кнопка «Стенд» → «Собрать стенд»): проверяющий жмёт «Стенд» и запускает один файл. Переносной вариант для Windows, Linux и macOS: без установки, без админа и без перезагрузки |
 | `/bugless resume` | Продолжить незаконченный прогон |
 | `/bugless collect` | Итог последнего прогона с диска |
 
@@ -54,7 +56,7 @@ templates/           17 шаблонов сценариев: form, auth, list, u
                      realtime, dates, background-jobs
 examples/            готовые прогоны: email-sign-in (форма входа), email-sign-in-again (перепроверка),
                      orders-api (API), ui-check (скрины)
-skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html, server.js, shots.js, тесты
+skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html (+ page/: стили и скрипты страницы), server.js, shots.js, тесты
 skills/quick|ui|api|recheck|pick|setup/   отдельные скилы
 project-template/    заготовка папки .bugless для проекта
 ```
@@ -95,6 +97,7 @@ node --test skills/bugless/server.test.js skills/bugless/page.test.js
 ```sh
 node demo/run.js          # прогон: найдите баги, спросите Claude, оставьте общие замечания
 node demo/run.js again    # перепроверка на исправленной версии: «Было» и «Что исправлено»
+node demo/shop/run.js     # вдвоём: «Поделиться», курсоры, ответы Claude, «Стенд»
 ```
 
 Тесты гоняются в GitHub Actions на Linux, macOS и Windows (`.github/workflows/test.yml`).

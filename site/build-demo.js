@@ -4,7 +4,12 @@
 const fs = require('fs');
 const path = require('path');
 const here = __dirname;
-const page = fs.readFileSync(path.join(here, '..', 'skills', 'bugless', 'page.html'), 'utf8');
+// The page's styles and scripts in page/ go in inline, so the demo stays one file.
+const pageDir = path.join(here, '..', 'skills', 'bugless');
+const inline = (f) => fs.readFileSync(path.join(pageDir, 'page', f), 'utf8');
+const page = fs.readFileSync(path.join(pageDir, 'page.html'), 'utf8')
+  .replace(/<link rel="stylesheet" href="page\/([a-z0-9-]+\.css)">/g, (_, f) => '<style>\n' + inline(f) + '</style>')
+  .replace(/<script src="page\/([a-z0-9-]+\.js)"><\/script>/g, (_, f) => '<script>\n' + inline(f) + '</script>');
 const steps = JSON.parse(fs.readFileSync(path.join(here, 'demo-steps.json'), 'utf8'));
 const files = {};
 for (const st of steps.scenarios.flatMap((s) => s.steps)) {

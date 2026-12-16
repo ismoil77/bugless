@@ -1,0 +1,11 @@
+{
+  "app": "app",
+  "start": "node app.js",
+  "env": {
+    "PORT": "3100",
+    "DATABASE_URL": "postgres://postgres@127.0.0.1:{pgport}/shop",
+    "BUGLESS_PG": "../tools/node_modules/pg"
+  },
+  "db": { "name": "shop", "port": 54329, "postgres": 16 },
+  "node": 22
+}
