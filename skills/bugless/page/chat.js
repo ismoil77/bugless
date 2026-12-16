@@ -35,19 +35,24 @@ async function loadChat() {
   if (!list.length) $('feed').append(el('p', { class: 'empty' }, T.chatEmpty));
 }
 const timeOf = (at) => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-// Message text: `code`, **bold**, #1.2 (a step: click opens it), #2 (a scenario), @Name.
+// Message text: `code`, names in «quotes», bare addresses and emails (copied on click), **bold**, #1.2 (a step: click opens it), #2 (a scenario), @Name.
 function chatText(text) {
   const out = [];
-  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|#(\d+(?:\.\d+)?)\b|@([\p{L}\p{N}_.-]+)/gu;
+  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(«[^«»\n]{1,120}»|“[^“”\n]{1,120}”|"[^"\n]{1,120}")|(https?:\/\/[^\s`<>«»"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)|#(\d+(?:\.\d+)?)\b|@([\p{L}\p{N}_.-]+)/gu;
   let last = 0, m;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
-    if (m[1]) out.push(el('code', {}, m[1].slice(1, -1)));
+    if (m[1]) out.push(chip(m[1].slice(1, -1)));
     else if (m[2]) out.push(el('b', {}, m[2].slice(2, -2)));
-    else if (m[3]) {
-      const ref = m[3], step = stepByRef(ref), sc = !ref.includes('.') && scenarios[Number(ref) - 1];
+    else if (m[3]) out.push(document.createTextNode(m[3][0]), chip(m[3].slice(1, -1), 'name'), document.createTextNode(m[3].slice(-1)));
+    else if (m[4]) {
+      const value = m[4].replace(/[.,;:!?)\]»]+$/, ''); // the sentence's own punctuation stays text
+      out.push(chip(value));
+      re.lastIndex = m.index + value.length;
+    } else if (m[5]) {
+      const ref = m[5], step = stepByRef(ref), sc = !ref.includes('.') && scenarios[Number(ref) - 1];
       out.push(step || sc ? el('button', { class: 'ref', type: 'button', onclick: () => goRef(ref) }, '#' + ref) : document.createTextNode('#' + ref));
-    } else out.push(el('span', { class: 'mention' }, '@' + m[4]));
+    } else out.push(el('span', { class: 'mention' }, '@' + m[6]));
     last = re.lastIndex;
   }
   if (last < text.length) out.push(document.createTextNode(text.slice(last)));

@@ -60,14 +60,52 @@ function icon(name) {
 }
 
 // Plain text with `code` spans; everything goes through textContent, never innerHTML.
+// Bare addresses and emails become value chips; names in «ёлочках» or "quotes" (a button, a page, a title to search for)
+// become name chips: the quotes stay as text, the name inside copies on click.
+const BARE = /https?:\/\/[^\s`<>«»"']+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+|«([^«»\n]{1,120})»|“([^“”\n]{1,120})”|"([^"\n]{1,120})"/g;
+function chips(text) {
+  const out = [];
+  let at = 0;
+  for (const m of text.matchAll(BARE)) {
+    const name = m[1] ?? m[2] ?? m[3];
+    if (name !== undefined) {
+      if (!name.trim()) continue;
+      out.push(text.slice(at, m.index), m[0][0], { name }, m[0].slice(-1));
+      at = m.index + m[0].length;
+      continue;
+    }
+    const value = m[0].replace(/[.,;:!?)\]»]+$/, ''); // the sentence's own punctuation stays text
+    out.push(text.slice(at, m.index), { code: value });
+    at = m.index + value.length;
+  }
+  out.push(text.slice(at));
+  return out.filter((x) => x !== '');
+}
 function rich(text) {
-  return String(text || '').split('`').map((part, i) => {
-    if (i % 2 === 0) return document.createTextNode(part);
-    return el('code', { title: T.copy, onclick: (e) => {
-      e.stopPropagation();
-      copyText(part).then(() => toast('success', T.copied, { description: part, duration: 2000, icon: 'copy' }), () => {});
-    } }, part);
-  });
+  return String(text || '').split('`').flatMap((part, i) => (i % 2 === 0 ? chips(part) : [{ code: part }])).map((x) => {
+    if (typeof x === 'string') return document.createTextNode(x);
+    return x.name !== undefined ? chip(x.name, 'name') : chip(x.code);
+  }).reduce((out, node, i, all) => {
+    // «Name»: the quotes stay glued to a short name, so a line never ends with a lone «.
+    const prev = all[i - 1], next = all[i + 1];
+    if (node.className === 'name-chip' && node.textContent.length <= 40 && prev?.nodeType === 3 && next?.nodeType === 3) {
+      const open = prev.textContent.slice(-1), close = next.textContent[0];
+      prev.textContent = prev.textContent.slice(0, -1);
+      next.textContent = next.textContent.slice(1);
+      out.pop();
+      out.push(...(prev.textContent ? [prev] : []), el('span', { class: 'name-wrap' }, open, node, close));
+      return out;
+    }
+    out.push(node);
+    return out;
+  }, []).filter((n) => n.nodeType !== 3 || n.textContent);
+}
+// A value to open, type or copy: shown as code, copied on click. A name (kind 'name') keeps the text's own font.
+function chip(part, kind) {
+  return el(kind === 'name' ? 'span' : 'code', { ...(kind === 'name' ? { class: 'name-chip' } : {}), title: T.copy, onclick: (e) => {
+    e.stopPropagation();
+    copyText(part).then(() => toast('success', T.copied, { description: part, duration: 2000, icon: 'copy' }), () => {});
+  } }, part);
 }
 
 // Expected text: one block per line; consecutive "- " lines form one list (blank lines are skipped and do not end it).
