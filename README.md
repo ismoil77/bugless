@@ -1,5 +1,7 @@
 # bugless
 
+[![CI](https://github.com/ismoil77/bugless/actions/workflows/ci.yml/badge.svg)](https://github.com/ismoil77/bugless/actions/workflows/ci.yml) [![CodeQL](https://github.com/ismoil77/bugless/actions/workflows/codeql.yml/badge.svg)](https://github.com/ismoil77/bugless/actions/workflows/codeql.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Плагин для Claude Code: ручная e2e-проверка фичи, которую Claude только что сделал. Цель — меньше AI-багов, которые доходят до людей.
 
 `/bugless` в той же сессии: Claude читает diff и контекст проекта, поднимает стенд, готовит данные и файлы, подбирает шаблоны сценариев и открывает страницу с шагами. Ты отмечаешь шаги («Работает», «С замечаниями», «Не работает»), пишешь комментарии, прикладываешь скрины (и рисуешь на них стрелки). Прямо по ходу можно **спросить Claude** про любой шаг, ответ появится под шагом. По «Завершить» итог приходит в сессию, и Claude предлагает починки.
@@ -89,8 +91,11 @@ claude plugin install bugless@bugless          # насовсем
 ## Разработка
 
 ```sh
-node --test skills/bugless/server.test.js skills/bugless/page.test.js
+node scripts/check.js               # синтаксис, JSON, манифесты
+node --test "skills/**/*.test.js"   # все тесты (браузерные нужны Playwright)
 ```
+
+Подробнее в [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Попробовать руками на демо-приложении с двумя спрятанными багами ([demo/README.md](demo/README.md)):
 
@@ -100,7 +105,7 @@ node demo/run.js again    # перепроверка на исправленно
 node demo/shop/run.js     # вдвоём: «Поделиться», курсоры, ответы Claude, «Стенд»
 ```
 
-Тесты гоняются в GitHub Actions на Linux, macOS и Windows (`.github/workflows/test.yml`).
+CI в GitHub Actions: проверки и все тесты на Linux, macOS и Windows (Node 22, 24, 26), браузерные тесты в Chromium, CodeQL. Тег `vX.Y.Z` публикует релиз с архивом. Уязвимости: [SECURITY.md](SECURITY.md).
 
 Перед прогоном Claude проверяет, что каждый логин из «Подготовлено» реально входит так, как это делает браузер. Тестовые записи после прогона попадают в `cleanup`: Claude спросит, удалить их или оставить для перепроверки.
 
