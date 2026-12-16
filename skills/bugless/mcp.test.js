@@ -185,7 +185,8 @@ test('mcp: tools act on the page as Claude', async (t) => {
   await until(async () => !JSON.parse((await req(s.port, '/presence')).body).some((p) => p.name === 'Claude'));
 
   s.child.kill();
-  await until(() => !fs.existsSync(path.join(dir, 'server.json')));
+  // Windows ends the process at once (no SIGTERM handler runs), so only there server.json may stay behind.
+  if (process.platform !== 'win32') await until(() => !fs.existsSync(path.join(dir, 'server.json')));
 });
 
 test('agent endpoints: only this computer, without a browser Origin, with the run name', async () => {
