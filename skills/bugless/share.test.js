@@ -311,11 +311,13 @@ test('the owner turns HTTPS sharing on and off from the page; guests come in onl
   }
   assert.equal(info.https.status, 'on', JSON.stringify(info));
   assert.equal(info.https.page, host);
-  assert.equal(info.https.app, `quick-test-${s.port + 1}.trycloudflare.com`); // the app proxy got its own tunnel
+  // The app proxy got its own tunnel (its port is the next free one, not always page + 1).
+  assert.match(info.https.app, /^quick-test-\d+\.trycloudflare\.com$/);
+  assert.notEqual(info.https.app, host);
   const token = info.links.find((l) => l.kind === 'https').page.split('?t=')[1];
   const run = await req(s.port, '/run', { host, headers: { cookie: 'bugless_t=' + token } });
   assert.equal(JSON.parse(run.body).guest, true);
-  assert.equal(JSON.parse(run.body).app.to, `https://quick-test-${s.port + 1}.trycloudflare.com`);
+  assert.equal(JSON.parse(run.body).app.to, `https://${info.https.app}`);
   assert.equal((await req(s.port, '/share', { host, headers: { cookie: 'bugless_t=' + token } })).status, 403); // owner only
   assert.equal((await put(s.port, '/share', { https: false })).status, 200);
   assert.equal((await req(s.port, '/run', { host, headers: { cookie: 'bugless_t=' + token } })).status, 403);
