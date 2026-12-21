@@ -76,15 +76,18 @@ project-template/    заготовка папки .bugless для проект�
 
 ## Как работают вопросы без API
 
-Вопрос со страницы сохраняется в `asks/<id>.json` прогона. Фоновая команда `server.js --wait` завершается, как только он появился, и Claude Code будит твою сессию. Claude смотрит шаг, твой статус, комментарий и скрины, отвечает (или чинит, если просили «Почини») в `asks/<id>.answer.md` и снова запускает слушатель. Страница показывает ответ под шагом через пару секунд.
+Вопрос со страницы сохраняется в `asks/<id>.json` прогона. Фоновая команда `server.js --wait` завершается, как только он появился, и Claude Code будит твою сессию. Claude смотрит шаг, твой статус и комментарий (скрины остаются на странице и в чат не грузятся, чтобы не тратить лимиты), отвечает (или чинит, если просили «Почини») в `asks/<id>.answer.md` и снова запускает слушатель. Страница показывает ответ под шагом через пару секунд.
 
 ## Установка
 
+Две команды в терминале (или то же самое через `/plugin` внутри Claude Code):
+
 ```sh
-claude --plugin-dir /path/to/bugless          # на одну сессию
-claude plugin marketplace add /path/to/bugless
-claude plugin install bugless@bugless          # насовсем
+claude plugin marketplace add ismoil77/bugless
+claude plugin install bugless@bugless
 ```
+
+Обновить потом: `claude plugin marketplace update bugless`. Для разработки на одну сессию: `claude --plugin-dir /path/to/bugless`.
 
 Нужен Node.js (любой LTS). Для `/bugless ui` — Playwright в проекте или на машине (`npm i -D playwright && npx playwright install chromium`).
 

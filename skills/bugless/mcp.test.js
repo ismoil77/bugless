@@ -81,6 +81,7 @@ function mcpClient(cwd) {
   const tool = async (name, args = {}) => {
     const r = await rpc('tools/call', { name, arguments: args });
     assert.ok(r.result, JSON.stringify(r));
+    assert.ok(r.result.content.every((c) => c.type === 'text'), 'tools return text only, never image data');
     return { text: r.result.content.map((c) => c.text).join('\n'), isError: !!r.result.isError };
   };
   return { child, rpc, tool, notify: (method) => child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method }) + '\n') };
@@ -146,6 +147,8 @@ test('mcp: tools act on the page as Claude', async (t) => {
   const res = await c.tool('bugless_results');
   assert.match(res.text, /1\.2 · s1-2/);
   assert.match(res.text, /сломано — «После входа белый экран»/);
+  // Results give file paths and a rule not to open pictures.
+  assert.match(res.text, /Картинки и видео не открывать/);
   const one = await c.tool('bugless_results', { step: '1.2' });
   assert.match(one.text, /Ожидается: Открылся кабинет/);
 

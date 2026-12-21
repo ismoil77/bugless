@@ -1,7 +1,7 @@
 {
   "name": "bugless",
   "description": "Manual e2e checks of the feature you just built: steps from templates and project context, a page with statuses, screenshots and live questions to Claude, results back in the session.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": {
     "name": "Ismoil",
     "url": "https://github.com/ismoil77"
