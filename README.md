@@ -8,6 +8,25 @@
 
 Без API-ключей: всё идёт через твою сессию Claude Code. Без npm-пакетов: нужен только Node.js.
 
+## Установка
+
+Нужен [Node.js](https://nodejs.org) (любой LTS) и Claude Code. Одна строка в терминале:
+
+```sh
+claude plugin marketplace add ismoil77/bugless && claude plugin install bugless@bugless
+```
+
+Или прямо в Claude Code, по очереди:
+
+```
+/plugin marketplace add ismoil77/bugless
+/plugin install bugless@bugless
+```
+
+Потом перезапустить Claude Code и в папке своего проекта написать `/bugless`. Обновить позже: `claude plugin marketplace update bugless && claude plugin update bugless@bugless`.
+
+Простая версия, только список шагов рядом с приложением и расширение для Chrome: [bugless-lite](https://github.com/ismoil77/bugless-lite). Ставится из этого же источника: `claude plugin install bugless-lite@bugless`.
+
 Почему так устроено и чем отличается от testdrive: [docs/research.md](docs/research.md). Насколько точны чек-листы и как это меряется: [docs/accuracy-research.md](docs/accuracy-research.md).
 
 ## Скилы (команды)
@@ -78,18 +97,13 @@ project-template/    заготовка папки .bugless для проект�
 
 Вопрос со страницы сохраняется в `asks/<id>.json` прогона. Фоновая команда `server.js --wait` завершается, как только он появился, и Claude Code будит твою сессию. Claude смотрит шаг, твой статус и комментарий (скрины остаются на странице и в чат не грузятся, чтобы не тратить лимиты), отвечает (или чинит, если просили «Почини») в `asks/<id>.answer.md` и снова запускает слушатель. Страница показывает ответ под шагом через пару секунд.
 
-## Установка
-
-Две команды в терминале (или то же самое через `/plugin` внутри Claude Code):
+## Запуск из папки (для разработки)
 
 ```sh
-claude plugin marketplace add ismoil77/bugless
-claude plugin install bugless@bugless
+claude --plugin-dir /path/to/bugless          # на одну сессию
 ```
 
-Обновить потом: `claude plugin marketplace update bugless`. Для разработки на одну сессию: `claude --plugin-dir /path/to/bugless`.
-
-Нужен Node.js (любой LTS). Для `/bugless ui` — Playwright в проекте или на машине (`npm i -D playwright && npx playwright install chromium`).
+Для `/bugless ui` нужен Playwright в проекте или на машине (`npm i -D playwright && npx playwright install chromium`).
 
 ## Разработка
 

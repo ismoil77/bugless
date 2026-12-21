@@ -1,8 +1,22 @@
 {
   "name": "bugless",
-  "description": "The bugless plugin for Claude Code.",
-  "owner": { "name": "ismoil77" },
+  "description": "bugless and bugless-lite: manual e2e checks for Claude Code.",
+  "owner": {
+    "name": "ismoil77"
+  },
   "plugins": [
-    { "name": "bugless", "source": "./", "description": "Manual e2e checks with templates, project context and live questions to Claude." }
+    {
+      "name": "bugless",
+      "source": "./",
+      "description": "Manual e2e checks with templates, project context and live questions to Claude."
+    },
+    {
+      "name": "bugless-lite",
+      "source": {
+        "source": "github",
+        "repo": "ismoil77/bugless-lite"
+      },
+      "description": "Simple manual checks: a plain step list next to the app (narrow window or Chrome side panel)."
+    }
   ]
 }
