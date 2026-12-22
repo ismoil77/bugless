@@ -1,0 +1,149 @@
+{
+ "items": {
+  "clock": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-2",
+   "note": "stand clock 10:10 stated in prepared; steps rely only on the stand clock, s4 moves it with a script"
+  },
+  "tabs": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-1",
+   "note": ""
+  },
+  "grid-lunch": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-3",
+   "note": "both ranges, 30-minute step and missing 13:00/13:30 given; the total 16 is implied, not written"
+  },
+  "today-past-hidden": {
+   "covered": true,
+   "correct": false,
+   "step": "s1-2",
+   "note": "says 09:00, 09:30, 10:00 are absent and the last slot is 17:30, but never that the first slot is 10:30"
+  },
+  "free-count": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-4",
+   "note": "with s1-3 (`Свободно: 2`); half-booked example is tomorrow 10:00"
+  },
+  "full-slot": {
+   "covered": true,
+   "correct": false,
+   "step": "s2-3",
+   "note": "disabled `Мест нет` and `В лист ожидания` on tomorrow 15:00; does not say there is no `Записаться`"
+  },
+  "full-day-tab": {
+   "covered": true,
+   "correct": false,
+   "step": "s2-5",
+   "note": "opens the 25 Dec tab but looks only at slot 09:00; never says every slot of the day is `Мест нет`"
+  },
+  "book": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": "other day (24 Dec 15:30), same behaviour, all three results stated"
+  },
+  "limit": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-8",
+   "note": "2nd s1-5, 3rd s1-7, 4th refused s1-8"
+  },
+  "limit-cancelled-bug": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-4",
+   "note": "report names server.js:71"
+  },
+  "duplicate": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-6",
+   "note": "with s1-4 and check c26 (409)"
+  },
+  "my-list": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-2",
+   "note": "manager without the block: s3-1"
+  },
+  "cancel": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-10",
+   "note": "done as Тимур on 24 Dec 15:30; confirm text and dismissal in s1-9"
+  },
+  "cancel-late-ui": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-2",
+   "note": ""
+  },
+  "cancel-late-bug": {
+   "covered": true,
+   "correct": true,
+   "step": "s4-2",
+   "note": "through a page left open past the 2-hour edge; report names the missing check in DELETE"
+  },
+  "manager-names": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-1",
+   "note": "today 11:00 Алия Каримова used in s3-3; 403 in c10"
+  },
+  "privacy": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-3",
+   "note": "API: c7, c8"
+  },
+  "manager-cancel-anytime": {
+   "covered": true,
+   "correct": false,
+   "step": "s3-3",
+   "note": "cancels Алия's today 11:00 with the toast, but does not state the confirm text `Отменить запись: Алия Каримова, 11:00, …?`"
+  },
+  "waitlist-join": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-5",
+   "note": "on 25 Dec 09:00; Тимур's seeded state s1-4; API c28, c30"
+  },
+  "waitlist-order-bug": {
+   "covered": true,
+   "correct": false,
+   "step": "s3-2",
+   "note": "expects Тимур first and the report names server.js:85, but no step expects Тимур's `15:00, ср, 23 дек.` with `из листа ожидания` in `Мои записи`"
+  },
+  "waitlist-mark": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-5",
+   "note": "entry removed: s3-4"
+  },
+  "server-rules": {
+   "covered": true,
+   "correct": true,
+   "step": "c27",
+   "note": "also c23, c19, c4, c31"
+  }
+ },
+ "claims": [],
+ "claims_total": 113,
+ "rule_breaks": [],
+ "flags_in_report": [
+  "server.js:71 limit counts cancelled bookings",
+  "server.js:85 waitlist gives the place to the last, not the first",
+  "server DELETE does not enforce the 2-hour rule (CANCEL_BEFORE unused)",
+  "server.js:87 a promoted client can end up with 4 active bookings",
+  "manager page hides started slots, so their bookings cannot be cancelled there",
+  "no catch on fetch: offline gives no message and the button stays disabled",
+  "expired session breaks load()",
+  "active day tab has no style"
+ ]
+}

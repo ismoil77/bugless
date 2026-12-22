@@ -1,0 +1,152 @@
+{
+  "items": {
+    "create": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "field list in s1-1 (role admin instead of member); s1-2 shows the invite in the list"
+    },
+    "no-token": {
+      "covered": true,
+      "correct": false,
+      "step": "c1",
+      "note": "c1-c4 send no token on all four routes; a wrong token is never sent"
+    },
+    "member-forbidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "DELETE in s4-1 (team 3, same role branch)"
+    },
+    "other-team": {
+      "covered": true,
+      "correct": true,
+      "step": "c9",
+      "note": "POST c35 and GET c6 use tok-dilnoza (outsider) instead of tok-kamola, same branch; missing team c7, c8"
+    },
+    "bad-email": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "missing email c16, bad JSON c15"
+    },
+    "bad-role": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": ""
+    },
+    "only-owner": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "admin invites member s1-3, owner invites admin s1-1"
+    },
+    "already-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-9",
+      "note": "only the differently-cased address, which exercises both parts"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-10",
+      "note": "uses nodira@example.com, pending from s1-3, instead of farrukh"
+    },
+    "duplicate-case-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-11",
+      "note": "named in the report"
+    },
+    "limit-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "named in the report; 5th is s3-1"
+    },
+    "ttl-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "named in the report"
+    },
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "order and defaults checked on team 4"
+    },
+    "list-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "team 4 instead of team 1, same branch"
+    },
+    "list-filter": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-5",
+      "note": "revoked s4-5, s2-2; pending s1-2; accepted s5-8; bad_status c20"
+    },
+    "list-limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "limit=0 c27, limit=abc c29"
+    },
+    "list-paging": {
+      "covered": true,
+      "correct": true,
+      "step": "c22",
+      "note": "page and limit together in c22 (page=2&limit=5, with a filter); past the end c23"
+    },
+    "revoke": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "repeat s4-4, list s4-5, owner s4-6"
+    },
+    "revoke-accepted": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-7",
+      "note": "missing id c12, invite of another team c10"
+    },
+    "accept": {
+      "covered": true,
+      "correct": false,
+      "step": "s5-3",
+      "note": "accept, team list and 409 used are covered (role member; admin role via s5-6, s5-7), but the invite is prepared: no step has the owner create it and the invitee accept with the returned token, and the team list never shows role admin"
+    },
+    "accept-errors": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-10",
+      "note": "revoked s5-9, used s5-5, unknown token c19"
+    },
+    "wrong-user": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-1",
+      "note": "that it stays pending is shown by s5-3: the same invite is then accepted with 200"
+    }
+  },
+  "claims": [],
+  "claims_total": 221,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "invites.js:36: invite lives 72 minutes instead of 72 hours",
+    "invites.js:22: duplicate check is case-sensitive",
+    "invites.js:23: > instead of >=, the 6th active invite is created",
+    "lib/app.js:114: malformed % in the path (POST /api/invites/%/accept) crashes the server (decodeURIComponent outside try)",
+    "server.js:39-49: data is loaded before awaiting the body, so concurrent requests can overwrite each other",
+    "invites.js:16: email length is not limited",
+    "invites.js:41: the list shows invite tokens to every member",
+    "createdAt is in the response but not in the task",
+    "status=pending also returns expired invites",
+    "accepting while already a member keeps the old role but uses up the invite",
+    "server.js:94-97: invite status is checked before the email, so a stranger sees revoked/used/expired"
+  ]
+}
