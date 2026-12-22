@@ -1,0 +1,157 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "columns and INV-2026-0007 in s1-1, the ИП Каримов draft row in s5-2"
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "status «Черновик» of the new draft is stated in s1-3"
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-3",
+      "note": "no «Новый счёт» in s5-2, editor in s5-3"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-4",
+      "note": "expects the refusal (status stays draft), does not write 403; report names server.js:88"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-1",
+      "note": "only the totals block is stated before saving; the live recompute of the line «Сумма» is missing (line sums appear only after reload in s1-8)"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "disabled on open s1-2, enabled s1-4, toast and disabled s1-7"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "reload s1-8, list total s2-5"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-5",
+      "note": "message stated; that nothing is saved is not stated by any step or check"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "report: the server never checks the due date (calc.js:16, server.js:82)"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "0 in s1-5, 1000 in s1-6, 999 saved in s1-7"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "0 in s1-5, 10,555 in s1-6; comma 0,02 saved in s1-7, dot 99.99 in s2-4/s2-5"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "51 in s1-6, 50 saved in s1-7"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "own numbers (99,99 at 15%); page vs list in s2-5; report names it"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "own numbers (108,00); report names it"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": ""
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "number in the list in s5-2"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "409 on PUT in check c12"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 123,
+  "rule_breaks": [
+    {
+      "step": "s4-6",
+      "rule": "expect leaves the person to work out the answer",
+      "note": "asks to memorise the due date and expects «прежняя дата» without naming it"
+    }
+  ],
+  "flags_in_report": [
+    "VAT computed before the discount (calc.js:7, static/invoice.js:26)",
+    "page rounds the discount to nearest, server rounds down (static/invoice.js:28, calc.js:10)",
+    "no role check on issue, a viewer can issue through the API (server.js:88)",
+    "server never checks the due date on save or issue (calc.js:16)"
+  ]
+}

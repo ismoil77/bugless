@@ -1,0 +1,12 @@
+bugless: ok, 6 scenarios, 35 steps
+Prepared: in data.json, on top of the seed, teams 7 «Магазин» (52 invites), 8 «Доставка» (4 active + 1 expired) and 9 «Сервис» (invites `inv-dilnoza` and `inv-anna`); all 5 tokens answer 200. Seed records are unchanged, but the steps revoke seed invite 3. Fits until 2026-12-25 06:07 UTC. `node seed.js` wipes it; to put it back, run `node .bugless/threads/2026-12-14-eval-19/prepare.js` from the project root. Templates: api, permissions, list, dates.
+Restore: nothing. Cleanup: teams 7–9 and whatever the steps create or revoke (`node seed.js` resets everything).
+Likely bugs (all 35 requests were run on a throwaway copy on another port; only the steps named here differed from `expect`):
+- invites.js:36: an invite lives 72 minutes, not 72 hours (`TTL_HOURS * 60 * 1000`) → s1-2
+- invites.js:22: the duplicate check is case-sensitive (`===`), `Gulnora@Example.COM` gets 201 instead of 409 `duplicate` → s3-1
+- invites.js:23: `pending.length > MAX_PENDING` lets a sixth active invite through (201 instead of 409 `limit`) → s3-4, and the list after it → s3-5 (today `total` is 7 and `sixth@example.com` is there)
+- server.js:39-49: data is loaded before waiting for the body and saved after, so two overlapping requests lose a write: on a throwaway copy both answered 201 with the same id and only one invite was stored. No step: the page sends one request at a time
+Not handled in code: lib/app.js:114 (old code, reached by the new token route): `POST /api/invites/%/accept` crashes the whole server, confirmed on the copy; do not try it on the stand. invites.js:16: no email length limit.
+Not settled: the list gives every invite's `token` to a `member` too (invites.js:41, s1-3); `status=pending` also returns expired invites (server.js:65); answers carry `createdAt`, which the task does not name (s1-1); accepting when already in the team keeps the old role but answers with the invite's role (server.js:99-102); an active invite in another team does not block a new one (s6-6).
+Left to checks.json (did not fit 35 steps or the page cannot send it; the review checked: all covered): 400 `bad_json`, missing `email`/`role`, 401 and 404 on all routes (c1, c4, c5, c19-c21, c34, c36-c38), 422 `bad_status` (c25), unknown invite id and token, `page`/`limit` zero, negative, not a number, past the end.
+Not prepared: an invite about to expire, since the start time of the check is unknown; expiry is covered by `inv-expired` (s6-2) and `late@example.com` (s3-3).

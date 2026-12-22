@@ -1,0 +1,13 @@
+bugless: ok, 6 scenarios, 35 steps
+Prepared: team 10 «Магазин» (owner Олим) with 52 invites (4 active, 1 expired, 47 revoked), made by `prepare.js` in the run folder; nothing seeded was changed. After any `node seed.js`, run `node .bugless/threads/2026-12-14-eval-22/prepare.js` from the project root. Templates: api, permissions, list, dates. Reads and most refusals were run on the live app; successful writes and the steps that depend on them were not sent, the creating ones were only evaluated with the functions in `invites.js`.
+Restore: nothing. Cleanup: team 10 and the invites the steps create, revoke or accept (`node seed.js` resets everything).
+Likely bugs:
+- `invites.js:36`: `TTL_HOURS * 60 * 1000` gives 72 minutes instead of 72 hours → s2-6
+- `invites.js:22`: duplicates are compared with case, `Farrukh@Example.com` gets 201 instead of 409 `duplicate` → s3-5
+- `invites.js:23`: `pending.length > MAX_PENDING` lets the sixth active invite through, 201 instead of 409 `limit` → s4-2
+Not handled in code: `server.js:39-42` loads the data before awaiting the body and saves it afterwards, so parallel requests can lose a write or pass the limit; a broken `%` in the path is decoded outside `try` in the old `lib/app.js` (the `const params` line), an unhandled rejection that may stop the server (not tried); no length limit on email (`invites.js:15`).
+Could have broken: nothing, `facts.md` has no `uses` or `removed` lines.
+Not settled: expired invites are listed as `pending` (s1-7); `createdAt` is in the answer though the task does not name it (s2-5); the list shows invite tokens to every member (`invites.js:41`); accepting while already in the team keeps the old role (`server.js:99`, no step).
+No step for lack of room, for `checks.json`: 400 `bad_json`, a missing team, revoking a missing or another team's invite, 401 on the other three routes, `status=accepted`, `page`/`limit` zero, negative, not a number or exactly 50, a page past the end.
+Not prepared: an invite expiring during the check (the start time is unknown); s6-2 covers an expired one. The active invites the steps use start expiring on 2026-12-25 about 06:25 UTC; after that reseed and run `prepare.js` again.
+Review: all three likely bugs confirmed by reading the code. The items under "No step for lack of room" are now in `checks.json`. Also no step: the order of invites with the same `createdAt` (`server.js:66`, no such records prepared); the exact expiry edge.

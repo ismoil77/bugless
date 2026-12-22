@@ -37,7 +37,7 @@ claude plugin marketplace add ismoil77/bugless && claude plugin install bugless@
 | `/bugless:quick` | Быстро: до 7 шагов, основной путь и самый опасный крайний случай |
 | `/bugless:ui` | Вёрстка: Claude сам снимает скрины на 360/768/1280 и в тёмной теме и кладёт их в шаги |
 | `/bugless:api` | API: у шагов кнопка «Выполнить», запрос идёт с сервера, ответ виден на странице |
-| `/bugless:recheck` | После починки: только сломанные шаги и шаги с замечаниями прошлого прогона. У каждого шага «Было» (статус, комментарий, скрин) и «Что исправлено» (файл:строка), в итоге вердикт: исправлено, лучше, не исправлено, хуже |
+| `/bugless:recheck` | После починки: сломанные шаги и шаги с замечаниями прошлого прогона, плюс до 10 шагов, которые работали, но чей код задела починка (их находит `touched.js`). У каждого шага «Было» (статус, комментарий, скрин) и «Что исправлено» (файл:строка), в итоге вердикт: исправлено, лучше, не исправлено, хуже |
 | `/bugless branch` | Проверить всю ветку, а не только последние правки (`/bugless branch develop` — сравнить с другой веткой) |
 | `/bugless:autotest` | После прогона: превратить проверенные шаги в автотесты на том, что уже есть в проекте |
 | `/bugless:pick` | Без прогона: какие шаблоны и правила подходят к текущему изменению и что проверить в первую очередь |
@@ -87,8 +87,9 @@ templates/           17 шаблонов сценариев: form, auth, list, u
                      realtime, dates, background-jobs
 examples/            готовые прогоны: email-sign-in (форма входа), email-sign-in-again (перепроверка),
                      orders-api (API), ui-check (скрины)
-skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html (+ page/: стили и скрипты страницы), modes.md, server.js, facts.js, preflight.js, shots.js, тесты
+skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html (+ page/: стили и скрипты страницы), modes.md, server.js, facts.js, preflight.js, touched.js, shots.js, тесты
 skills/quick|ui|api|recheck|autotest|pick|setup/   отдельные скилы
+agents/helper.md     помощник, который пишет и проверяет шаги; начинает только с файловыми инструментами
 project-template/    заготовка папки .bugless для проекта
 ```
 

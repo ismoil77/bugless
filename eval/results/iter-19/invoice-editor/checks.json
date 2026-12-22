@@ -1,0 +1,1159 @@
+{
+  "logins": {
+    "accountant": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/login",
+        "body": {
+          "email": "acc@example.com",
+          "password": "acc-pass"
+        }
+      }
+    },
+    "viewer": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/login",
+        "body": {
+          "email": "view@example.com",
+          "password": "view-pass"
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "title": "Страница / без входа ведёт на вход",
+      "from": "server.js:9",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c2",
+      "title": "Страница /invoices без входа ведёт на вход",
+      "from": "server.js:9",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c3",
+      "title": "Страница /invoices/2 без входа ведёт на вход",
+      "from": "server.js:9",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices/2"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c4",
+      "title": "Создание счёта без входа ведёт на вход",
+      "from": "server.js:27",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/invoices/new"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c5",
+      "title": "Чтение счёта через API без входа",
+      "from": "server.js:67",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/2"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ],
+        "absent": [
+          "ИП Каримов",
+          "Доставка",
+          "Упаковка"
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "title": "Сохранение без входа",
+      "from": "server.js:74",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "title": "Выставление без входа",
+      "from": "server.js:89",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/invoices/2/issue"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c8",
+      "title": "Зритель не может создать счёт",
+      "from": "server.js:28",
+      "as": "viewer",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/invoices/new"
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "Нет доступа"
+        ]
+      }
+    },
+    {
+      "id": "c9",
+      "title": "Зритель не может сохранить черновик",
+      "from": "server.js:75",
+      "as": "viewer",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "forbidden"
+        ]
+      }
+    },
+    {
+      "id": "c10",
+      "title": "После отказов без входа и зрителю черновик прежний; зритель читает его через API",
+      "from": "server.js:66",
+      "as": "viewer",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/2"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"status\":\"draft\"",
+          "\"number\":null",
+          "\"client\":\"ИП Каримов\"",
+          "\"discount\":10",
+          "\"desc\":\"Доставка\",\"qty\":1,\"price\":4999,\"vat\":12",
+          "\"desc\":\"Упаковка\",\"qty\":3,\"price\":1250,\"vat\":0"
+        ],
+        "absent": [
+          "Проверка отказа"
+        ]
+      }
+    },
+    {
+      "id": "c11",
+      "title": "Список у зрителя: колонки, выставленный счёт с итогом, нет кнопки создания",
+      "from": "server.js:21",
+      "as": "viewer",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "<th>Номер</th><th>Клиент</th><th>Итого</th><th>Статус</th>",
+          "INV-2026-0007",
+          "ООО «Восток»",
+          "3 360,00 сум",
+          "Выставлен",
+          "Без номера",
+          "ИП Каримов",
+          "Черновик"
+        ],
+        "absent": [
+          "Новый счёт"
+        ]
+      }
+    },
+    {
+      "id": "c12",
+      "title": "Список у бухгалтера: есть кнопка создания",
+      "from": "server.js:22",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "Новый счёт",
+          "INV-2026-0007",
+          "ИП Каримов"
+        ]
+      }
+    },
+    {
+      "id": "c13",
+      "title": "Страница несуществующего счёта",
+      "from": "server.js:42",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices/999999"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "Счёт не найден"
+        ]
+      }
+    },
+    {
+      "id": "c14",
+      "title": "Чтение несуществующего счёта через API",
+      "from": "server.js:69",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/999999"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c15",
+      "title": "Чтение счёта с нечисловым номером",
+      "from": "server.js:11",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/abc"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c16",
+      "title": "Сохранение несуществующего счёта",
+      "from": "server.js:79",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/999999",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c17",
+      "title": "Выставление несуществующего счёта",
+      "from": "server.js:91",
+      "as": "accountant",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/invoices/999999/issue"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c18",
+      "title": "Сохранение с испорченным JSON",
+      "from": "server.js:77",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": "{\"client\":"
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "bad_json"
+        ]
+      }
+    },
+    {
+      "id": "c19",
+      "title": "Сохранение выставленного счёта",
+      "from": "server.js:80",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/1",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "\"error\":\"issued\""
+        ]
+      }
+    },
+    {
+      "id": "c20",
+      "title": "Повторное выставление",
+      "from": "server.js:92",
+      "as": "accountant",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/invoices/1/issue"
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "\"error\":\"issued\""
+        ]
+      }
+    },
+    {
+      "id": "c21",
+      "title": "Выставленный счёт после отказов прежний, итоги верны",
+      "from": "server.js:70",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/1"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"number\":\"INV-2026-0007\"",
+          "\"status\":\"issued\"",
+          "\"client\":\"ООО «Восток»\"",
+          "\"desc\":\"Консультация\",\"qty\":2,\"price\":150000,\"vat\":12",
+          "\"subtotal\":300000",
+          "\"discountSum\":0",
+          "\"vat\":36000",
+          "\"total\":336000"
+        ],
+        "absent": [
+          "Проверка отказа"
+        ]
+      }
+    },
+    {
+      "id": "c22",
+      "title": "Сохранение без единого поля",
+      "from": "calc.js:18",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {}
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"client\":\"Укажите клиента\"",
+          "\"discount\":\"Скидка от 0 до 50%\"",
+          "\"lines\":\"Добавьте хотя бы одну позицию\""
+        ]
+      }
+    },
+    {
+      "id": "c23",
+      "title": "Клиент из одних пробелов",
+      "from": "calc.js:18",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "   ",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"client\":\"Укажите клиента\""
+        ]
+      }
+    },
+    {
+      "id": "c24",
+      "title": "Скидка −1",
+      "from": "calc.js:19",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": -1,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"discount\":\"Скидка от 0 до 50%\""
+        ]
+      }
+    },
+    {
+      "id": "c25",
+      "title": "Скидка 51",
+      "from": "calc.js:19",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 51,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"discount\":\"Скидка от 0 до 50%\""
+        ]
+      }
+    },
+    {
+      "id": "c26",
+      "title": "Скидка 10,5",
+      "from": "calc.js:19",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 10.5,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"discount\":\"Скидка от 0 до 50%\""
+        ]
+      }
+    },
+    {
+      "id": "c27",
+      "title": "Скидка строкой",
+      "from": "calc.js:19",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": "10",
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"discount\":\"Скидка от 0 до 50%\""
+        ]
+      }
+    },
+    {
+      "id": "c28",
+      "title": "Пустой список позиций",
+      "from": "calc.js:20",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": []
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"lines\":\"Добавьте хотя бы одну позицию\""
+        ]
+      }
+    },
+    {
+      "id": "c29",
+      "title": "Позиции не списком",
+      "from": "calc.js:20",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": "x"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"lines\":\"Добавьте хотя бы одну позицию\""
+        ]
+      }
+    },
+    {
+      "id": "c30",
+      "title": "21 позиция",
+      "from": "calc.js:21",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"lines\":\"Не больше 20 позиций\""
+        ]
+      }
+    },
+    {
+      "id": "c31",
+      "title": "Описание из одних пробелов",
+      "from": "calc.js:23",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "  ",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"desc0\":\"Опишите позицию\""
+        ]
+      }
+    },
+    {
+      "id": "c32",
+      "title": "Количество 0",
+      "from": "calc.js:24",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 0,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"qty0\":\"Количество от 1 до 999\""
+        ]
+      }
+    },
+    {
+      "id": "c33",
+      "title": "Количество 1000",
+      "from": "calc.js:24",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1000,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"qty0\":\"Количество от 1 до 999\""
+        ]
+      }
+    },
+    {
+      "id": "c34",
+      "title": "Количество 1,5",
+      "from": "calc.js:24",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1.5,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"qty0\":\"Количество от 1 до 999\""
+        ]
+      }
+    },
+    {
+      "id": "c35",
+      "title": "Количество строкой",
+      "from": "calc.js:24",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": "1",
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"qty0\":\"Количество от 1 до 999\""
+        ]
+      }
+    },
+    {
+      "id": "c36",
+      "title": "Цена 0",
+      "from": "calc.js:25",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 0,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"price0\":\"Цена больше нуля, не больше двух знаков после запятой\""
+        ]
+      }
+    },
+    {
+      "id": "c37",
+      "title": "Цена −1 тийин",
+      "from": "calc.js:25",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": -1,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"price0\":\"Цена больше нуля, не больше двух знаков после запятой\""
+        ]
+      }
+    },
+    {
+      "id": "c38",
+      "title": "Цена с долей тийина",
+      "from": "calc.js:25",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 100.5,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"price0\":\"Цена больше нуля, не больше двух знаков после запятой\""
+        ]
+      }
+    },
+    {
+      "id": "c39",
+      "title": "Цена строкой",
+      "from": "calc.js:25",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": "1000",
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"price0\":\"Цена больше нуля, не больше двух знаков после запятой\""
+        ]
+      }
+    },
+    {
+      "id": "c40",
+      "title": "НДС 20%",
+      "from": "calc.js:26",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 20
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"vat0\":\"НДС 0% или 12%\""
+        ]
+      }
+    },
+    {
+      "id": "c41",
+      "title": "Ошибка во второй позиции указана у второй",
+      "from": "calc.js:22",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка отказа",
+          "due": "2099-01-01",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Проверка",
+              "qty": 1,
+              "price": 1000,
+              "vat": 12
+            },
+            {
+              "desc": "Проверка",
+              "qty": 0,
+              "price": 1000,
+              "vat": 12
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "\"error\":\"invalid\"",
+          "\"qty1\":\"Количество от 1 до 999\""
+        ]
+      }
+    },
+    {
+      "id": "c42",
+      "title": "Черновик после всех отказов прежний, сумма и скидка вниз до тийина",
+      "from": "calc.js:10",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/2"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"status\":\"draft\"",
+          "\"number\":null",
+          "\"client\":\"ИП Каримов\"",
+          "\"discount\":10",
+          "\"desc\":\"Доставка\",\"qty\":1,\"price\":4999,\"vat\":12",
+          "\"desc\":\"Упаковка\",\"qty\":3,\"price\":1250,\"vat\":0",
+          "\"subtotal\":8749",
+          "\"discountSum\":874"
+        ],
+        "absent": [
+          "Проверка отказа"
+        ]
+      }
+    }
+  ]
+}

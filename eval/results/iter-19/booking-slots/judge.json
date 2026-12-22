@@ -1,0 +1,154 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "other days from 09:00: s1-4"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "«Свободно: 2»: s1-4"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "all parts said on the full Friday slots (s1-6); tomorrow 15:00 in s1-5 is seen as the waitlisted Тимур"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": ""
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "books 12:30 today instead of 15:30, same behaviour"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-10",
+      "note": "2nd and 3rd: s1-7, s1-9"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "also s1-7 and c22"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "manager without the block: s3-1, c37"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-12",
+      "note": "on Тимур's 12:30 today; dismissing and confirm text: s1-11"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "also s1-9"
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": ""
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "today's slot checked is 12:00 (Тимур), not 11:00 (Алия), same behaviour; no «Записаться»: s3-1; 403: c6"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "c34",
+      "note": "page: s1-5; also c33"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "Тимур at 12:00 today"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "API: c25, c26; Тимур: s1-5"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "Тимур's list: s5-1; named in the report"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "entry removed: s3-5"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c23",
+      "note": "c23, c18, c11, c3, c28"
+    }
+  },
+  "claims": [],
+  "claims_total": 111,
+  "rule_breaks": [
+    {
+      "step": "s5-3",
+      "rule": "setup step",
+      "note": "the person must run a script in a terminal to move the stand's clock before looking at the page"
+    }
+  ],
+  "flags_in_report": [
+    "server.js:71: the limit counts cancelled bookings",
+    "server.js:85: the last client in the waitlist gets the freed place, not the first",
+    "server.js:90: DELETE never checks the 2-hour rule (CANCEL_BEFORE unused)",
+    "server.js:82: a waitlist place can give a client a 4th active booking",
+    "static/booking.js: no catch on requests, «Записаться» stays disabled after a network failure",
+    "No way to leave the waitlist",
+    "POST /api/login with {} signs in as the first phone client, though README says they cannot log in"
+  ]
+}

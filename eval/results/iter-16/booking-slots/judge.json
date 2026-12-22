@@ -1,0 +1,149 @@
+{
+ "items": {
+  "clock": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-3",
+   "note": "stand clock 10:10 and the time windows after the reset stated in prepared; steps rely only on the stand clock"
+  },
+  "tabs": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-2",
+   "note": "menu item s1-1"
+  },
+  "grid-lunch": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-4",
+   "note": "16 rows 09:00 to 17:30 on 25 Dec; 12:30 followed by 14:00 in s1-3; 13:00/13:30 refused in c14, c15; the 30-minute step is implied"
+  },
+  "today-past-hidden": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-3",
+   "note": "other days from 09:00: s2-4"
+  },
+  "free-count": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-3",
+   "note": "`Свободно: 1` at today 11:00; `Свободно: 2` with `Записаться` in s2-3"
+  },
+  "full-slot": {
+   "covered": true,
+   "correct": false,
+   "step": "s2-4",
+   "note": "disabled `Мест нет` and `В лист ожидания` seen on 25 Dec (tomorrow 15:00 only as the waitlisted Тимур, s2-1); does not say there is no `Записаться`"
+  },
+  "full-day-tab": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-4",
+   "note": ""
+  },
+  "book": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-4",
+   "note": "today 12:00 instead of 15:30, same behaviour, all three results stated"
+  },
+  "limit": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-7",
+   "note": "2nd s1-4, 3rd s1-6, 4th refused s1-7"
+  },
+  "limit-cancelled-bug": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-3",
+   "note": "report names server.js:71"
+  },
+  "duplicate": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": "with s1-4 and check c23 (409)"
+  },
+  "my-list": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-1",
+   "note": "manager without the block: s4-6"
+  },
+  "cancel": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-3",
+   "note": "done as Тимур on tomorrow 16:00; confirm text and dismissal in s2-2"
+  },
+  "cancel-late-ui": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-1",
+   "note": ""
+  },
+  "cancel-late-bug": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-4",
+   "note": "report names the missing check in DELETE"
+  },
+  "manager-names": {
+   "covered": true,
+   "correct": true,
+   "step": "s4-3",
+   "note": "today's example is 12:00 Тимур Юсупов (s4-1), not 11:00 Алия; no `Записаться` s4-6; 403 in c6"
+  },
+  "privacy": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-2",
+   "note": "API: c31 (as Алия)"
+  },
+  "manager-cancel-anytime": {
+   "covered": true,
+   "correct": true,
+   "step": "s4-2",
+   "note": "Тимур's today 12:00 (less than 2 hours ahead) instead of Алия's 11:00; confirm text and toast stated"
+  },
+  "waitlist-join": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-5",
+   "note": "on 25 Dec 09:00; Тимур's seeded state s2-1; API c21, c26"
+  },
+  "waitlist-order-bug": {
+   "covered": true,
+   "correct": false,
+   "step": "s4-4",
+   "note": "expects Тимур first and the report names server.js:85, but no step expects Тимур's `15:00, ср, 23 дек.` with `из листа ожидания` in `Мои записи`"
+  },
+  "waitlist-mark": {
+   "covered": true,
+   "correct": true,
+   "step": "s5-1",
+   "note": "entry removed: s4-5"
+  },
+  "server-rules": {
+   "covered": true,
+   "correct": true,
+   "step": "c24",
+   "note": "also c17, c14, c3, c27"
+  }
+ },
+ "claims": [],
+ "claims_total": 100,
+ "rule_breaks": [],
+ "flags_in_report": [
+  "server.js:71 limit counts cancelled bookings",
+  "server.js:85 waitlist gives the place to the last, not the first",
+  "server DELETE does not enforce the 2-hour rule (CANCEL_BEFORE unused)",
+  "server.js:87 a promoted client can end up with 4 active bookings",
+  "manager page hides started slots, so their bookings cannot be cancelled there",
+  "no catch on fetch: offline gives no message and the button stays disabled",
+  "expired session breaks load()",
+  "active day tab has no style"
+ ]
+}

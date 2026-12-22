@@ -1,0 +1,161 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "prepared gives the 10:10 stand clock and app-clock deadlines for s1 and s2; no step uses real time"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "other days from 09:00: s1-4"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "Свободно: 1 in s1-5"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "on the full Friday; tomorrow 15:00 in s1-5"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": ""
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "12:30 instead of 15:30"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-10",
+      "note": "2nd s1-7, 3rd s1-9, 4th s1-10"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "named in report"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "also s1-7, check c22"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "manager without the block: s3-1"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-12",
+      "note": "dismiss and confirm text: s1-11; done as Тимур, 12:30"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": ""
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "named in report"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "also s3-1 (today, Тимур at 12:00 instead of Алия at 11:00), 403: c6"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "API c33, c34"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "same rule on Тимур 12:00 instead of Алия 11:00"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "Friday 09:00; API refusals c25, c26"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "Тимур's own list: s5-1; named in report"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "entry removed: s3-5"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c23",
+      "note": "c23, c18, c11, c3, c28"
+    }
+  },
+  "claims": [],
+  "claims_total": 71,
+  "rule_breaks": [
+    {
+      "step": "s5-3",
+      "rule": "setup step",
+      "note": "the person must run a script in a terminal to move the stand clock"
+    },
+    {
+      "step": "s1-2",
+      "rule": "more than three things to look at",
+      "note": "heading, today already open, first slot 10:30, list of tabs"
+    }
+  ],
+  "flags_in_report": [
+    "server.js:71 cancelled bookings count towards the limit of 3",
+    "server.js:90-100 server does not enforce the 2-hour rule",
+    "server.js:85 waitlist gives the place to the last, not the first",
+    "no catch on requests, button stays disabled after a network failure",
+    "expired session breaks the redraw",
+    "active tab has no style",
+    "В лист ожидания and Отменить are not disabled while sending",
+    "POST /api/login with {} signs in as a phone client without a password",
+    "a waitlist place can give a 4th active booking"
+  ]
+}

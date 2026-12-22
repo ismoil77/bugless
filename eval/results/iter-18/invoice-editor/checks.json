@@ -1,0 +1,917 @@
+{
+  "logins": {
+    "accountant": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/login",
+        "body": {
+          "email": "acc@example.com",
+          "password": "acc-pass"
+        }
+      },
+      "token": "token"
+    },
+    "viewer": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/login",
+        "body": {
+          "email": "view@example.com",
+          "password": "view-pass"
+        }
+      },
+      "token": "token"
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "title": "Список без входа",
+      "from": "server.js:9",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c2",
+      "title": "Счёт без входа",
+      "from": "server.js:9",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices/2"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c3",
+      "title": "Главная без входа",
+      "from": "server.js:14",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c32",
+      "title": "Главная бухгалтера: приветствие и меню",
+      "from": "server.js:15",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "Здравствуйте, Дилноза",
+          "Главная",
+          "Счета"
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "title": "Чтение по API без входа",
+      "from": "server.js:10",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/2"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ],
+        "absent": [
+          "Каримов"
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "title": "Сохранение без входа",
+      "from": "server.js:74",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "title": "Выставление без входа",
+      "from": "server.js:89",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/invoices/2/issue"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "title": "Зритель создаёт счёт",
+      "from": "server.js:28",
+      "as": "viewer",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/invoices/new"
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "Нет доступа"
+        ]
+      }
+    },
+    {
+      "id": "c34",
+      "title": "Отказ зрителю не создал счёт",
+      "from": "server.js:28",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/6"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c8",
+      "title": "Зритель сохраняет счёт",
+      "from": "server.js:75",
+      "as": "viewer",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "forbidden"
+        ]
+      }
+    },
+    {
+      "id": "c9",
+      "title": "После отказов черновик прежний, скидка на сервере округлена вниз",
+      "from": "calc.js:10",
+      "as": "viewer",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/2"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "ИП Каримов",
+          "\"status\":\"draft\"",
+          "\"subtotal\":8749",
+          "\"discountSum\":874,"
+        ]
+      }
+    },
+    {
+      "id": "c10",
+      "title": "Страница несуществующего счёта",
+      "from": "server.js:42",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/invoices/999"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "Не найдено",
+          "Счёт не найден"
+        ]
+      }
+    },
+    {
+      "id": "c11",
+      "title": "Несуществующий счёт по API",
+      "from": "server.js:69",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/999"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c12",
+      "title": "Нечисловой номер счёта",
+      "from": "server.js:69",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/abc"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c13",
+      "title": "Сохранение несуществующего счёта",
+      "from": "server.js:79",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/999",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c14",
+      "title": "Выставление несуществующего счёта",
+      "from": "server.js:91",
+      "as": "accountant",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/invoices/999/issue"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c15",
+      "title": "Битый JSON",
+      "from": "server.js:77",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": "{"
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "bad_json"
+        ]
+      }
+    },
+    {
+      "id": "c16",
+      "title": "Изменение выставленного счёта",
+      "from": "server.js:80",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/1",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "issued"
+        ]
+      }
+    },
+    {
+      "id": "c17",
+      "title": "Повторное выставление",
+      "from": "server.js:92",
+      "as": "accountant",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4112/api/invoices/1/issue"
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "issued"
+        ]
+      }
+    },
+    {
+      "id": "c18",
+      "title": "Выставленный счёт не изменился",
+      "from": "server.js:80",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/1"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "ООО «Восток»",
+          "INV-2026-0007",
+          "\"total\":336000"
+        ],
+        "absent": [
+          "Проверка"
+        ]
+      }
+    },
+    {
+      "id": "c19",
+      "title": "Клиент из пробелов",
+      "from": "calc.js:18",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "   ",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Укажите клиента"
+        ]
+      }
+    },
+    {
+      "id": "c20",
+      "title": "Скидка 51%",
+      "from": "calc.js:19",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 51,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Скидка от 0 до 50%"
+        ]
+      }
+    },
+    {
+      "id": "c21",
+      "title": "Скидка -1%",
+      "from": "calc.js:19",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": -1,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Скидка от 0 до 50%"
+        ]
+      }
+    },
+    {
+      "id": "c22",
+      "title": "Дробная скидка",
+      "from": "calc.js:19",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 12.5,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Скидка от 0 до 50%"
+        ]
+      }
+    },
+    {
+      "id": "c23",
+      "title": "Без позиций",
+      "from": "calc.js:20",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": []
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Добавьте хотя бы одну позицию"
+        ]
+      }
+    },
+    {
+      "id": "c24",
+      "title": "21 позиция",
+      "from": "calc.js:21",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            },
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Не больше 20 позиций"
+        ]
+      }
+    },
+    {
+      "id": "c25",
+      "title": "Позиция без описания",
+      "from": "calc.js:23",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": " ",
+              "qty": 1,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "desc0",
+          "Опишите позицию"
+        ]
+      }
+    },
+    {
+      "id": "c26",
+      "title": "Количество 0",
+      "from": "calc.js:24",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 0,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "qty0",
+          "Количество от 1 до 999"
+        ]
+      }
+    },
+    {
+      "id": "c27",
+      "title": "Количество 1000",
+      "from": "calc.js:24",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1000,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "qty0",
+          "Количество от 1 до 999"
+        ]
+      }
+    },
+    {
+      "id": "c35",
+      "title": "Дробное количество",
+      "from": "calc.js:24",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1.5,
+              "price": 100,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "qty0",
+          "Количество от 1 до 999"
+        ]
+      }
+    },
+    {
+      "id": "c28",
+      "title": "Цена 0",
+      "from": "calc.js:25",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 0,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "price0",
+          "Цена больше нуля, не больше двух знаков после запятой"
+        ]
+      }
+    },
+    {
+      "id": "c29",
+      "title": "Цена с долями тийина",
+      "from": "calc.js:25",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 10.5,
+              "vat": 0
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "price0",
+          "Цена больше нуля, не больше двух знаков после запятой"
+        ]
+      }
+    },
+    {
+      "id": "c30",
+      "title": "НДС 20%",
+      "from": "calc.js:26",
+      "as": "accountant",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4112/api/invoices/2",
+        "body": {
+          "client": "Проверка",
+          "due": "2027-02-20",
+          "discount": 0,
+          "lines": [
+            {
+              "desc": "Позиция",
+              "qty": 1,
+              "price": 100,
+              "vat": 20
+            }
+          ]
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "vat0",
+          "НДС 0% или 12%"
+        ]
+      }
+    },
+    {
+      "id": "c31",
+      "title": "После отказов черновик не изменился",
+      "from": "server.js:83",
+      "as": "accountant",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4112/api/invoices/2"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "ИП Каримов",
+          "\"subtotal\":8749"
+        ],
+        "absent": [
+          "Проверка"
+        ]
+      }
+    }
+  ]
+}

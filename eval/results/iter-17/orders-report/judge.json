@@ -1,0 +1,75 @@
+{
+  "items": {
+    "show": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "columns, rows in date order, date and sum formats; total line in s2-2"
+    },
+    "inclusive-end": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-6",
+      "note": "01.12–07.12 → 6 orders, 2 906 500 сум; also s2-7, s2-8; report names report.js:11 as a likely bug"
+    },
+    "required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "also s1-3, s1-5, s3-6"
+    },
+    "from-after-to": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-3",
+      "note": "exact text (also c8), but the step does not say that there is no table"
+    },
+    "max-range": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "32 days rejected with the exact text; exactly 31 days (04.11–04.12) accepted in s3-1; also c9, c17"
+    },
+    "empty": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": "exact text, no CSV link"
+    },
+    "csv-file": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "readable Cyrillic, header, 4 columns in Excel; file name in s2-3; raw header with `;` in c19"
+    },
+    "csv-quote": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "client shown as one value in 4 columns; escaping in c19; similar names in s4-2"
+    },
+    "csv-match": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "same rows as s2-1, plain sums; also s2-8"
+    },
+    "access": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-3",
+      "note": "no menu item in s5-2, «Нет доступа» in s5-3, 403 for the page in c2, 403 forbidden for the API in c4 and c11"
+    }
+  },
+  "claims": [],
+  "claims_total": 139,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "report.js:11 `o.date < to` drops the «По» day",
+    "server.js:4 role admin has access though the task says managers only",
+    "static/report.js:14 no catch, button not disabled while loading",
+    "static/report.js:8 button state not computed on load",
+    "report.js:7 impossible dates pass and can bypass the 31-day limit",
+    "report.js:16 names starting with `=` not neutralised for Excel"
+  ]
+}

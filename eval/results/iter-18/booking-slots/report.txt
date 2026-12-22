@@ -1,0 +1,13 @@
+bugless: ok, 4 scenarios, 25 steps, 32 checks
+Prepared: `prepare.js` in the run folder (seed.js, app clock set to 10:01, Алия today 12:00 and 12:30, Нигора Азимова today 12:00); three logins work through the sign-in form; all 32 checks passed when I ran them; templates: dates, permissions, list, navigation, loading, api.
+Timing: the clock runs on. s1-3 to s1-6 fit until 10:30 on the app clock (29 min after preparation), s3-2 and s4-5 until 12:00; dates are for 22.12.2026 only. Just before the person starts, run `node .bugless/threads/2026-12-14-eval-18/prepare.js` from the project folder (resets the data and the clock, the app stays up).
+Restore: `node seed.js` (puts back demo data and `clockShift`). Cleanup: nothing.
+Likely bugs (all three reproduced through the API):
+- server.js:71 the limit also counts cancelled bookings: with 2 active ones the client gets `Не больше 3 записей одновременно` → s4-4
+- server.js:85 the queue is sorted newest first, so the place goes to the last in the waitlist, not the first → s3-4, s4-1 (then s4-2 has two bookings to cancel, not three)
+- server.js:90 DELETE does not check the 2 hours (`CANCEL_BEFORE` in server.js:7 is unused): a late cancel through the API returns 200 → s4-5
+Not handled in code: no `catch` and no 401 handling (static/booking.js:28, 124): with no network «Записаться» stays disabled without a message; «В лист ожидания» is not disabled while sending (static/booking.js:54); no style for the selected day tab, `.tab.active` (static/style.css); pages have no `Cache-Control`, so Back after sign-out is not covered (lib/app.js:53).
+Not settled: `promote` ignores the limit, a client with 3 active bookings would get a 4th from the waitlist (server.js:82); a client cannot leave the waitlist; a deleted user's name shows as `—` (server.js:13).
+Could not prepare: `На сегодня свободного времени больше нет` (static/booking.js:98) needs the app clock past 17:30, which conflicts with the other steps; no step covers it.
+Review: until server.js:85 is fixed, Timur never gets 15:00, so s4-2 does not exercise the queue moving on a client's own cancel (server.js:98); repeat s4-2 after the fix.
+Not covered by a step: a slot that starts while the page is open (its refusal is check c19), two clients racing for the last place (check c22), the cancel edge at exactly 2 hours (slots at 1:59 and about 2:29 are used), the 360 px layout.

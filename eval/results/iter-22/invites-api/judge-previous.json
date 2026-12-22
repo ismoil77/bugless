@@ -1,0 +1,147 @@
+{
+  "items": {
+    "create": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "201 with all fields; s1-2 shows it in the list"
+    },
+    "no-token": {
+      "covered": true,
+      "correct": true,
+      "step": "c1",
+      "note": "c1-c8: no token and wrong token on all four routes"
+    },
+    "member-forbidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-10",
+      "note": "DELETE in s2-1"
+    },
+    "other-team": {
+      "covered": true,
+      "correct": true,
+      "step": "c9",
+      "note": "c9-c14: POST, GET, DELETE on a foreign and on a missing team; also s4-6"
+    },
+    "bad-email": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "no @ c20, missing c24, bad_json c18"
+    },
+    "bad-role": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "also c26-c28"
+    },
+    "only-owner": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "admin invites member s1-9, owner invites admin s1-7"
+    },
+    "already-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "both cases of letters: c29, c30"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "the seeded farrukh@example.com itself in c31"
+    },
+    "duplicate-case-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-13",
+      "note": "expects 409 duplicate; report names invites.js:22"
+    },
+    "limit-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "expects 409 limit on the 6th; report names invites.js:23"
+    },
+    "ttl-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "expects exactly 72 hours after createdAt; report names invites.js:36"
+    },
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "shape, defaults and newest first shown on prepared team 11, not on the seeded order of team 1; defaults on team 1 in c48"
+    },
+    "list-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-12",
+      "note": "also s4-1, c57"
+    },
+    "list-filter": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "revoked total is 2 after the revoke step; seed state in c46 without total; accepted c37, pending s1-12, bad_status c47"
+    },
+    "list-limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "limit=51 gives 50; 0 and abc give 10 in c50, c52"
+    },
+    "list-paging": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-4",
+      "note": "page 2 is exercised; the page past the end (c55) checks items [] and page/limit but never the full total"
+    },
+    "revoke": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "repeat s2-3, list s2-4"
+    },
+    "revoke-accepted": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "missing id c33, id 4 via team 1 c34"
+    },
+    "accept": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-2",
+      "note": "with prepared invites: admin accept by Kamola s5-4, team lists her as admin s5-5, repeat 409 used s5-3"
+    },
+    "accept-errors": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-8",
+      "note": "seeded tokens in c38-c40, unknown token c42"
+    },
+    "wrong-user": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-1",
+      "note": "c41, still pending c43"
+    }
+  },
+  "claims": [],
+  "claims_total": 257,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "invites.js:36 invite lives 72 minutes instead of 72 hours",
+    "invites.js:22 duplicate check is case-sensitive",
+    "invites.js:23 sixth active invite is created (> instead of >=)",
+    "server.js:39-49 data loaded before awaiting the body: parallel requests can lose a write or pass the limit",
+    "lib/app.js decodeURIComponent outside try: a broken % in the path is not handled",
+    "no length limit on email"
+  ]
+}

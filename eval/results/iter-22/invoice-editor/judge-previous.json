@@ -1,0 +1,172 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-3",
+      "note": "the missing «Новый счёт» is in s6-1"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-5",
+      "note": "issue sent from a stale accountant tab under the viewer session; expects the draft to stay a draft; report names server.js:88"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "quantity in s2-1, price in s2-5"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-1",
+      "note": "disabled on open (s1-3), enabled after a change (s2-1) and the toast (s1-7) are there; the button state after a save is only checked after a page reload, so «disabled again after a successful save» is missing"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "new total in the list: s2-3"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "message in s1-5, «Сохранить» stays active; refusal and unchanged draft in c27 + c47"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "report: server does not check the date, PUT accepts a past one"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "0 in s1-5, 1000 in s1-6, 999 saved in s1-7"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "1,999 in s1-5, 0 in s1-6, comma accepted in s1-7, 49.99 in s2-1"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "50 saved in s1-7"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "also s2-2"
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "own data (49,99 at 10%): expects −4,99 and 45,00 on the page, 45,00 in the list (s2-3); report names both files"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "own data: expects 10,80; report names it"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-4",
+      "note": "confirm text is exact; after cancelling it only says there are no messages, not that the draft is unchanged"
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "list in s3-3"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-4",
+      "note": "toast is exact; does not say the draft stays a draft"
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "409 in c22"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 182,
+  "rule_breaks": [
+    {
+      "step": "s1-7",
+      "rule": "more than three things",
+      "note": "toast, saved fields, totals and two buttons"
+    },
+    {
+      "step": "s4-4",
+      "rule": "more than three things",
+      "note": "two toasts, heading and total from two separate actions"
+    },
+    {
+      "step": "s6-2",
+      "rule": "more than three things",
+      "note": "heading, fields, buttons, absent label, totals"
+    }
+  ],
+  "flags_in_report": [
+    "discount: Math.round on the page, Math.floor on the server",
+    "VAT computed before the discount",
+    "issue route does not check the role",
+    "server does not validate the due date (PUT and issue)",
+    "no catch on requests; Save stays disabled after a network failure",
+    "401 on save is silent; on issue shows «Счёт уже выставлен»",
+    "invalid price is wiped when a line is added or removed",
+    "PUT with lines:[null] gives 500",
+    "«today» is taken in UTC"
+  ]
+}

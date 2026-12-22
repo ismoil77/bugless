@@ -1,0 +1,170 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": ""
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "status `Черновик` is stated in s1-3"
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-3",
+      "note": "no `Новый счёт`: s5-2"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-4",
+      "note": ""
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "also s1-6"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-7",
+      "note": "`Сохранить` is shown disabled only after a page reload, which resets it anyway; no step looks at it right after the successful save. Disabled on open, enabled after a change and the toast are all there (s1-2, s3-1, s1-7)."
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "list total: s2-4"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "nothing saved: checks c22, c23, c42"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "server gap in s4-1 and the report"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "0 in s1-4, 1000 in s1-5, 999 saved in s1-7"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "`10,005` refused; `49,99` in s2-3, dot form `12.50` in s2-1"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "50 saved in s1-7"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "uses 49,99 at 10% instead of the seeded draft; same total on page and list (s2-4); named in the report"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "uses 1000 at 10%; named in the report"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "dialog text in s1-3"
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "number in the list: s3-6"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": "409: check c19"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 174,
+  "rule_breaks": [
+    {
+      "step": "s1-1",
+      "rule": "more than three things",
+      "note": "button, columns and two rows: four things"
+    },
+    {
+      "step": "s1-7",
+      "rule": "more than three things",
+      "note": "toast, two button states and the saved values: four things"
+    },
+    {
+      "step": "s3-3",
+      "rule": "more than three things",
+      "note": "heading, status, fields and four absent buttons: four things"
+    }
+  ],
+  "flags_in_report": [
+    "VAT is computed before the discount (calc.js:7, static/invoice.js:26)",
+    "The page rounds the discount to nearest, the server down (static/invoice.js:28, calc.js:10)",
+    "A viewer can issue an invoice through the API (server.js:88)",
+    "The server does not check the due date (calc.js:16, server.js:81)",
+    "A draft with a past due date can be issued (server.js:93)",
+    "No catch on requests: Save stays disabled after a network failure",
+    "Today is the UTC date"
+  ]
+}

@@ -1,0 +1,177 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": ""
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-3",
+      "note": "«кнопок в форме нет» covers all four buttons; the missing «Новый счёт» is in s6-2"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-4",
+      "note": "expects «не 200» and the draft to stay a draft; report names server.js:88"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "price in s2-2, quantity in s3-5"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "disabled on open in s3-1, enabled in s2-1"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": "new total in the list: s2-5"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": ""
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "report: server does not check the date, PUT accepts a past one"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "1000 in s3-3, 0 in s3-4, 999 in s3-5 and saved in s3-6"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "10,555 in s3-3, 0 in s3-4, 0.01 and 0,01 accepted in s3-5"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "50 saved in s3-6"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "expects −8,74 and 78,75 on the page (VAT set to 0%), the same in the list (s2-5); report names both files"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "expects 10,80; also c38; report names it"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-8",
+      "note": "confirm text in s3-2, cancelling in s3-8"
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-8",
+      "note": "fields and remaining buttons in s3-9, list in s6-2"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-2",
+      "note": "409 in c16"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-7",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 169,
+  "rule_breaks": [
+    {
+      "step": "s1-2",
+      "rule": "more than three things",
+      "note": "heading, fields, buttons and label, totals"
+    },
+    {
+      "step": "s3-8",
+      "rule": "more than three things",
+      "note": "status after cancel, heading, status, buttons"
+    },
+    {
+      "step": "s3-9",
+      "rule": "more than three things",
+      "note": "fields, buttons, status, totals"
+    },
+    {
+      "step": "s4-1",
+      "rule": "more than three things",
+      "note": "button, hint, two field errors, new line; mixes validation with the line limit"
+    }
+  ],
+  "flags_in_report": [
+    "discount: Math.round on the page, Math.floor on the server",
+    "VAT computed before the discount",
+    "issue route does not check the role",
+    "server does not validate the due date (PUT and issue)",
+    "no catch on requests; Save stays disabled after a network failure or a 403",
+    "401 on save is silent; on issue shows «Счёт уже выставлен»",
+    "invalid price is wiped when a line is added or removed",
+    "PUT with lines:[null] gives 500",
+    "«today» is taken in UTC"
+  ]
+}

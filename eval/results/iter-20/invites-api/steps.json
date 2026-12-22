@@ -1,0 +1,564 @@
+{
+  "title": "Приглашения в команду по API",
+  "summary": "Добавлены приглашения: создание с проверками и лимитом, список с фильтром и страницами, отзыв и принятие по токену.",
+  "prepared": [
+    {
+      "label": "API",
+      "text": "`http://localhost:4114`",
+      "url": "http://localhost:4114/api/health"
+    },
+    {
+      "label": "Олим",
+      "text": "`tok-olim`, владелец команд «Склад», «Доставка», «Маркетинг»"
+    },
+    {
+      "label": "Анна",
+      "text": "`tok-anna`, админ этих же команд"
+    },
+    {
+      "label": "Бобур",
+      "text": "`tok-bobur`, участник этих же команд"
+    },
+    {
+      "label": "Дилноза",
+      "text": "`tok-dilnoza`, пока ни в одной команде"
+    },
+    {
+      "label": "Камола",
+      "text": "`tok-kamola`, владелец команды «Офис»"
+    },
+    {
+      "label": "Команда «Склад»",
+      "text": "id `1`, три приглашения: принятое, отозванное и ожидающее `farrukh@example.com`"
+    },
+    {
+      "label": "Команда «Офис»",
+      "text": "id `2`, просроченное приглашение `inv-expired` для Дилнозы"
+    },
+    {
+      "label": "Команда «Доставка»",
+      "text": "id `11`, 52 приглашения, среди них `inv-dilnoza` (участник) и `inv-kamola` (админ)"
+    },
+    {
+      "label": "Команда «Маркетинг»",
+      "text": "id `12`, 4 активных приглашения, ещё одно просрочено, одно отозвано и одно принято"
+    },
+    {
+      "label": "Уже проверено",
+      "text": "Запросы к API: 58 из 58 ответили как надо, повторять их не нужно.",
+      "auto": "preflight"
+    }
+  ],
+  "restore": [],
+  "cleanup": [
+    "Команды «Доставка» и «Маркетинг» с приглашениями и всё, что создали шаги: `node seed.js` в папке проекта возвращает `data.json` к демо-состоянию"
+  ],
+  "scenarios": [
+    {
+      "id": "s1",
+      "title": "Приглашаем в команду «Склад»",
+      "steps": [
+        {
+          "id": "s1-1",
+          "do": "Олим (владелец) приглашает `sardor@example.com` участником",
+          "expect": "201, в ответе поля:\n- `id`: число\n- `email`: `sardor@example.com`\n- `role`: `member`\n- `status`: `pending`\n- `createdAt`: время запроса (UTC)\n- `expiresAt`: дата и время\n- `token`: строка из 24 символов",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "sardor@example.com",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s1-2",
+          "do": "Олим запрашивает самое новое ожидающее приглашение команды",
+          "expect": "200, в `items` одно приглашение `sardor@example.com`; его `expiresAt` ровно на 3 суток (72 часа) позже `createdAt`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/1/invites?status=pending&limit=1",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            }
+          }
+        },
+        {
+          "id": "s1-3",
+          "do": "Олим ещё раз приглашает `sardor@example.com`",
+          "expect": "409, тело `{\"error\":\"duplicate\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "sardor@example.com",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s1-4",
+          "do": "Олим приглашает `BOBUR@example.com`: Бобур уже в команде, его адрес записан строчными буквами",
+          "expect": "409, тело `{\"error\":\"already_member\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "BOBUR@example.com",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s1-5",
+          "do": "Олим приглашает адрес без домена верхнего уровня: `nodir@example`",
+          "expect": "422, тело `{\"error\":\"bad_email\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "nodir@example",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s1-6",
+          "do": "Олим приглашает `nodir@example.com` с ролью `owner`",
+          "expect": "422, тело `{\"error\":\"bad_role\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "nodir@example.com",
+              "role": "owner"
+            }
+          }
+        },
+        {
+          "id": "s1-7",
+          "do": "Олим (владелец) приглашает `malika@example.com` админом",
+          "expect": "201, в ответе `role`: `admin` и `status`: `pending`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "malika@example.com",
+              "role": "admin"
+            }
+          }
+        },
+        {
+          "id": "s1-8",
+          "do": "Анна (админ) приглашает `rustam@example.com` админом",
+          "expect": "403, тело `{\"error\":\"only_owner\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-anna"
+            },
+            "body": {
+              "email": "rustam@example.com",
+              "role": "admin"
+            }
+          }
+        },
+        {
+          "id": "s1-9",
+          "do": "Анна приглашает `rustam@example.com` участником, в запросе вокруг адреса стоят пробелы",
+          "expect": "201, в ответе `email`: `rustam@example.com` без пробелов и `role`: `member`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-anna"
+            },
+            "body": {
+              "email": "  rustam@example.com ",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s1-10",
+          "do": "Бобур (участник) приглашает `nodir@example.com`",
+          "expect": "403, тело `{\"error\":\"forbidden\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-bobur"
+            },
+            "body": {
+              "email": "nodir@example.com",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s1-12",
+          "do": "Бобур (участник) смотрит ожидающие приглашения команды",
+          "expect": "200, `total`: `4`, приглашения сверху вниз:\n- `rustam@example.com`\n- `malika@example.com`\n- `sardor@example.com`\n- `farrukh@example.com`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/1/invites?status=pending",
+            "headers": {
+              "Authorization": "Bearer tok-bobur"
+            }
+          }
+        },
+        {
+          "id": "s1-13",
+          "do": "Олим приглашает `Sardor@Example.com`: тот же адрес, что уже приглашён, но с заглавными буквами",
+          "expect": "409, тело `{\"error\":\"duplicate\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/1/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "Sardor@Example.com",
+              "role": "member"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Отзываем приглашения команды «Склад»",
+      "steps": [
+        {
+          "id": "s2-1",
+          "do": "Бобур (участник) отзывает приглашение `3` (`farrukh@example.com`)",
+          "expect": "403, тело `{\"error\":\"forbidden\"}`",
+          "request": {
+            "method": "DELETE",
+            "url": "http://localhost:4114/api/teams/1/invites/3",
+            "headers": {
+              "Authorization": "Bearer tok-bobur"
+            }
+          }
+        },
+        {
+          "id": "s2-2",
+          "do": "Анна (админ) отзывает приглашение `3`",
+          "expect": "200, в ответе `email`: `farrukh@example.com` и `status`: `revoked`",
+          "request": {
+            "method": "DELETE",
+            "url": "http://localhost:4114/api/teams/1/invites/3",
+            "headers": {
+              "Authorization": "Bearer tok-anna"
+            }
+          }
+        },
+        {
+          "id": "s2-3",
+          "do": "Олим (владелец) отзывает приглашение `3` ещё раз",
+          "expect": "200, `status` остался `revoked`",
+          "request": {
+            "method": "DELETE",
+            "url": "http://localhost:4114/api/teams/1/invites/3",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            }
+          }
+        },
+        {
+          "id": "s2-4",
+          "do": "Анна смотрит отозванные приглашения команды",
+          "expect": "200, `total`: `2`, приглашения сверху вниз:\n- `farrukh@example.com`\n- `old@example.com`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/1/invites?status=revoked",
+            "headers": {
+              "Authorization": "Bearer tok-anna"
+            }
+          }
+        },
+        {
+          "id": "s2-5",
+          "do": "Олим отзывает уже принятое приглашение `1` (`anna@example.com`)",
+          "expect": "409, тело `{\"error\":\"accepted\"}`",
+          "request": {
+            "method": "DELETE",
+            "url": "http://localhost:4114/api/teams/1/invites/1",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Не больше 5 активных приглашений в команде «Маркетинг»",
+      "steps": [
+        {
+          "id": "s3-1",
+          "do": "Олим приглашает `zarina@example.com`: активных приглашений сейчас 4, а её прежнее приглашение просрочено",
+          "expect": "201, в ответе `email`: `zarina@example.com` и `status`: `pending`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/12/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "zarina@example.com",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s3-2",
+          "do": "Олим приглашает шестого человека, `jasur@example.com`",
+          "expect": "409, тело `{\"error\":\"limit\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/12/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "jasur@example.com",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s3-3",
+          "do": "Олим (владелец) отзывает ожидающее приглашение `1059` (`umida@example.com`), чтобы освободить место",
+          "expect": "200, в ответе `email`: `umida@example.com` и `status`: `revoked`",
+          "request": {
+            "method": "DELETE",
+            "url": "http://localhost:4114/api/teams/12/invites/1059",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            }
+          }
+        },
+        {
+          "id": "s3-4",
+          "do": "Олим снова приглашает `umida@example.com`: прежнее приглашение отозвано, место освободилось",
+          "expect": "201, в ответе `email`: `umida@example.com` и `status`: `pending`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/12/invites",
+            "headers": {
+              "Authorization": "Bearer tok-olim"
+            },
+            "body": {
+              "email": "umida@example.com",
+              "role": "member"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Список приглашений команды «Доставка»",
+      "steps": [
+        {
+          "id": "s4-1",
+          "do": "Бобур (участник) открывает список без параметров",
+          "expect": "200, в ответе:\n- `total`: `52`\n- `page`: `1`\n- `limit`: `10`\nПриглашения, новые сверху:\n- первое: `kamola@example.com`\n- второе: `Dilnoza@Example.com`\n- десятое, последнее: `courier-43@example.com`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/11/invites",
+            "headers": {
+              "Authorization": "Bearer tok-bobur"
+            }
+          }
+        },
+        {
+          "id": "s4-2",
+          "do": "Бобур просит 51 приглашение на странице",
+          "expect": "200, `limit`: `50`; последнее приглашение в `items`: `courier-03@example.com`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/11/invites?limit=51",
+            "headers": {
+              "Authorization": "Bearer tok-bobur"
+            }
+          }
+        },
+        {
+          "id": "s4-3",
+          "do": "Анна (админ) смотрит ожидающие приглашения",
+          "expect": "200, `total`: `3`, приглашения сверху вниз:\n- `kamola@example.com`\n- `Dilnoza@Example.com`\n- `lola@example.com` (срок уже прошёл, `status` всё ещё `pending`)",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/11/invites?status=pending",
+            "headers": {
+              "Authorization": "Bearer tok-anna"
+            }
+          }
+        },
+        {
+          "id": "s4-4",
+          "do": "Анна смотрит вторую страницу принятых приглашений",
+          "expect": "200, `total`: `13`, приглашения сверху вниз:\n- `courier-03@example.com`\n- `courier-02@example.com`\n- `courier-01@example.com`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/11/invites?status=accepted&page=2",
+            "headers": {
+              "Authorization": "Bearer tok-anna"
+            }
+          }
+        },
+        {
+          "id": "s4-6",
+          "do": "Камола, которой пока нет в команде, запрашивает её приглашения",
+          "expect": "404, тело `{\"error\":\"not_found\"}`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/11/invites",
+            "headers": {
+              "Authorization": "Bearer tok-kamola"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Принимаем приглашения",
+      "steps": [
+        {
+          "id": "s5-1",
+          "do": "Дилноза принимает чужое приглашение `inv-kamola`",
+          "expect": "403, тело `{\"error\":\"wrong_user\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/invites/inv-kamola/accept",
+            "headers": {
+              "Authorization": "Bearer tok-dilnoza"
+            }
+          }
+        },
+        {
+          "id": "s5-2",
+          "do": "Дилноза принимает своё приглашение `inv-dilnoza`, оно выписано на `Dilnoza@Example.com`",
+          "expect": "200, в ответе поля:\n- `teamId`: `11`\n- `role`: `member`\n- `status`: `accepted`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/invites/inv-dilnoza/accept",
+            "headers": {
+              "Authorization": "Bearer tok-dilnoza"
+            }
+          }
+        },
+        {
+          "id": "s5-3",
+          "do": "Дилноза принимает `inv-dilnoza` ещё раз",
+          "expect": "409, тело `{\"error\":\"used\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/invites/inv-dilnoza/accept",
+            "headers": {
+              "Authorization": "Bearer tok-dilnoza"
+            }
+          }
+        },
+        {
+          "id": "s5-4",
+          "do": "Камола принимает своё приглашение `inv-kamola`",
+          "expect": "200, в ответе поля:\n- `teamId`: `11`\n- `role`: `admin`\n- `status`: `accepted`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/invites/inv-kamola/accept",
+            "headers": {
+              "Authorization": "Bearer tok-kamola"
+            }
+          }
+        },
+        {
+          "id": "s5-5",
+          "do": "Дилноза открывает команду «Доставка»",
+          "expect": "200, в `members` пять человек:\n- Олим, `olim@example.com`, `owner`\n- Анна, `anna@example.com`, `admin`\n- Бобур, `bobur@example.com`, `member`\n- Дилноза, `dilnoza@example.com`, `member`\n- Камола, `kamola@example.com`, `admin`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/11",
+            "headers": {
+              "Authorization": "Bearer tok-dilnoza"
+            }
+          }
+        },
+        {
+          "id": "s5-6",
+          "do": "Камола с тем же токеном, уже как админ «Доставки», приглашает `aziz@example.com`: у него есть активное приглашение, но в другую команду, «Маркетинг»",
+          "expect": "201, в ответе `email`: `aziz@example.com` и `status`: `pending`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/teams/11/invites",
+            "headers": {
+              "Authorization": "Bearer tok-kamola"
+            },
+            "body": {
+              "email": "aziz@example.com",
+              "role": "member"
+            }
+          }
+        },
+        {
+          "id": "s5-9",
+          "do": "Камола смотрит два самых новых принятых приглашения «Доставки»",
+          "expect": "200, `total`: `15` (было 13), приглашения сверху вниз:\n- `kamola@example.com`\n- `Dilnoza@Example.com`",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:4114/api/teams/11/invites?status=accepted&limit=2",
+            "headers": {
+              "Authorization": "Bearer tok-kamola"
+            }
+          }
+        },
+        {
+          "id": "s5-7",
+          "do": "Дилноза принимает `inv-farrukh`: это приглашение вы отозвали во втором сценарии",
+          "expect": "410, тело `{\"error\":\"revoked\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/invites/inv-farrukh/accept",
+            "headers": {
+              "Authorization": "Bearer tok-dilnoza"
+            }
+          }
+        },
+        {
+          "id": "s5-8",
+          "do": "Дилноза принимает просроченное приглашение `inv-expired` в команду «Офис»",
+          "expect": "410, тело `{\"error\":\"expired\"}`",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:4114/api/invites/inv-expired/accept",
+            "headers": {
+              "Authorization": "Bearer tok-dilnoza"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

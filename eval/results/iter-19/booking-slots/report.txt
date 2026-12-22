@@ -1,0 +1,11 @@
+bugless: ok, 5 scenarios, 25 steps (checks.json is the other helper's)
+Prepared: data reset with `node seed.js` (nothing added or changed in it), all three logins checked through the sign-in form; `late.js` in the run folder moves the stand's clock to 17:31 for s5-3. Templates: dates, permissions, list, navigation.
+Before giving out the link, run `node seed.js` again: it sets the stand's clock to 10:10. s1 fits until 10:30 on that clock, s2 until 11:00. Dates in the steps fit only today, 22 December.
+Restore: clock after s5-3 (`node seed.js`). Cleanup: bookings, cancellations and waitlist entries made by the steps (`node seed.js`).
+Likely bugs (from reading the code, not run):
+- `server.js:71`: the limit of 3 also counts cancelled future bookings, so Алия with 2 active ones is refused → s2-2
+- `server.js:90-100`: DELETE never checks the 2 hours (`CANCEL_BEFORE` at `server.js:7` is unused), a client can cancel late past the page → s2-3
+- `server.js:85`: the queue is sorted newest first, so the place goes to the last in the waitlist, not the first → s3-4, s5-1
+Not handled in code: no `catch` on requests (`static/booking.js:29,125`), after a network failure «Записаться» stays disabled (`:64`); an expired session breaks the redraw (`:126`); «В лист ожидания» and «Отменить» are not disabled while sending (`:54,79,113`); the active tab has no style in `static/style.css`; clients booked by phone have no email or password, so `POST /api/login` with `{}` signs in as the first of them (`seed.js`, `lib/app.js`; confirmed: 200), though README says they cannot log in.
+Not settled: a waitlist place can give a client a 4th active booking (`server.js:82-88`), which breaks "no more than 3 at once"; the task does not say who gets the place then, so there is no step; there is no way to leave the waitlist; a reload returns to the first tab; weekends have the same slots.
+Not prepared: a booking exactly 2:00:00 ahead (the clock keeps running); s1-7 and s1-9 cover 12:30 (allowed) and 12:00 (too late) instead.

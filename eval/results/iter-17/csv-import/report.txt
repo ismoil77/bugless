@@ -1,0 +1,17 @@
+bugless: ok, 4 scenarios, 25 steps, 10 checks
+Prepared: 15 upload files in `files/`; the two seeded contacts and the `manager@example.com` login are used as they are (sign-in tried, works; `data.json` not changed). Templates: `upload.md`, `form.md`, `loading.md`, `navigation.md`.
+Restore: nothing. Cleanup: contacts imported by the steps (`node seed.js` resets `data.json`).
+Likely bugs:
+- `import.js:3`: `MAX_ROWS = 500`, the task says 1000; 1000 rows are refused with `Не больше 500 строк за раз` → s3-8, and the wrong number in the message → s3-7.
+- `import.js:7,19`: blank lines are removed before numbering, so later skipped rows get the wrong line number (`Строка 3` instead of 4) → s2-6.
+- `import.js:20`: quotes are not parsed; the valid row `"Иванов, Иван",ivanov@example.com` is skipped with `неверный email` → s2-5, and the contact is missing from the list → s2-7 (only that row fails there).
+Not handled in code (no step):
+- `server.js:37`: always read as UTF-8; from reading the code, a Windows-1251 file with commas would import with garbled names and no warning.
+- `import.js:21-23`: no check of phone format or name length; `static/style.css:9`: long words in the table do not wrap.
+- `static/import.js:5`: choosing another file while a request is running enables «Загрузить» again and clears `Загружаем…`; the first file's result then appears next to the new file name.
+- `server.js:21`: the hint on the page does not mention the row limit.
+Not settled:
+- `server.js:30`: after the session ends the page shows the raw English `unauthorized` (s4-4 states what the code does).
+- A file with only a header gives `Импортировано: 0, пропущено: 0`, not an error (s3-4 states what the code does).
+- Narrow screen (360 px): `static/style.css` has no rule for it, so no step.
+- Clearing the chosen file (`static/import.js:5`): whether cancelling the file dialog clears it depends on the browser, so no step.

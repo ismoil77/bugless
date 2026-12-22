@@ -45,3 +45,18 @@ pkill -f eval/stand.js
 ## Сравнение с прошлым прогоном вслепую
 
 Так сделан iter-14: судья получает старый и новый чеклисты одной фичи в папках `A/` и `B/` (`steps.json`, `report.txt`, `checks.json`) и не знает, какой из них новый. Его просят засчитывать пункт только целиком. Оценка нового лежит в `judge.json`, старого в `judge-previous.json`. В `claims` записаны только неверные утверждения, всего их `claims_total`, поэтому `score.js` для iter-14 не подходит.
+
+Коротко, для любых фикстур:
+
+```sh
+sh eval/plugin-copy.sh /home/user/put-19
+# bugless-lite: sh eval/plugin-copy.sh /home/user/put-19 ../bugless-lite, дальше всё так же
+sh eval/run.sh 19 /home/user/put-19 /home/user/work-19 0 invoice-editor
+export WORK=/home/user/work-19
+sh eval/live.sh 19 /home/user/put-19 invoice-editor          # автор, ревьюер, --check, preflight через claude -p
+sh eval/blind.sh 19 invoice-editor 18 A /home/user/put-19    # судья: новый чеклист под буквой A, старый из iter-18
+node eval/usage.js $WORK                                     # время, токены, стоимость
+node eval/blind-table.js 19                                  # что потеряно
+```
+
+Меняйте букву нового чеклиста от фикстуры к фикстуре.

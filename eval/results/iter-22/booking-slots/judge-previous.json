@@ -1,0 +1,148 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "expects the 10:10 state; prepared names the stand clock and its 11:00 and 12:00 limits"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "all 16 times listed"
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-3",
+      "note": "says there are no slots before 10:30 today (other days begin with 09:00: s2-2), but not that the first slot today is 10:30"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "`Свободно: 1` tomorrow 10:00; `Свободно: 2` with «Записаться» in s2-9; today 11:00 example not used"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "shown on the full Friday slots; tomorrow 15:00 without «Записаться» is seen as waitlisted Тимур (s2-3)"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": ""
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-7",
+      "note": ""
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-9",
+      "note": "2nd in s2-7, 3rd in s2-8, 4th refused in s2-9"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "report names server.js:71"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-8",
+      "note": "`Вы записаны` in s2-7; also c27 (409)"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "manager without the block: s3-1"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-11",
+      "note": "dismiss in s2-10; done with Тимур 15:30 instead of Алия 10:00, same behaviour and texts"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "report names server.js:92-99"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-3",
+      "note": "tomorrow 15:00, no «Записаться» (s3-1) and 403 (c10) are there; today 11:00 `Алия Каримова` in the manager view is never checked"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "API: c38, c39"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "done with Тимур 12:00 (under 2 hours) instead of Алия 11:00, same behaviour and text pattern"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "on Friday 09:00 as Тимур; API refusals in c30, c31; seeded Тимур in s2-3"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "«Мои записи» with the mark in s3-7; report names server.js:85"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": "waitlist entry removed: s3-5"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c28",
+      "note": "also c23, c18, c7, c32"
+    }
+  },
+  "claims": [],
+  "claims_total": 109,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "server.js:71 the limit counts cancelled bookings (also hits s3-9)",
+    "server.js:92-99 DELETE does not check the 2 hours",
+    "server.js:85 the last in the waitlist gets the place",
+    "server.js:87 a place from the waitlist can give a 4th active booking (listed as not settled)",
+    "no catch on requests; expired session breaks load()",
+    "«В лист ожидания» is not disabled while sending",
+    "the active day tab has no style"
+  ]
+}

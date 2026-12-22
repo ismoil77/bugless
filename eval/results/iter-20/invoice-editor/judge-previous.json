@@ -1,0 +1,154 @@
+{
+ "items": {
+  "list": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-1",
+   "note": ""
+  },
+  "new": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-2",
+   "note": "status `Черновик` is stated in s1-3 on the same draft"
+  },
+  "viewer-ui": {
+   "covered": true,
+   "correct": true,
+   "step": "s5-3",
+   "note": "no `Новый счёт` in s5-2"
+  },
+  "viewer-issue-bug": {
+   "covered": true,
+   "correct": true,
+   "step": "s5-4",
+   "note": "403 in the step, report names server.js:88"
+  },
+  "live-totals": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-1",
+   "note": "quantity is always changed together with price"
+  },
+  "save-button": {
+   "covered": true,
+   "correct": false,
+   "step": "s1-7",
+   "note": "toast and disabled on open / enabled after a change are stated, but `Сохранить` is only checked as disabled after a page reload, not right after the successful save"
+  },
+  "save-persist": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-7",
+   "note": "list total in s2-4"
+  },
+  "client-required": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-4",
+   "note": "message in s1-4; nothing saved is shown by checks c23 + c42"
+  },
+  "due-past": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": "report: calc.js:16, server.js:81"
+  },
+  "qty-bounds": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": ""
+  },
+  "price-format": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": ""
+  },
+  "desc-required": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-4",
+   "note": ""
+  },
+  "discount-bounds": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-5",
+   "note": ""
+  },
+  "lines-max": {
+   "covered": true,
+   "correct": true,
+   "step": "s4-2",
+   "note": ""
+  },
+  "lines-min": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-2",
+   "note": ""
+  },
+  "discount-round-bug": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-3",
+   "note": "own numbers (49,99, 10%: −4,99, 45,00 on the page and in the list s2-4) instead of the seeded draft; same behaviour, report names it"
+  },
+  "vat-after-discount-bug": {
+   "covered": true,
+   "correct": true,
+   "step": "s2-2",
+   "note": ""
+  },
+  "issue-needs-save": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-6",
+   "note": ""
+  },
+  "issue-confirm": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-2",
+   "note": "text in s1-3, cancel in s3-2"
+  },
+  "issue": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-3",
+   "note": "list in s3-6"
+  },
+  "issue-invalid": {
+   "covered": true,
+   "correct": true,
+   "step": "s1-3",
+   "note": ""
+  },
+  "issued-locked": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-5",
+   "note": ""
+  },
+  "unsaved-leave": {
+   "covered": true,
+   "correct": true,
+   "step": "s3-1",
+   "note": ""
+  }
+ },
+ "claims_total": 170,
+ "claims": [],
+ "rule_breaks": [],
+ "flags_in_report": [
+  "VAT is computed before the discount: calc.js:7, static/invoice.js:26",
+  "page rounds the discount to nearest, server rounds down: static/invoice.js:28, calc.js:10",
+  "POST issue does not check the role: server.js:88",
+  "server does not validate the due date: calc.js:16",
+  "no catch on requests, `Сохранить` stays disabled after a network failure",
+  "«today» is taken in UTC",
+  "a draft with a past due date can be issued: server.js:93"
+ ]
+}
