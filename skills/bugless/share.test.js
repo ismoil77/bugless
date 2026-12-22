@@ -597,3 +597,39 @@ let q = ''; process.stdin.on('data', (d) => (q += d)).on('end', () => {
   assert.equal(opt(runs[2].argv, '--tools'), 'Read,Grep,Glob,Edit,Write', 'the developer\'s own fix on a step may change code');
   assert.equal(opt(runs[2].argv, '--disallowedTools'), null);
 });
+
+test('the app proxy: a bad address does not stop the run; a closed tab closes the app\'s stream; both loopback names are the app', async (t) => {
+  let streams = 0;
+  const app = http.createServer((q, r) => {
+    if (q.url === '/go') return r.writeHead(302, { location: `http://localhost:${app.address().port}/there?a=1` }).end();
+    if (q.url === '/near') return r.writeHead(302, { location: `http://127.0.0.1:${app.address().port}1/x` }).end();
+    if (q.url === '/cut') { r.writeHead(200, { 'content-length': 100 }); r.write('half'); return setTimeout(() => r.destroy(), 50); }
+    streams++;
+    r.writeHead(200, { 'content-type': 'text/event-stream' });
+    r.write('data: 1\n\n');
+    r.on('close', () => streams--);
+  });
+  await new Promise((r) => app.listen(0, '127.0.0.1', r));
+  const { dir } = makeRun();
+  const s = await startServer(dir, '--share', PUBLIC, '--app', `http://127.0.0.1:${app.address().port}`, '--app-host', APP_PUBLIC);
+  t.after(() => { s.child.kill(); app.close(); app.closeAllConnections(); });
+  const cookie = 'bugless_t=' + s.token;
+  assert.equal((await req(s.appPort, '//', { host: APP_PUBLIC })).status, 403);
+  assert.equal((await req(s.appPort, '//', { host: APP_PUBLIC, headers: { cookie } })).status, 400);
+  await req(s.appPort, '//', { host: APP_PUBLIC, headers: { connection: 'Upgrade', upgrade: 'websocket' } }).catch(() => {});
+  assert.equal((await req(s.appPort, '/go', { host: APP_PUBLIC, headers: { cookie } })).headers.location, `http://${APP_PUBLIC}/there?a=1`);
+  assert.equal((await req(s.appPort, '/near', { host: APP_PUBLIC, headers: { cookie } })).headers.location, `http://127.0.0.1:${app.address().port}1/x`);
+  // An answer the app cut off is cut off for the guest too, not left hanging.
+  await new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: s.appPort, path: '/cut', headers: { host: APP_PUBLIC, cookie } }, (r) => { r.on('error', resolve); r.on('close', resolve); r.resume(); }).on('error', resolve);
+    setTimeout(() => reject(new Error('hangs')), 3000).unref();
+  });
+  await new Promise((resolve) => {
+    const q = http.get({ host: '127.0.0.1', port: s.appPort, path: '/events', headers: { host: APP_PUBLIC, cookie } }, (r) => r.once('data', () => { q.destroy(); resolve(); }));
+    q.on('error', () => {});
+  });
+  for (let i = 0; i < 40 && streams; i++) await new Promise((r) => setTimeout(r, 50));
+  assert.equal(streams, 0, 'the app\'s stream is closed');
+  assert.equal(s.child.exitCode, null, s.output());
+  assert.equal((await req(s.port, '/run')).status, 200);
+});

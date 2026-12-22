@@ -419,7 +419,7 @@ function followAgain(id) {
 const typing = (e) => e.target.closest?.('input, textarea, [contenteditable="true"], select');
 addEventListener('wheel', stopFollowing, { passive: true });
 addEventListener('touchmove', stopFollowing, { passive: true });
-addEventListener('keydown', (e) => { if (!typing(e) && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'j', 'k'].includes(e.key)) stopFollowing(); });
+addEventListener('keydown', (e) => { if (!typing(e) && (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key) || ['j', 'k'].includes(latinKey(e)))) stopFollowing(); });
 addEventListener('scroll', () => leading && sendPresence(), { passive: true });
 
 // The developer is the admin: removes someone from the review (and lets them back). Everyone else is a reviewer.
