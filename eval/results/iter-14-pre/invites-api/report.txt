@@ -1,0 +1,13 @@
+bugless: ok, 5 scenarios, 32 steps, 27 checks (templates: api, permissions, list; all requests were run once; only the steps under Likely bugs differed; the data was then prepared again)
+Prepared: demo seed plus team 3 «Магазин», invite `inv-dilnoza` in team 1, 4 active and 55 revoked invites in team 2, `files/two-invites.js`. To reset between runs: `node prepare.js` in the run folder. The data fits for about 67 hours from 2026-12-22 07:19 UTC.
+Restore: `node seed.js` in the project (demo `data.json`). Cleanup: nothing.
+Likely bugs:
+- invites.js:36: an invite lives 72 minutes, not 72 hours (`TTL_HOURS * 60 * 1000`) → s1-2
+- invites.js:22: `duplicate` compares email with case, `Novikov@Example.com` gets a second active invite → s1-4
+- invites.js:23: `>` instead of `>=`, the sixth active invite gets 201 → s5-5
+- server.js:39-49: the store is read before the body arrives and saved after it; two parallel invites both got 201, one was lost. The script delays the body by 200 ms to show it every time → s5-6
+Not handled in code: no length limit on email (invites.js:16); a malformed `%` in the address, e.g. `/api/invites/%/accept`, throws outside the `try` (lib/app.js:114, old code) and by reading should stop the server; not run.
+Could have broken: nothing found (`facts.md` has no `uses` or `removed` lines).
+Not settled: expired invites stay in `status=pending` (server.js:65, check c20); every member, even `member`, sees invite tokens in the list (invites.js:41, s3-1); accepting when already in the team keeps the old role but answers with the invite's role (server.js:99, no step).
+Not covered: accepting an invite made during the run, because its token is random and a step's request is fixed; s4-5 uses the prepared `inv-dilnoza`.
+`review.md` appeared in the run folder while I worked; it is not mine. I saw its beginning after the steps were written, took nothing from it and left it unchanged.

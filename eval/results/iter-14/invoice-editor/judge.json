@@ -1,0 +1,162 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "columns and INV-2026-0007 in s1-1; the ИП Каримов draft row in s5-2"
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "status Черновик is named in s1-3"
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-3",
+      "note": "missing «Новый счёт» button in s5-2"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-4",
+      "note": "names the refusal (viewer refused, stays Черновик) but not the code 403; report names server.js:88"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-1",
+      "note": "totals at once are checked; the line «Сумма» recomputing before saving is not named (line sums only after reload in s1-8)"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "disabled on open s1-2, enabled after a change s1-4"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "new total in the list: s2-5"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "«Сохранить» still active (s1-6) and API 422 in c15 show nothing was saved"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "report: server never checks the due date (calc.js:16, server.js:82)"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "0 in s1-5, 1000 in s1-6, 999 accepted in s1-7; also c22, c23"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "comma accepted s1-7, dot accepted s2-4/s2-5; 0 rejected s1-5, 10,555 rejected s1-6"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "also c21"
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "50 accepted in s1-7"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "uses 99,99 with 15% instead of the seeded draft; page and list equality in s2-5; seeded 874 in c30; report names it"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "uses another draft (1000,00, 10%); report names calc.js:7 and invoice.js:26"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": ""
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "number in the list: s5-2"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "409 in c12"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 117,
+  "rule_breaks": [
+    {
+      "step": "s4-6",
+      "rule": "expect leaves the person to work out the answer",
+      "note": "«прежняя дата» is not named; the person must remember it"
+    }
+  ],
+  "flags_in_report": [
+    "VAT computed before the discount",
+    "page rounds the discount to nearest, server rounds down",
+    "issue route has no role check, a viewer can issue",
+    "server does not validate the due date",
+    "no catch on fetch: a network failure leaves «Сохранить» inactive with no message",
+    "«Выставить» is not disabled during the request",
+    "«today» is UTC",
+    "`lines: [null]` in PUT gives 500",
+    "an invalid price is wiped when a row is added or deleted"
+  ]
+}

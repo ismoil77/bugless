@@ -1,0 +1,617 @@
+{
+  "checks": [
+    {
+      "id": "c1",
+      "title": "Создать приглашение без токена",
+      "from": "server.js:38",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {},
+        "body": {
+          "email": "ivan@example.com",
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c2",
+      "title": "Список без токена",
+      "from": "server.js:55",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {}
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c3",
+      "title": "Отозвать без токена",
+      "from": "server.js:73",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:4114/api/teams/1/invites/3",
+        "headers": {}
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "title": "Принять без токена",
+      "from": "server.js:90",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/invites/inv-dilnoza/accept",
+        "headers": {}
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "title": "Пригласить в чужую команду",
+      "from": "server.js:32",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/2/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": "ivan@example.com",
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "title": "Список чужой команды",
+      "from": "server.js:32",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "title": "Отозвать в чужой команде",
+      "from": "server.js:32",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:4114/api/teams/2/invites/4",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c8",
+      "title": "Пригласить в несуществующую команду",
+      "from": "server.js:32",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/999/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": "ivan@example.com",
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c9",
+      "title": "Отозвать несуществующее приглашение",
+      "from": "server.js:78",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:4114/api/teams/1/invites/9999",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c10",
+      "title": "Отозвать приглашение другой команды через свою",
+      "from": "server.js:77",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:4114/api/teams/1/invites/4",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c11",
+      "title": "Принять по неизвестному токену",
+      "from": "server.js:93",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/invites/no-such-token/accept",
+        "headers": {
+          "Authorization": "Bearer tok-dilnoza"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "not_found"
+        ]
+      }
+    },
+    {
+      "id": "c12",
+      "title": "Принятое чужое приглашение: сначала «использовано»",
+      "from": "server.js:95",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/invites/inv-accepted/accept",
+        "headers": {
+          "Authorization": "Bearer tok-dilnoza"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "used"
+        ]
+      }
+    },
+    {
+      "id": "c13",
+      "title": "Неизвестный статус в фильтре",
+      "from": "server.js:59",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/1/invites?status=expired",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_status"
+        ]
+      }
+    },
+    {
+      "id": "c14",
+      "title": "Страница за концом списка пустая",
+      "from": "server.js:67",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?page=99",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"items\":[]",
+          "\"total\":60",
+          "\"page\":99"
+        ]
+      }
+    },
+    {
+      "id": "c15",
+      "title": "page=0 даёт первую страницу",
+      "from": "server.js:60",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?page=0",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"page\":1,",
+          "rustam@example.com"
+        ]
+      }
+    },
+    {
+      "id": "c16",
+      "title": "limit=0 даёт 10",
+      "from": "server.js:61",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?limit=0",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"limit\":10"
+        ]
+      }
+    },
+    {
+      "id": "c17",
+      "title": "limit=-1 даёт 10",
+      "from": "server.js:62",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?limit=-1",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"limit\":10"
+        ]
+      }
+    },
+    {
+      "id": "c18",
+      "title": "limit=1 разрешён",
+      "from": "server.js:62",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?limit=1",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"limit\":1}"
+        ]
+      }
+    },
+    {
+      "id": "c19",
+      "title": "limit=50 разрешён",
+      "from": "server.js:63",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?limit=50",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"limit\":50",
+          "worker-45@example.com"
+        ]
+      }
+    },
+    {
+      "id": "c20",
+      "title": "Просроченное остаётся в фильтре pending",
+      "from": "server.js:65",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?status=pending",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"total\":5",
+          "inv-expired"
+        ]
+      }
+    },
+    {
+      "id": "c21",
+      "title": "Пустой список приглашений",
+      "from": "server.js:67",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/3/invites",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"items\":[],\"total\":0"
+        ]
+      }
+    },
+    {
+      "id": "c22",
+      "title": "Без email",
+      "from": "invites.js:16",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_email"
+        ]
+      }
+    },
+    {
+      "id": "c23",
+      "title": "Email не строка",
+      "from": "invites.js:15",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": 5,
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_email"
+        ]
+      }
+    },
+    {
+      "id": "c24",
+      "title": "Без роли",
+      "from": "invites.js:17",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": "ivan@example.com"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_role"
+        ]
+      }
+    },
+    {
+      "id": "c25",
+      "title": "Пробелы вокруг email обрезаются до сравнения",
+      "from": "invites.js:15",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": "  farrukh@example.com ",
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "duplicate"
+        ]
+      }
+    },
+    {
+      "id": "c26",
+      "title": "Адрес участника в том же регистре",
+      "from": "invites.js:20",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": "anna@example.com",
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "already_member"
+        ]
+      }
+    },
+    {
+      "id": "c27",
+      "title": "Участник отправил неверные данные: сначала права",
+      "from": "server.js:41",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-bobur"
+        },
+        "body": {}
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "forbidden"
+        ]
+      }
+    },
+    {
+      "id": "c28",
+      "title": "page=-1 даёт первую страницу",
+      "from": "server.js:60",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/2/invites?page=-1",
+        "headers": {
+          "Authorization": "Bearer tok-kamola"
+        }
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"page\":1,",
+          "rustam@example.com"
+        ]
+      }
+    },
+    {
+      "id": "c29",
+      "title": "Просроченное чужое приглашение: сначала «просрочено»",
+      "from": "server.js:96",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/invites/inv-expired/accept",
+        "headers": {
+          "Authorization": "Bearer tok-bobur"
+        }
+      },
+      "expect": {
+        "status": 410,
+        "contains": [
+          "expired"
+        ]
+      }
+    },
+    {
+      "id": "c30",
+      "title": "Email без @",
+      "from": "invites.js:16",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": "ivan.example.com",
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_email"
+        ]
+      }
+    },
+    {
+      "id": "c31",
+      "title": "Email с пробелом внутри",
+      "from": "invites.js:16",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer tok-olim"
+        },
+        "body": {
+          "email": "iv an@example.com",
+          "role": "member"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_email"
+        ]
+      }
+    },
+    {
+      "id": "c32",
+      "title": "Список с неизвестным токеном",
+      "from": "server.js:55",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:4114/api/teams/1/invites",
+        "headers": {
+          "Authorization": "Bearer no-such-token"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    }
+  ]
+}
