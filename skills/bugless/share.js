@@ -67,7 +67,8 @@ function isOwner(req, port) {
 // A guest proves the link with ?t=<token> once (then a cookie), or the X-Bugless-Token header (take-stand scripts).
 // The app proxy uses ?bugless_t= instead, so an app's own ?t= is left alone.
 function tokenOf(req, param = 't') {
-  const q = new URL(req.url, 'http://x').searchParams.get(param);
+  let q = null;
+  try { q = new URL(req.url, 'http://x').searchParams.get(param); } catch {} // `//` is not an address: no token in it
   return q || req.headers['x-bugless-token'] || cookies(req)[COOKIE] || null;
 }
 
@@ -77,11 +78,16 @@ function setTokenCookie(res, token, secure) {
 
 const isHttps = (req) => String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'https';
 
+const loop = (h) => ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(h);
+const portOf = (u) => u.port || (u.protocol === 'https:' ? '443' : '80');
+const sameApp = (a, b) => a.protocol === b.protocol && portOf(a) === portOf(b) && (a.hostname === b.hostname || (loop(a.hostname) && loop(b.hostname)));
+
 // The app under test, seen by guests on its own port. Everything goes through as is, except:
 // the token cookie is checked and never forwarded, Host is the app's own, and redirects back to the app's own
 // address are pointed at the proxy.
 function appProxy({ target, token, onError = () => {} }) {
   const t = new URL(target);
+  const tHost = t.hostname.replace(/^\[|\]$/g, ''); // sockets take ::1 without the brackets of an address
   const tPort = Number(t.port) || (t.protocol === 'https:' ? 443 : 80);
   const lib = t.protocol === 'https:' ? require('node:https') : http;
 
@@ -91,7 +97,12 @@ function appProxy({ target, token, onError = () => {} }) {
       res.end('bugless: open the app from the bugless page link (the link has the access token)');
       return false;
     }
-    const url = new URL(req.url, 'http://x');
+    let url;
+    try { url = new URL(req.url, 'http://x'); } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('bugless: bad address');
+      return false;
+    }
     if (url.searchParams.has(COOKIE)) {
       setTokenCookie(res, token, isHttps(req));
       url.searchParams.delete(COOKIE);
@@ -116,15 +127,23 @@ function appProxy({ target, token, onError = () => {} }) {
 
   const server = http.createServer((req, res) => {
     if (!allowed(req, res)) return;
-    const up = lib.request({ host: t.hostname, port: tPort, method: req.method, path: req.url, headers: forwardHeaders(req) }, (r) => {
+    const up = lib.request({ host: tHost, port: tPort, method: req.method, path: req.url, headers: forwardHeaders(req) }, (r) => {
       const headers = { ...r.headers };
       const self = (isHttps(req) ? 'https://' : 'http://') + req.headers.host;
-      const loc = String(headers.location || '');
-      if (loc.startsWith(t.origin)) headers.location = self + loc.slice(t.origin.length);
+      if (/^https?:\/\//i.test(headers.location || '')) {
+        try {
+          // The app may call itself 127.0.0.1 in one place and localhost in another: both are this app.
+          const loc = new URL(headers.location);
+          if (sameApp(loc, t)) headers.location = self + loc.pathname + loc.search + loc.hash;
+        } catch {}
+      }
       res.writeHead(r.statusCode, r.statusMessage, headers);
+      r.on('error', () => res.destroy()); // cut off in the middle: the guest sees a broken answer, not an endless one
       r.pipe(res);
     });
+    res.on('close', () => up.destroy()); // the guest left: an endless stream of the app must not stay open
     up.on('error', (e) => {
+      if (res.destroyed) return;
       onError(e);
       if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('bugless: the app at ' + target + ' does not answer: ' + (e.code || e.message));
@@ -134,8 +153,9 @@ function appProxy({ target, token, onError = () => {} }) {
 
   // WebSockets (live reload, realtime features): a raw pipe after the same token check.
   server.on('upgrade', (req, socket, head) => {
+    socket.on('error', () => socket.destroy());
     if (!same(tokenOf(req, COOKIE), token)) return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-    const up = net.connect(tPort, t.hostname, () => {
+    const up = net.connect(tPort, tHost, () => {
       const h = forwardHeaders(req);
       const lines = [`${req.method} ${req.url} HTTP/1.1`, ...Object.entries(h).map(([k, v]) => `${k}: ${v}`), '', ''];
       up.write(lines.join('\r\n'));

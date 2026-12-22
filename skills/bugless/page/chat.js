@@ -25,10 +25,11 @@ function nameAt(text) {
   return m ? { name: m[1], rest: m[2], known: false } : null;
 }
 const mentions = (text, name) => !!name && new RegExp('@' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'iu').test(text);
+const chatUrl = () => 'chat' + (runInfo.guest ? '' : '?name=' + encodeURIComponent(myName()));
 async function loadChat() {
   let list = [];
   try { marksDone = await (await fetch('marks', { cache: 'no-store' })).json(); } catch {}
-  try { list = await (await fetch('chat' + (runInfo.guest ? '' : '?name=' + encodeURIComponent(myName())), { cache: 'no-store' })).json(); } catch {}
+  try { list = await (await fetch(chatUrl(), { cache: 'no-store' })).json(); } catch {}
   $('feed').replaceChildren();
   feedIds.clear();
   for (const m of list) addFeed(m, false);

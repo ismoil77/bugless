@@ -171,6 +171,9 @@ if (process.argv.includes('--check')) {
   try {
     const facts = require('./facts.js');
     const read = (f) => { try { return fs.readFileSync(path.join(runDir, f), 'utf8'); } catch { return ''; } };
+    const vague = facts.wordingIssues(steps);
+    for (const w of vague.slice(0, 15)) console.log(`bugless: warning: step ${w.id}: "${w.text}": ${w.why}`);
+    if (vague.length > 15) console.log(`bugless: warning: ${vague.length - 15} more wordings like these`);
     const report = read('report.txt');
     const factsMd = read('facts.md');
     if (factsMd) {
@@ -189,8 +192,7 @@ if (process.argv.includes('--check')) {
       for (const sc of steps.scenarios) for (const st of sc.steps) extra.push(st.do || '');
       for (const p of steps.prepared || []) extra.push(p.label || '', p.text || '');
       const corpus = facts.corpusOf([project, path.join(runDir, 'files')]);
-      // No Cyrillic anywhere in the project: its texts come from elsewhere (a database, a translation service).
-      const bad = /[а-яё]/.test(corpus) ? facts.ungroundedQuotes(steps, corpus, extra.join('\n')) : [];
+      const bad = facts.ungroundedQuotes(steps, corpus, extra.join('\n'));
       for (const q of bad.slice(0, 15)) console.log(`bugless: warning: step ${q.id}: quoted \`${q.text}\` is not in the code; copy page texts exactly`);
       if (bad.length > 15) console.log(`bugless: warning: ${bad.length - 15} more quotes not in the code`);
     }
@@ -450,7 +452,10 @@ function findSession(id) {
     if (!fs.existsSync(file)) continue;
     let cwd = null; // where that session ran: resume finds it surely from there
     try {
-      const head = fs.readFileSync(file, 'utf8').slice(0, 200000);
+      const part = Buffer.alloc(200000); // a long session is hundreds of megabytes
+      const fd = fs.openSync(file, 'r');
+      const head = part.toString('utf8', 0, fs.readSync(fd, part, 0, part.length, 0));
+      fs.closeSync(fd);
       cwd = (head.match(/"cwd":"((?:[^"\\]|\\.)*)"/) || [])[1];
       if (cwd) cwd = JSON.parse(`"${cwd}"`);
     } catch {}
@@ -533,7 +538,7 @@ function answerNext() {
   const prompt = [
     `You answer a question asked on the bugless review page of a feature. Run folder: ${runDir}`,
     `Read ${path.join(runDir, 'steps.json')} (the step with id "${next.step}"; "_general" means the whole feature: read the general notes and all statuses),`,
-    `${results} (the reviewer's status, comment and attached files under media/: open images with Read),`,
+    `${results} (the reviewer's status, comment and paths of attached files under media/; do not open images or videos unless the question is about what that very picture shows),`,
     `and follow ${path.join(__dirname, '..', '..', 'rules', 'answers.md')}.`,
     ...earlierOn(next),
     `Question (kind: ${next.kind || 'free'}${next.from ? ', from reviewer ' + next.from : ''}):`,
@@ -687,6 +692,16 @@ const PAGE_ASSET = /^[a-z0-9-]+\.(js|css)$/;
 const PAGE_ASSET_TYPES = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 // Types the page shows as thumbnails; any other attached or prepared file is sent as a download.
 const INLINE = /^(image\/(png|jpeg|gif|webp)|video\/)/;
+// Videos are fetched in parts: without this a browser cannot jump inside one, and Safari does not play it at all.
+// Returns { start, end }, null (send the whole file) or false (the part is outside the file).
+function partOf(header, size) {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header || '');
+  if (!m || (!m[1] && !m[2])) return null;
+  const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  if (m[1] && m[2] && Number(m[2]) < start) return null;
+  return start < size && start <= end ? { start, end } : false;
+}
 function serveFile(res, file, { page = false, userFile = false, type: as } = {}) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'not found');
@@ -698,8 +713,15 @@ function serveFile(res, file, { page = false, userFile = false, type: as } = {})
       headers['Content-Security-Policy'] = "default-src 'none'; img-src 'self'; media-src 'self'; sandbox";
       if (!INLINE.test(type)) headers['Content-Disposition'] = 'attachment';
     }
-    res.writeHead(200, headers);
-    pipeline(fs.createReadStream(file), res).catch(() => res.destroy()); // an unreadable file must not take the server down
+    const part = userFile ? partOf(res.req.headers.range, st.size) : null;
+    if (userFile) headers['Accept-Ranges'] = 'bytes';
+    if (part === false) {
+      res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+      return res.end();
+    }
+    if (part) Object.assign(headers, { 'Content-Length': part.end - part.start + 1, 'Content-Range': `bytes ${part.start}-${part.end}/${st.size}` });
+    res.writeHead(part ? 206 : 200, headers);
+    pipeline(fs.createReadStream(file, part || {}), res).catch(() => res.destroy()); // an unreadable file must not take the server down
   });
 }
 
@@ -1234,6 +1256,7 @@ function preferredPort(name) {
 const server = http.createServer((req, res) =>
   handle(req, res).catch((e) => {
     console.error('bugless: request failed: ' + (e && e.message)); // e.g. a full disk: the session should see why saves fail
+    if (res.headersSent) return res.destroy(); // the answer had begun: a second head would throw
     send(res, 500, String(e && e.message));
   }),
 );

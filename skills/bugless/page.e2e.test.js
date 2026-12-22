@@ -496,3 +496,35 @@ test('a mark with @name: the named person gets a toast and the chat badge', { sk
   assert.match(await o.locator('#chat-badge').getAttribute('class'), /for-me/);
   assert.deepEqual(errors, []);
 });
+
+test('after a break in the connection the page shows what was sent meanwhile, once', { skip }, async (t) => {
+  const { owner, guest, errors } = await setup(t);
+  const o = await owner();
+  const g = await guest('Guest');
+  await say(o, 'before the break');
+  await feedHas(g, 'before the break');
+  await g.evaluate(() => liveES.close());
+  await say(o, 'during the break');
+  await o.evaluate(() => assign('s1', 'Guest', true));
+  await g.waitForTimeout(300);
+  assert.equal(await g.locator('#feed').getByText('during the break').count(), 0);
+  await g.evaluate(() => catchUp());
+  await feedHas(g, 'during the break');
+  assert.equal(await g.locator('#feed').getByText('before the break').count(), 1);
+  await g.waitForFunction(() => takersOf('s1').includes('Guest'));
+  assert.deepEqual(errors, []);
+});
+
+test('a mark made just before the tab closes is saved; a full localStorage does not stop saving', { skip }, async (t) => {
+  const { owner, s } = await setup(t);
+  const o = await owner();
+  await o.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+  const saved = async () => (await (await fetch(`http://127.0.0.1:${s.port}/results.json`)).json()).steps || {};
+  await o.evaluate(() => setStatus('s1-1', 'pass'));
+  for (let i = 0; i < 40 && !(await saved())['s1-1']; i++) await o.waitForTimeout(50);
+  assert.equal((await saved())['s1-1']?.status, 'pass');
+  await o.evaluate(() => setStatus('s1-2', 'skip'));
+  await o.goto('about:blank');
+  for (let i = 0; i < 40 && !(await saved())['s1-2']; i++) await new Promise((r) => setTimeout(r, 50));
+  assert.equal((await saved())['s1-2']?.status, 'skip');
+});

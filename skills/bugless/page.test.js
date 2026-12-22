@@ -70,3 +70,21 @@ test('page: the icon sprite has each id once, and every icon the scripts use is 
   assert.ok(used.size > 20);
   for (const u of used) assert.ok(ids.includes(u), `icon i-${u} is in the sprite`);
 });
+
+// safeUrl from core.js for a guest whose app link is the proxy
+const safeUrlFor = (app) => new Function('runInfo', 'ownStand', src.match(/const safeUrl = [\s\S]*?\n};\n/)[0] + 'return safeUrl;')({ app }, () => false);
+test('guest links: only the app\'s own address goes through the proxy with the token', () => {
+  const safe = safeUrlFor({ from: 'http://localhost:3000', to: 'https://app.example.test', token: 'T' });
+  assert.equal(safe('http://localhost:3000/orders?p=2#x'), 'https://app.example.test/orders?p=2&bugless_t=T#x');
+  assert.equal(safe('http://127.0.0.1:3000/a'), 'https://app.example.test/a?bugless_t=T');
+  assert.equal(safe('http://localhost:3000//evil.test/a'), 'https://app.example.test//evil.test/a?bugless_t=T');
+  for (const other of ['http://localhost:30001/a', 'http://localhost:3000@evil.test/a', 'http://localhost:3000.evil.test/a', 'https://localhost:3000/a']) assert.equal(safe(other), other);
+  assert.equal(safe('javascript:alert(1)'), null);
+});
+
+test('keys: a Cyrillic layout gives the letter of the key\'s place', () => {
+  const latinKey = new Function(src.match(/const latinKey = .*\n/)[0] + 'return latinKey;')();
+  assert.equal(latinKey({ key: 'о', code: 'KeyJ' }), 'j');
+  assert.equal(latinKey({ key: 'J', code: 'KeyC' }), 'j'); // Dvorak: as typed
+  assert.equal(latinKey({ key: 'ArrowDown', code: 'ArrowDown' }), 'arrowdown');
+});

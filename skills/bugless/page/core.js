@@ -16,11 +16,20 @@ const ownStand = () => localStorage.getItem('bugless:ownStand') === '1';
 const safeUrl = (u) => {
   if (!/^https?:\/\//i.test(u || '')) return null;
   const app = runInfo.app;
-  if (!app || !app.to || ownStand() || !u.startsWith(app.from)) return u;
-  const out = new URL(app.to + u.slice(app.from.length));
+  if (!app || !app.to || ownStand()) return u;
+  // Whole origins are compared: `:3000` is not the start of `:30001`, and the token must not go to a stranger's site.
+  let at, from;
+  try { at = new URL(u); from = new URL(app.from); } catch { return u; }
+  const loop = (h) => ['localhost', '127.0.0.1', '[::1]'].includes(h);
+  if (at.username || at.protocol !== from.protocol || at.port !== from.port || !(at.hostname === from.hostname || (loop(at.hostname) && loop(from.hostname)))) return u;
+  const out = new URL(app.to);
+  Object.assign(out, { pathname: at.pathname, search: at.search, hash: at.hash }); // part by part: a path like //other.site stays a path
   out.searchParams.set('bugless_t', app.token); // the proxy swaps it for a cookie and drops it from the address
   return out.href;
 };
+
+// A Latin letter is taken as typed (QWERTY, Dvorak, AZERTY); on other layouts (Cyrillic…) the key's QWERTY position stands in.
+const latinKey = (e) => (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : String(e.key).toLowerCase());
 
 let localNewer = false, runName, steps, order = [], results, activeId, saveTimer, retryTimer, offline = false, foreign = false, finishArmed = false, uploading = 0;
 const els = {}; // step id -> { root, node, index, tag, buttons, comment, media }

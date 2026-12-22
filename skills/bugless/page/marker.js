@@ -71,6 +71,7 @@ $('marker-canvas').addEventListener('pointerup', () => {
   marker.drawing = null;
   drawMarker();
 });
+$('marker-canvas').addEventListener('pointercancel', () => { marker.drawing = null; drawMarker(); }); // the system took the gesture
 function saveMarker() {
   $('marker-canvas').toBlob((blob) => {
     if (!blob) return;

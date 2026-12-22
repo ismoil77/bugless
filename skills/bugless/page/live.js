@@ -29,6 +29,15 @@ function recolorAvatars() {
 // The first letter as a person sees it: an emoji or an accented letter is one piece, not half of one.
 const initials = (n) => { const t = String(n).trim(); const g = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter().segment(t)[Symbol.iterator]().next().value?.segment : [...t][0]; return (g || '?').toUpperCase(); };
 
+// The server sends each change once. After a break in the connection the page asks for the state itself.
+async function catchUp() {
+  const get = async (p) => (await fetch(p, { cache: 'no-store' })).json();
+  loadReviews();
+  refreshAsks();
+  get('assign').then((a) => { assignMap = a; paintTakes(); paintSides(); }).catch(() => {});
+  get('marks').then(setMarksDone).catch(() => {});
+  get(chatUrl()).then((list) => { for (const m of list) addFeed(m, true); }).catch(() => {}); // the ones already shown are skipped
+}
 let pageVersionSeen = '', liveES = null;
 // The stream carries my name: direct messages are filtered by it, so a rename opens it again.
 function openEvents() {
@@ -46,7 +55,13 @@ function openEvents() {
   es.addEventListener('banned', (e) => { bannedList = JSON.parse(e.data); paintSides(); });
   es.addEventListener('chat', (e) => addFeed(JSON.parse(e.data), true));
   es.addEventListener('assign', (e) => { assignMap = JSON.parse(e.data); paintTakes(); paintSides(); });
-  es.onopen = () => { live = true; sendPresence(true); };
+  let opened = false;
+  es.onopen = () => {
+    live = true;
+    sendPresence(true);
+    if (opened) catchUp(); // back after a break: the stream does not repeat what was sent meanwhile
+    opened = true;
+  };
   es.onerror = () => { live = false; };
   es.addEventListener('presence', (e) => { people = JSON.parse(e.data).filter((p) => p.id !== TAB); rememberColors(); keepColorFree(); paintPeople(); recolorAvatars(); followTick(); });
   es.addEventListener('reviews', (e) => { reviewsList = JSON.parse(e.data); paintPeople(); });
