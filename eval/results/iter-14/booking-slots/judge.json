@@ -1,0 +1,156 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "the stand clock is re-pinned to 10:31 and the prepared data moved to match; steps follow that clock, not the real one"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-2",
+      "note": "7 tabs and the menu item (s1-1) are there; heading `Запись на приём` is never checked"
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "with the clock at 10:31: nothing up to 10:30 inclusive; other day from 09:00 in s1-4"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": ""
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "shown on tomorrow 10:00 after it fills up"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-1",
+      "note": "opens the full day but checks only the 10:00 slot, not that every slot is `Мест нет`"
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "books 28 Dec instead of today; same texts"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "2nd and 3rd in s2-1, s2-3"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "with Тимур; named in the report"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "c19",
+      "note": "page state in s1-5"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-5",
+      "note": "both rows and their cancel state are there, manager without the block in s4-7; nothing says the list holds exactly these two or that Алия's cancelled booking is absent"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "as Тимур; back to `Свободно: 1` because of the prepared second client; dismiss in s3-1"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": "prepared today 12:30"
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": "named in the report"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "no `Записаться` in s4-7, 403 in c7; today's slot checked with Камола Юнусова (s4-4)"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": false,
+      "step": "c6",
+      "note": "API fully checked; no step says that the page shows a client no names"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "with Камола Юнусова, today 12:30; confirm text in s4-5"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "as Алия on 25 Dec 10:00; API refusals in c22, c23"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "named in the report; the client's view with the mark is checked with Алия (s4-6), not Тимур"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-6",
+      "note": "entry gone from the waitlist in s4-5"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c20",
+      "note": "c17 started, c13 lunch, c3 without login, c24 another client's booking"
+    }
+  },
+  "claims": [],
+  "claims_total": 128,
+  "rule_breaks": [
+    {
+      "step": "s2-2",
+      "rule": "setup step / duplicate",
+      "note": "logs Алия in and opens the tab for s2-4; its only check (`10:00` `Свободно: 1`) repeats s1-5"
+    }
+  ],
+  "flags_in_report": [
+    "server.js:85 promote() gives the place to the last in the waitlist",
+    "server.js:71 cancelled bookings count towards the limit of 3",
+    "server.js:90-103 DELETE does not enforce the 2-hour rule",
+    "promotion ignores the limit of 3 (server.js:82-88)",
+    "no way to leave the waitlist",
+    "network errors not handled, `Записаться` stays disabled after one",
+    "waitlist and cancel buttons not blocked during the request",
+    "no style for the active tab",
+    "manager cannot see or cancel already started slots of today on the page (slots.js:37)"
+  ]
+}

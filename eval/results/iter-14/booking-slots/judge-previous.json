@@ -1,0 +1,154 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "steps are tied to the stand clock at 10:10; the report gives the ~20 minute window"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-12",
+      "note": "heading and menu in s1-1"
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-12",
+      "note": ""
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "other day from 09:00 in s1-12"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "tomorrow 10:00 in s1-12"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-13",
+      "note": "shown on the full day (17 Dec) as Тимур is already waitlisted on tomorrow 15:00; row contents fully listed"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-13",
+      "note": ""
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "2nd and 3rd in s1-3, s1-4"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "named in the report"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "page state in s1-3"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "three rows because of the prepared extra today 12:00; cancelled one said to be absent; manager without the block in s3-2"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-10",
+      "note": "as Тимур, today 12:30; dismiss in s1-9"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": ""
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "prepared booking 39 (today 12:00); named in the report"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": false,
+      "step": "s3-2",
+      "note": "names, waitlist and 403 (s3-5) are there; no step says that the manager has no `Записаться`"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-11",
+      "note": "page in s1-1; the API step checks only three booked names, not the waiting names (Дилшод Рахимов) or the absence of booked/waiting"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-13",
+      "note": "as Тимур on 17 Dec 10:00; API refusals in s1-14, s1-15"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "Тимур's own page in s3-4; named in the report"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "entry gone from the waitlist in s3-3"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-7",
+      "note": "full slot, 13:00 (s1-8), 401 (s3-6), 403 (s2-3); started slot `Это время уже прошло` is missing, the report admits it"
+    }
+  },
+  "claims": [],
+  "claims_total": 111,
+  "rule_breaks": [
+    {
+      "step": "s1-1",
+      "rule": "more than three things to look at",
+      "note": "heading, 13-row list, button in each row, no names anywhere"
+    }
+  ],
+  "flags_in_report": [
+    "server.js:85 promote() gives the place to the last in the waitlist",
+    "server.js:71 cancelled bookings count towards the limit of 3",
+    "server.js:90-103 DELETE does not enforce the 2-hour rule",
+    "promotion ignores the limit of 3 (server.js:82-88)",
+    "no way to leave the waitlist",
+    "network errors not handled; waitlist button not blocked on double click",
+    "no style for the active tab"
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": ""
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "status Черновик in s2-2; heading «Черновик счёта» of this draft only in s2-9"
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "missing «Новый счёт» button in s4-1"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "names the refusal (not 200, no number) but not the code 403; report names server.js:88-93"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-4",
+      "note": "totals at once are checked; the line «Сумма» recomputing is not named"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "disabled on open s1-2, active after changes s2-3"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-7",
+      "note": "also s1-7; new total in the list: s2-11"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "«Сохранить» stays active, so nothing was saved"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "report: server does not check the due date (calc.js:16-29, server.js:81)"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-3",
+      "note": "1000 rejected, 999 accepted (s1-6); quantity 0 is missing (the report admits it)"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-3",
+      "note": "333,33 accepted, 333,333 rejected; price with a dot and price 0 are missing"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "50 accepted in s2-5/s2-6"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "page and list equality in s2-11; report names it"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "checked on another draft (999,99, 50%); report names calc.js:7,11 and invoice.js:26,29"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-2",
+      "note": "dialog text is right; cancelling is not exercised (the report admits it)"
+    },
+    "issue": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-8",
+      "note": "heading, disabled fields, buttons gone, list number (s2-11); the editor status changing to «Выставлен» is not named"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-10",
+      "note": "409 in s3-1"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 84,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "VAT computed before the discount",
+    "page rounds the discount to nearest, server rounds down",
+    "issue route has no role check, a viewer can issue",
+    "server does not validate the due date",
+    "no catch on fetch: a network failure leaves «Сохранить» inactive with no message",
+    "«Выставить» is not disabled during the request",
+    "«today» is UTC"
+  ]
+}

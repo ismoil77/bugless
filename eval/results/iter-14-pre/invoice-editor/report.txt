@@ -1,0 +1,11 @@
+bugless: ok, 5 scenarios, 25 steps, 29 checks
+Prepared: `node seed.js`, then drafts for ИП Каримов, Магазин «Лола», Опт 19 строк, Бар <b>Уют</b>, ООО «Вчерашний срок», ООО «Только смотреть» (`prepare.js` in the run folder repeats this without duplicates); both logins work. Templates: form, payment, permissions, list, dates.
+Restore: nothing. Cleanup: test invoices and used numbers (`node seed.js` returns the demo data).
+Likely bugs (from reading the code; not clicked through in a browser):
+- VAT is taken from the line sum before the discount, on the server and on the page: `calc.js:7`, `static/invoice.js:26` → s2-3
+- The page rounds the discount to nearest, the server rounds down, so the total seen differs from the total saved: `static/invoice.js:28` against `calc.js:10` → s2-4, s2-5
+- A viewer can issue an invoice through the API, no role check: `server.js:88` → s5-4
+- The server never checks the due date: the API saved a draft dated yesterday, and issuing does not check it either: `calc.js:16`, `server.js:82`, `server.js:93` → s4-5
+Not handled in code: no `catch` on requests, so after a network failure «Сохранить» stays inactive with no message, and a 401 on save is silent (`static/invoice.js:123`, `:127`, `:135`, `:145`); «Выставить» is not disabled during the request (`static/invoice.js:133`); `lines: [null]` in PUT gives 500 (`calc.js:23`); text length and maximum price are not limited on the server (`calc.js:18`, `:23`, `:25`); edits from two tabs, last one wins (`server.js:84`); no empty-list text (`server.js:23`).
+Not settled: "today" is UTC, so in Tashkent from 00:00 to 05:00 yesterday counts as today (`static/invoice.js:9`, `server.js:29`; s1-2, s1-6); «Новый счёт» stores an empty draft at once (`server.js:30`); an invalid price is wiped when a row is added or deleted (`static/invoice.js:68`); a viewer sees no «Только просмотр» on an issued invoice (`static/invoice.js:91`; s5-5).
+Data stops fitting: numbers in s4-2, s4-3, s4-4, s5-2 say 2026, so from 1 January 2027 they will differ; s1 must be done within one day (due date "today").
