@@ -8,6 +8,7 @@ for d in "$work"/*/; do
   [ -f "$src/steps.json" ] || continue
   mkdir -p "$out/$name"
   cp "$src/steps.json" "$out/$name/"
+  [ -f "$src/checks.json" ] && cp "$src/checks.json" "$out/$name/" || true
   [ -f "$src/report.txt" ] && cp "$src/report.txt" "$out/$name/" || true
   [ -d "$src/files" ] && cp -r "$src/files" "$out/$name/" || true
 done

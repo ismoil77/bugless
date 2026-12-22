@@ -38,6 +38,8 @@ claude plugin marketplace add ismoil77/bugless && claude plugin install bugless@
 | `/bugless:ui` | Вёрстка: Claude сам снимает скрины на 360/768/1280 и в тёмной теме и кладёт их в шаги |
 | `/bugless:api` | API: у шагов кнопка «Выполнить», запрос идёт с сервера, ответ виден на странице |
 | `/bugless:recheck` | После починки: только сломанные шаги и шаги с замечаниями прошлого прогона. У каждого шага «Было» (статус, комментарий, скрин) и «Что исправлено» (файл:строка), в итоге вердикт: исправлено, лучше, не исправлено, хуже |
+| `/bugless branch` | Проверить всю ветку, а не только последние правки (`/bugless branch develop` — сравнить с другой веткой) |
+| `/bugless:autotest` | После прогона: превратить проверенные шаги в автотесты на том, что уже есть в проекте |
 | `/bugless:pick` | Без прогона: какие шаблоны и правила подходят к текущему изменению и что проверить в первую очередь |
 | `/bugless:setup` | Один раз на проект: Claude сам заполняет `.bugless/` (стенд, логины, данные, правила, свои шаблоны) из репозитория |
 | `/bugless:share` | Дать проверить другим. Проще всего кнопкой «Поделиться» на странице: Wi-Fi одним кликом или HTTPS-ссылка через Cloudflare без аккаунта. Каждый вводит имя один раз; видны курсоры, кто на каком шаге и чьи отметки. [docs/share.md](docs/share.md) |
@@ -46,6 +48,14 @@ claude plugin marketplace add ismoil77/bugless && claude plugin install bugless@
 | `/bugless collect` | Итог последнего прогона с диска |
 
 Режимы работают и словом: `/bugless quick`, `/bugless ui`, `/bugless api`, `/bugless recheck` (или `again`).
+
+## Что проверяется без вас
+
+До того как открыть страницу, `preflight.js` сам открывает все адреса из шагов и отправляет запросы из `checks.json`: без входа, без прав, чужой id, неверные поля, лимиты сервера. Ответы сравниваются с тем, что написано в коде. Человеку эти запросы повторять не нужно, в «Подготовлено» видно, сколько совпало. Отправляются только чтение и запросы, которые должны получить отказ, и только на локальный стенд.
+
+`facts.js` находит и старый код, который вызывает изменённое: такие страницы попадают в шаги, даже если их никто не трогал. Если работа уже закоммичена, берутся коммиты ветки.
+
+Откуда эти приёмы: [docs/similar-skills.md](docs/similar-skills.md).
 
 ## Страница
 
@@ -77,8 +87,8 @@ templates/           17 шаблонов сценариев: form, auth, list, u
                      realtime, dates, background-jobs
 examples/            готовые прогоны: email-sign-in (форма входа), email-sign-in-again (перепроверка),
                      orders-api (API), ui-check (скрины)
-skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html (+ page/: стили и скрипты страницы), server.js, shots.js, тесты
-skills/quick|ui|api|recheck|pick|setup/   отдельные скилы
+skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html (+ page/: стили и скрипты страницы), modes.md, server.js, facts.js, preflight.js, shots.js, тесты
+skills/quick|ui|api|recheck|autotest|pick|setup/   отдельные скилы
 project-template/    заготовка папки .bugless для проекта
 ```
 
@@ -90,7 +100,7 @@ project-template/    заготовка папки .bugless для проект�
   rules.md      правила проекта, важнее общих
   templates/    свои шаблоны проекта (необязательно)
   references/   макеты и скрины «как должно быть»
-  threads/      прогоны (вне git): steps.json, results.json, media/, files/, asks/, api/
+  threads/      прогоны (вне git): steps.json, checks.json, results.json, media/, files/, asks/, api/
 ```
 
 ## Как работают вопросы без API
