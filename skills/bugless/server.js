@@ -449,16 +449,15 @@ function findSession(id) {
   try { dirs = fs.readdirSync(path.join(claudeHome, 'projects')); } catch { return null; }
   for (const d of dirs) {
     const file = path.join(claudeHome, 'projects', d, id + '.jsonl');
-    if (!fs.existsSync(file)) continue;
+    let fd;
+    try { fd = fs.openSync(file, 'r'); } catch { continue; } // not in this folder
     let cwd = null; // where that session ran: resume finds it surely from there
     try {
       const part = Buffer.alloc(200000); // a long session is hundreds of megabytes
-      const fd = fs.openSync(file, 'r');
       const head = part.toString('utf8', 0, fs.readSync(fd, part, 0, part.length, 0));
-      fs.closeSync(fd);
       cwd = (head.match(/"cwd":"((?:[^"\\]|\\.)*)"/) || [])[1];
       if (cwd) cwd = JSON.parse(`"${cwd}"`);
-    } catch {}
+    } catch {} finally { fs.closeSync(fd); }
     return { id, file, cwd: cwd && fs.existsSync(cwd) ? cwd : null };
   }
   return null;
