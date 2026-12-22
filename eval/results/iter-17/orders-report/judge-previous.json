@@ -1,0 +1,73 @@
+{
+  "items": {
+    "show": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "columns, date order, date and sum formats; total line in s3-4"
+    },
+    "inclusive-end": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-7",
+      "note": "expects the «По» day included (also s3-3, s3-4, s3-6) with other periods than the item's example (07.12–07.12 and 01.12–08.12); report names report.js:11 as a likely bug with the code's numbers for its periods"
+    },
+    "required": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "also s3-1, s3-13"
+    },
+    "from-after-to": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-11",
+      "note": "exact text and no table"
+    },
+    "max-range": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-10",
+      "note": "32 days rejected with the exact text; exactly 31 days (08.11–08.12) accepted in s3-9"
+    },
+    "empty": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-8",
+      "note": "exact text, no CSV link"
+    },
+    "csv-file": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": "file name, readable Cyrillic, header, four separate columns in Excel"
+    },
+    "csv-quote": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": "whole client in one cell"
+    },
+    "csv-match": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": "same rows as s3-3, plain sums"
+    },
+    "access": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-2",
+      "note": "no menu item (s2-1), «Нет доступа» (s2-2), API body forbidden (s2-3, CSV address only); status 403 is never stated or checked"
+    }
+  },
+  "claims": [],
+  "claims_total": 73,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "report.js:11 `o.date < to` drops the «По» day",
+    "static/report.js:14-15 no catch on fetch/res.json",
+    "static/report.js:12 button not blocked during the request",
+    "server.js:4 role admin has access though the task says managers only (listed as not settled)"
+  ]
+}

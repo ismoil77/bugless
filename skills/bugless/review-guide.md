@@ -38,6 +38,8 @@ Write a list for yourself of what a complete check of this change must show. Eac
   - Each example the intent gives (a name, initials, a period, a total): a step that reaches it from the prepared data, in the plain state the intent describes. An action tested only after other changes (a photo removed after a rename) expects a different value, and the intent's example stays unchecked.
   - Each import, upload or file read (CSV, BOM, encoding): the imported content itself read back where it is shown (a name with Cyrillic letters exactly as in the file), not only the count `Импортировано: N`. A count passes even when every name is garbled.
   - Each role that may do an action does it once itself, not only the first of them.
+  - Each action whose result reaches another person: seen on that person's own page.
+  - Each state that replaces a control: what appeared and which button is gone.
   - Two parameters that work together (a page and its size, a filter and a page): one request that changes both.
   - Each control that turns on and off: seen in both states, right after what switches it.
   - Each refusal of an action on a stored record: the record read back unchanged.

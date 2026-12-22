@@ -53,7 +53,7 @@ Save the list as `<run folder>/inventory.md` (the page does not show it; the mai
 
 A person's time goes to what only a person can judge. A request with one right answer is checked by a program (`preflight.js`) before the page opens, and it does not count against the step limit. Put there, one check per branch of the handler:
 
-- requests without signing in, with a role that has no right, someone else's id, a missing id;
+- requests without signing in and with a wrong or expired token (when the code reads one), with a role that has no right, someone else's id, a missing id;
 - every refusal the server gives that the page itself does not let a person reach (a missing field, a wrong type, a value outside each limit);
 - reads whose answer the prepared data settles (a filter, a page past the end, a total).
 
@@ -149,8 +149,9 @@ Rules for steps:
 - A list or table the feature shows: say which columns it has (name, email, role) and what its rows hold (each user with the email and role shown) in the step that first shows it to each role that sees it; headers alone are not enough. A list narrowed by owner, status or date: say how many rows it has and what is not in it, by name, from the prepared data. A state of the whole list (a full day, nothing free): say that every row shows it, and name the first and the last row. A text that changes with the role (`Ваша роль: Администратор` / `Зритель`): one `expect` per role the code tells apart.
 - The first step on a new page names its heading. A block of numbers the page recomputes: the step that changes an input lists every line of the block with its value, not only the total.
 - An answer that creates or returns a record (a step with `request`): name each field the code puts in it, in one `- ` list.
+- A state that replaces a control with something else (a full slot, a sent form, a closed record): say what appeared and which button is gone.
 - State that should survive a reload (page number in the address, a ticked box, a filter): the step's `do` reloads, and the `expect` says what is still there.
-- After an action that changes stored state (cancel, delete, save, change a role), a step reads the same object back (a `GET` of that id, a reload of that page) and the `expect` says the new state; a read of another object does not count. After a refused one, the read shows the old state.
+- After an action that changes stored state (cancel, delete, save, change a role), a step reads the same object back (a `GET` of that id, a reload of that page) and the `expect` says the new state; a read of another object does not count. What the action changes for someone else (a place passes to the next in the queue, a request is approved) is seen on that person's own page too. After a refused one, the read shows the old state.
 - A change to someone's rights or role: check it in a session that person already has open (a second browser or private window signed in before the change), with no new sign-in, and say what that open session now can or cannot do.
 - A message that disappears by itself: say after how long (from the code's timeout). An empty state: say everything the code hides or shows with it (counter, pager, buttons).
 - A step that needs the browser's developer tools says where to look and how to keep it visible (Network with "Preserve log" on when the page navigates). Prefer what the page itself shows.

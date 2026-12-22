@@ -1,0 +1,15 @@
+bugless: ok, 5 scenarios, 25 steps, 14 checks (preflight: 14 of 14 as expected). Templates: permissions, list, navigation, auth, api.
+Prepared: demo users from `seed.js` reused, nothing added; all 4 logins work through the sign-in form. Two live sessions (Виктор, Ева) are written into the requests of s4-1 and s4-2; they die if the app restarts (the answer becomes `401`), then new `sid` values are needed.
+Restore: roles back to the demo state with `node seed.js` (no app restart needed). Cleanup: nothing.
+Likely bugs:
+- `server.js:27-33`: `PUT /api/users/:id/role` never checks the caller's role, so any signed-in user can change anyone else's role. Confirmed: the editor's request got `200` (sent with the role the user already had, data unchanged). Shown by s4-1 (viewer), s4-2 (editor), s3-9 (demoted admin with the page still open); s3-10 and s4-3 read the roles back.
+Not handled in code:
+- `static/users.js:13`: `fetch` has no `catch`; with the network down the list stays disabled with the new, unsaved role and no message.
+- `server.js:31`: `ROLES[role]` also accepts built-in object names such as `constructor`, which would be saved as a role (read from the code, not run).
+- `static/style.css:9`: no table scrolling or wrapping of long words on a narrow screen.
+Not settled:
+- `server.js:40`: the body of a successful change (`id`, `role`) has no step: the page reads only success or failure, and a check may not write.
+- Browser Back and console errors have no step: the change has no code for either.
+- `server.js:11`: the home page now shows the role's name instead of its code (`Администратор`, was `admin`); the task does not mention it. s1-2, s2-1 and s3-3 expect the new text.
+- A role change has no confirmation, not even for granting administrator; the steps expect none.
+- Names and emails are escaped (`server.js:22`), but no demo user has HTML in the name, so no step shows it.

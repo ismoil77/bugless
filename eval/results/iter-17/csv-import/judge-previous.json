@@ -1,0 +1,86 @@
+{
+  "items": {
+    "happy": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "message and link in s1-2, contacts in the list in s5-1"
+    },
+    "button-disabled": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "inactive on open; active after choosing a file in s1-4"
+    },
+    "skipped-rows": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "both messages, line numbers and counts match"
+    },
+    "existing-email": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "existing emails in s1-3 (one is uppercase in the file per `prepared`); s2-1 has two more such rows (6 and 7) and s5-1 expects each contact once. The text does not say outright that one of them repeats an email inside the file; inferred from `6 с разными ошибками`"
+    },
+    "phone-optional": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "file without phone column in s2-2, empty phone in s1-2, `—` in s5-1"
+    },
+    "header-missing": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "also s3-10 (no email column)"
+    },
+    "semicolon": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": ""
+    },
+    "empty-file": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": ""
+    },
+    "too-big": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": ""
+    },
+    "not-csv": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": "mentions switching the picker to all files"
+    },
+    "row-limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-8",
+      "note": "expects 1000 rows to import per intent; report flags 500 vs 1000"
+    },
+    "bom": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "import in s1-5, Cyrillic name checked in s5-1"
+    }
+  },
+  "claims": [],
+  "claims_total": 58,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "MAX_ROWS = 500 while the task allows 1000 (import.js:3)",
+    "blank lines are dropped before numbering, so later line numbers are wrong (import.js:7,19)",
+    "quoted CSV fields are split at the comma (import.js:20)",
+    "Windows-1251 files are read as UTF-8 and names are garbled",
+    "raw `unauthorized` is shown after the session ends (server.js:30)"
+  ]
+}

@@ -1,0 +1,398 @@
+{
+  "logins": {
+    "manager": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4110/api/login",
+        "body": {
+          "email": "manager@example.com",
+          "password": "manager-pass"
+        }
+      },
+      "token": "token"
+    },
+    "viewer": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4110/api/login",
+        "body": {
+          "email": "viewer@example.com",
+          "password": "viewer-pass"
+        }
+      },
+      "token": "token"
+    },
+    "admin": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4110/api/login",
+        "body": {
+          "email": "admin@example.com",
+          "password": "admin-pass"
+        }
+      },
+      "token": "token"
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "title": "Страница отчёта без входа: переход на вход",
+      "from": "server.js:15",
+      "request": {
+        "url": "http://localhost:4110/reports"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c2",
+      "title": "Страница отчёта для не менеджера",
+      "from": "server.js:16",
+      "as": "viewer",
+      "request": {
+        "url": "http://localhost:4110/reports"
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "Нет доступа"
+        ],
+        "absent": [
+          "id=\"range\""
+        ]
+      }
+    },
+    {
+      "id": "c3",
+      "title": "Данные отчёта без входа",
+      "from": "server.js:33",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?from=2026-12-01&to=2026-12-06"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ],
+        "absent": [
+          "1001",
+          "1002",
+          "1003",
+          "1004",
+          "Иван Петров",
+          "Ромашка",
+          "Анна Ким"
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "title": "Данные отчёта для не менеджера",
+      "from": "server.js:34",
+      "as": "viewer",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?from=2026-12-01&to=2026-12-06"
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "forbidden"
+        ],
+        "absent": [
+          "1001",
+          "1002",
+          "1003",
+          "1004",
+          "Иван Петров",
+          "Ромашка",
+          "Анна Ким"
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "title": "Данные отчёта без даты «По»",
+      "from": "report.js:6",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?from=2026-12-01"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "dates_required",
+          "Укажите обе даты"
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "title": "Данные отчёта без даты «С»",
+      "from": "report.js:6",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?to=2026-12-01"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "dates_required",
+          "Укажите обе даты"
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "title": "Данные отчёта: дата не в том формате",
+      "from": "report.js:7",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?from=01.12.2026&to=2026-12-06"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_date",
+          "Неверная дата"
+        ]
+      }
+    },
+    {
+      "id": "c8",
+      "title": "Данные отчёта: «С» позже «По»",
+      "from": "report.js:8",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?from=2026-12-06&to=2026-12-05"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "from_after_to",
+          "Дата «С» позже даты «По»"
+        ]
+      }
+    },
+    {
+      "id": "c9",
+      "title": "Данные отчёта: 32 дня",
+      "from": "report.js:10",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?from=2026-11-04&to=2026-12-05"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "range_too_long",
+          "Период не больше 31 дня"
+        ]
+      }
+    },
+    {
+      "id": "c10",
+      "title": "CSV без входа",
+      "from": "server.js:33",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-12-01&to=2026-12-06"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ],
+        "absent": [
+          "1001",
+          "1002",
+          "1003",
+          "1004",
+          "Иван Петров",
+          "Ромашка",
+          "Анна Ким"
+        ]
+      }
+    },
+    {
+      "id": "c11",
+      "title": "CSV для не менеджера",
+      "from": "server.js:34",
+      "as": "viewer",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-12-01&to=2026-12-06"
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "forbidden"
+        ],
+        "absent": [
+          "1001",
+          "1002",
+          "1003",
+          "1004",
+          "Иван Петров",
+          "Ромашка",
+          "Анна Ким"
+        ]
+      }
+    },
+    {
+      "id": "c12",
+      "title": "CSV без даты «По»",
+      "from": "report.js:6",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-12-01"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "dates_required",
+          "Укажите обе даты"
+        ]
+      }
+    },
+    {
+      "id": "c13",
+      "title": "CSV без даты «С»",
+      "from": "report.js:6",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?to=2026-12-01"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "dates_required",
+          "Укажите обе даты"
+        ]
+      }
+    },
+    {
+      "id": "c14",
+      "title": "CSV: дата не в том формате",
+      "from": "report.js:7",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=01.12.2026&to=2026-12-06"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "bad_date",
+          "Неверная дата"
+        ]
+      }
+    },
+    {
+      "id": "c15",
+      "title": "CSV: «С» позже «По»",
+      "from": "report.js:8",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-12-06&to=2026-12-05"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "from_after_to",
+          "Дата «С» позже даты «По»"
+        ]
+      }
+    },
+    {
+      "id": "c16",
+      "title": "CSV: 32 дня",
+      "from": "report.js:10",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-11-04&to=2026-12-05"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "range_too_long",
+          "Период не больше 31 дня"
+        ]
+      }
+    },
+    {
+      "id": "c17",
+      "title": "Данные отчёта: ровно 31 день",
+      "from": "report.js:10",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders?from=2026-11-04&to=2026-12-04"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"count\":4",
+          "\"sum\":2500500",
+          "0990"
+        ],
+        "absent": [
+          "1004"
+        ]
+      }
+    },
+    {
+      "id": "c18",
+      "title": "CSV: ровно 31 день",
+      "from": "report.js:10",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-11-04&to=2026-12-04"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "05.11.2026;0990;Иван Петров;5000",
+          "03.12.2026;1003;Анна Ким;45500"
+        ],
+        "absent": [
+          "1004"
+        ]
+      }
+    },
+    {
+      "id": "c19",
+      "title": "CSV: кавычки и точка с запятой экранированы",
+      "from": "report.js:16",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-12-01&to=2026-12-06"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "Дата;Номер;Клиент;Сумма",
+          "\"ООО \"\"Ромашка\"\"; филиал\""
+        ],
+        "absent": [
+          "1005"
+        ]
+      }
+    },
+    {
+      "id": "c20",
+      "title": "CSV за период без заказов: только заголовок",
+      "from": "report.js:19",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4110/api/reports/orders.csv?from=2026-12-15&to=2026-12-20"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "Дата;Номер;Клиент;Сумма"
+        ],
+        "absent": [
+          "1007"
+        ]
+      }
+    }
+  ]
+}

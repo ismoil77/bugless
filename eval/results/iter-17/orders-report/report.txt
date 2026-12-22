@@ -1,0 +1,9 @@
+bugless: ok, 5 scenarios, 25 steps, 20 checks
+Prepared: templates form, dates, list, permissions, background-jobs, navigation, loading; user `admin@example.com` and orders 0901–0904 (October) via `prepare.js` in the run folder (rerun it after any `node seed.js`); manager, viewer and admin logins checked.
+Restore: nothing. Cleanup: that user and those orders (`node seed.js` returns the demo data).
+Likely bugs:
+- `report.js:11` `o.date < to` drops the «По» day from both table and CSV, and a one-day period is always empty: s2-6, s2-7 (table), s2-8 (CSV).
+- `server.js:4` role `admin` also gets the menu item and the report, though the task says managers only: s5-4 (if intended, drop the step).
+Not handled in code: `static/report.js:14` no `catch` (network down or a 500: nothing shown, old table stays) and the button is not disabled while loading; `static/report.js:8` button state is not recomputed on load, so dates restored by the browser leave it inactive; `report.js:7` impossible dates pass, and `to=2026-13-45` also bypasses the 31-day limit (direct request only); `report.js:16` client names starting with `=` are not neutralised for Excel; `static/style.css:9` no scrolling or word wrapping for the table on narrow screens.
+Not settled: «2 заказов» / «1 заказов» has no plural forms (s2-7); Excel will probably show number `0901` as 901 (s4-2 compares clients only); the CSV link keeps the shown period after dates are edited (s2-5); the period is not kept after a reload (no step).
+Not prepared: Excel itself; s2-4 and s4-2 need it with Russian regional settings, otherwise `;` may not split columns.

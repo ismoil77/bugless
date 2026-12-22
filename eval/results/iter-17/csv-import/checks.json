@@ -1,0 +1,188 @@
+{
+  "logins": {
+    "manager": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/login",
+        "body": {
+          "email": "manager@example.com",
+          "password": "manager-pass"
+        }
+      },
+      "token": "token"
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "title": "Страница импорта без входа",
+      "from": "server.js:18",
+      "request": {
+        "url": "http://localhost:4103/contacts/import"
+      },
+      "expect": {
+        "status": 302
+      }
+    },
+    {
+      "id": "c2",
+      "title": "Импорт без входа",
+      "from": "server.js:30",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/contacts/import?filename=a.csv",
+        "body": "name,email,phone\nБез Входа,check-anon@example.com,\n"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c3",
+      "title": "Импорт с несуществующей сессией",
+      "from": "server.js:30",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/contacts/import?filename=a.csv",
+        "body": "name,email,phone\nЧужая Сессия,check-sid@example.com,\n",
+        "headers": {
+          "Cookie": "sid=deadbeef"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "unauthorized"
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "title": "Импорт без имени файла",
+      "from": "server.js:32",
+      "as": "manager",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/contacts/import",
+        "body": "name,email,phone\nБез Файла,check-noname@example.com,\n"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Нужен файл .csv"
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "title": "Файл только из пустых строк",
+      "from": "import.js:8",
+      "as": "manager",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/contacts/import?filename=a.csv",
+        "body": "\n  \n"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "Файл пустой"
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "title": "Нет колонки email",
+      "from": "import.js:13",
+      "as": "manager",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/contacts/import?filename=a.csv",
+        "body": "name,phone\nБез Почты,+998\n"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "В первой строке нужны колонки name и email"
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "title": "Нет колонки name",
+      "from": "import.js:13",
+      "as": "manager",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/contacts/import?filename=a.csv",
+        "body": "email,phone\ncheck-nocol@example.com,+998\n"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "В первой строке нужны колонки name и email"
+        ]
+      }
+    },
+    {
+      "id": "c8",
+      "title": "Нет строки заголовка",
+      "from": "import.js:13",
+      "as": "manager",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4103/api/contacts/import?filename=a.csv",
+        "body": "Без Заголовка,check-nohead@example.com,\n"
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "В первой строке нужны колонки name и email"
+        ]
+      }
+    },
+    {
+      "id": "c9",
+      "title": "После отказов контакты не изменились",
+      "from": "server.js:38",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4103/contacts"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "petr@example.com",
+          "leyla@example.com"
+        ],
+        "absent": [
+          "check-anon@",
+          "check-sid@",
+          "check-noname@",
+          "check-nocol@",
+          "check-nohead@",
+          "Без Почты"
+        ]
+      }
+    },
+    {
+      "id": "c10",
+      "title": "Название вкладки страницы импорта",
+      "from": "server.js:19",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4103/contacts/import"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "<title>Импорт контактов</title>",
+          "accept=\".csv\""
+        ]
+      }
+    }
+  ]
+}

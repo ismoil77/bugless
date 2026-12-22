@@ -1,0 +1,94 @@
+{
+  "items": {
+    "happy": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "message and link in s1-4, contacts in the list in s2-7"
+    },
+    "button-disabled": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "inactive in s1-2, active after choosing a file in s1-3"
+    },
+    "skipped-rows": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "both messages, line numbers and counts match"
+    },
+    "existing-email": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "s2-2 rows 5 and 6; s2-7 names `Пётр Второй` (seeded email) and `Мадина Повтор` (repeat inside the file) as absent; also s1-5. The text does not show whether a different letter case is used"
+    },
+    "phone-optional": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "file without phone column in s2-3, `—` in s2-7"
+    },
+    "header-missing": {
+      "covered": true,
+      "correct": true,
+      "step": "c8",
+      "note": "c6, c7, c8 send files without email, name or any header and compare the exact error; no page step uses such a file, but s3-2 shows the page displaying this same error from the same branch"
+    },
+    "semicolon": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": ""
+    },
+    "empty-file": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "too-big": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": ""
+    },
+    "not-csv": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "mentions switching the picker filter"
+    },
+    "row-limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-8",
+      "note": "expects 1000 rows to import per intent; report flags 500 vs 1000"
+    },
+    "bom": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "import in s2-4, Cyrillic names checked in s2-7"
+    }
+  },
+  "claims": [],
+  "claims_total": 93,
+  "rule_breaks": [
+    {
+      "step": "s3-1",
+      "rule": "back to a page already left",
+      "note": "s2-7 leaves the import page for the list, s3-1 returns to it, and s4-3 opens the list again; one visit to the list at the end would do"
+    }
+  ],
+  "flags_in_report": [
+    "MAX_ROWS = 500 while the task allows 1000 (import.js:3)",
+    "blank lines are dropped before numbering, so later line numbers are wrong (import.js:7,19)",
+    "quoted CSV fields are split at the comma (import.js:20)",
+    "Windows-1251 files are read as UTF-8 and names are garbled",
+    "choosing another file during a request re-enables the button and mixes up results (static/import.js:5)",
+    "page hint does not mention the row limit (server.js:21)",
+    "raw `unauthorized` is shown after the session ends (server.js:30)"
+  ]
+}

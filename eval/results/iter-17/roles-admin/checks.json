@@ -1,0 +1,301 @@
+{
+  "logins": {
+    "admin": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4106/api/login",
+        "body": {
+          "email": "admin@example.com",
+          "password": "admin-pass"
+        }
+      }
+    },
+    "editor": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4106/api/login",
+        "body": {
+          "email": "editor@example.com",
+          "password": "editor-pass"
+        }
+      }
+    },
+    "viewer": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4106/api/login",
+        "body": {
+          "email": "viewer@example.com",
+          "password": "viewer-pass"
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "title": "Страница пользователей без входа",
+      "from": "server.js:16",
+      "request": {
+        "url": "http://localhost:4106/admin/users"
+      },
+      "expect": {
+        "status": 302,
+        "absent": [
+          "admin@example.com",
+          "editor@example.com",
+          "viewer@example.com",
+          "dilnoza@example.com"
+        ]
+      }
+    },
+    {
+      "id": "c2",
+      "title": "Страница пользователей для зрителя: данных нет",
+      "from": "server.js:17",
+      "as": "viewer",
+      "request": {
+        "url": "http://localhost:4106/admin/users"
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "Нет доступа"
+        ],
+        "absent": [
+          "Админ Азиз",
+          "Редактор Ева",
+          "Дильноза",
+          "admin@example.com",
+          "editor@example.com",
+          "viewer@example.com",
+          "dilnoza@example.com",
+          "<table>",
+          "href=\"/admin/users\""
+        ]
+      }
+    },
+    {
+      "id": "c3",
+      "title": "Смена роли без входа",
+      "from": "server.js:29",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/4/role",
+        "body": {
+          "role": "editor"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "{\"error\":\"unauthorized\"}"
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "title": "Смена роли с неизвестной сессией",
+      "from": "server.js:29",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/4/role",
+        "body": {
+          "role": "editor"
+        },
+        "headers": {
+          "Cookie": "sid=wrong"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "{\"error\":\"unauthorized\"}"
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "title": "Неизвестная роль",
+      "from": "server.js:31",
+      "as": "admin",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/4/role",
+        "body": {
+          "role": "owner"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "{\"error\":\"bad_role\"}"
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "title": "Запрос без роли",
+      "from": "server.js:31",
+      "as": "admin",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/4/role",
+        "body": {}
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "{\"error\":\"bad_role\"}"
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "title": "Сломанный JSON",
+      "from": "server.js:30",
+      "as": "admin",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/4/role",
+        "body": "{\"role\":",
+        "headers": {
+          "Content-Type": "application/json"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "{\"error\":\"bad_role\"}"
+        ]
+      }
+    },
+    {
+      "id": "c8",
+      "title": "Неизвестная роль для себя: сначала проверяется роль",
+      "from": "server.js:31",
+      "as": "admin",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/1/role",
+        "body": {
+          "role": "owner"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "{\"error\":\"bad_role\"}"
+        ]
+      }
+    },
+    {
+      "id": "c9",
+      "title": "Администратор меняет роль себе",
+      "from": "server.js:32",
+      "as": "admin",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/1/role",
+        "body": {
+          "role": "viewer"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "{\"error\":\"cannot_change_self\"}"
+        ]
+      }
+    },
+    {
+      "id": "c10",
+      "title": "Несуществующий пользователь",
+      "from": "server.js:39",
+      "as": "admin",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/999/role",
+        "body": {
+          "role": "editor"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "{\"error\":\"not_found\"}"
+        ]
+      }
+    },
+    {
+      "id": "c11",
+      "title": "Нечисловой id",
+      "from": "server.js:39",
+      "as": "admin",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/abc/role",
+        "body": {
+          "role": "editor"
+        }
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "{\"error\":\"not_found\"}"
+        ]
+      }
+    },
+    {
+      "id": "c13",
+      "title": "Зритель пробует сделать администратором себя",
+      "from": "server.js:32",
+      "as": "viewer",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:4106/api/users/3/role",
+        "body": {
+          "role": "admin"
+        }
+      },
+      "expect": {
+        "status": 422,
+        "contains": [
+          "{\"error\":\"cannot_change_self\"}"
+        ]
+      }
+    },
+    {
+      "id": "c14",
+      "title": "Главная без входа",
+      "from": "server.js:10",
+      "request": {
+        "url": "http://localhost:4106/"
+      },
+      "expect": {
+        "status": 302,
+        "absent": [
+          "Здравствуйте"
+        ]
+      }
+    },
+    {
+      "id": "c12",
+      "title": "После отказов роли всех четырёх пользователей прежние",
+      "from": "server.js:18",
+      "as": "admin",
+      "request": {
+        "url": "http://localhost:4106/admin/users"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "<select data-id=\"1\" disabled><option value=\"admin\" selected>Администратор</option><option value=\"editor\">Редактор</option><option value=\"viewer\">Зритель</option>",
+          "<select data-id=\"2\"><option value=\"admin\">Администратор</option><option value=\"editor\" selected>Редактор</option><option value=\"viewer\">Зритель</option>",
+          "<select data-id=\"3\"><option value=\"admin\">Администратор</option><option value=\"editor\">Редактор</option><option value=\"viewer\" selected>Зритель</option>",
+          "<select data-id=\"4\"><option value=\"admin\">Администратор</option><option value=\"editor\">Редактор</option><option value=\"viewer\" selected>Зритель</option>"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "items": {
+    "admin-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "admin-change": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "s2-4 + s2-5 (reload): choosing the role is the only action and the toast follows at once, so a Save button or confirmation would fail the step; their absence is not spelled out"
+    },
+    "admin-self": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": ""
+    },
+    "role-effect": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-6",
+      "note": "also s2-10 (home role)"
+    },
+    "editor-readonly": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-6",
+      "note": "with s2-7 (all 4 selects disabled, menu item)"
+    },
+    "viewer-menu": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "viewer-direct": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "anon": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-1",
+      "note": "says the login page with heading «Вход» opens, but not the redirect to `/login`; a login form shown at /admin/users would pass"
+    },
+    "api-non-admin": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "s3-2 editor, s3-3 viewer expect a refusal (not 200, 403 not named); report flags the missing check"
+    },
+    "api-self": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-7",
+      "note": ""
+    },
+    "home-role": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 59,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "PUT /api/users/:id/role never checks the caller's role (server.js:27-40)",
+    "fetch has no catch: network failure leaves the select disabled, no toast (static/users.js:13)"
+  ]
+}
