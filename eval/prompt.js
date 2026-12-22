@@ -22,7 +22,7 @@ ${task}
 
 What is running: the app at \`http://localhost:${truth.port + Number(process.env.PORT_OFFSET || 0)}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; \`node seed.js\` there resets it to the demo state, test logins are in \`seed.js\`.` : ''}
 
-Read \`${plugin}/skills/bugless/steps-guide.md\` first and follow it.
+Read \`${plugin}/skills/bugless/steps-guide.md\` first and follow it. The other helper writes \`checks.json\`.
 Mode: ${limits[truth.mode]}.
 Templates: pick the ones that fit the diff with \`${plugin}/rules/choose-templates.md\` (templates are in \`${plugin}/templates/\`).
 There is no \`.bugless/\` folder in this project yet.

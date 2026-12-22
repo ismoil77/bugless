@@ -13,7 +13,7 @@ node "$here/review-prompt.js" "$plugin" "$W" "$f" "$run" \
  | sed -e 's/ (steps.json, inventory.md, report.txt and files\/ are there, written by another helper)//' \
        -e 's/The helper has already prepared the data: do not reset it\./Another helper is preparing the data right now: do not reset it./' \
        -e 's/first and follow it\./first and do its first half (sections 1 and 2) only./' \
-       -e 's/Reply with your review lines, nothing else\./Reply with `bugless questions: N`, nothing else./' > "$u/$f-review-prompt.txt"
+       -e 's/Reply with your review lines, nothing else\./Reply with `bugless questions: N, checks: K`, nothing else./' > "$u/$f-review-prompt.txt"
 date +%s > "$u/$f-start"
 ask < "/home/user/prompts/gen$n-$f.txt" > "$u/$f-writer.json" 2> "$u/$f-writer.err" &
 a=$!
