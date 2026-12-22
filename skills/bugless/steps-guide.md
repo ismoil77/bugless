@@ -185,6 +185,8 @@ If your prompt names a source run, you are repeating some of its steps after fix
                 "fix": "Empty fields are checked before sending (`src/LoginForm.tsx:31`)" }
   ```
 
+  A step your prompt lists as touched by a fix passed last time: `"status": "pass"`, and its `fix` says what changed next to it and that it is repeated for that reason ("Repeated because of a fix nearby: the limit is now checked on the server (`src/orders.js:41`)"). Its `do` and `expect` stay as they were unless the fix changed them on purpose.
+
   `status` and `comment` come from the source `results.json`; `media` lists the same files by bare name inside `files/` (drop the `media/` prefix); `fix` is one or two lines from your prompt about what changed for this step, with `file:line`. A source file that is missing: leave it out and say so in your report. The page shows "Before" and "What was fixed" side by side above the status buttons. See `examples/email-sign-in-again/`.
 
 ## 5. Check and report

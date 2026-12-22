@@ -1,0 +1,166 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "status `Черновик` is stated in s2-2"
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-5",
+      "note": "no `Новый счёт`: s6-3"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": false,
+      "step": "s6-6",
+      "note": "the report names the bug with server.js:88-93, but the step says only «код отказа, а не `200`»; 403 is named nowhere, so any other error code would pass"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "save-button": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-5",
+      "note": "`Сохранить` is shown disabled only after a page reload, which resets it anyway; no step looks at it right after the successful save. Disabled on open, enabled after a change and the toast are all there (s2-1, s3-1, s2-5)."
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "list total: s3-5"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "nothing saved: checks c19, c31"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "server gap is in the report"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "1000 in s2-3, 0 in s2-4, 999 saved in s2-5"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "`10,555` refused; `1250,55` in s3-1, dot form `1000.00` in s3-2"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "50 saved in s2-5"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "uses 3 751,65 at 10% instead of the seeded draft; same total on page and list (s3-5); named in the report"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "uses 2000 at 10%, and 84,15 in s1-2; named in the report"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "dialog text in s2-2"
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "status and number in the list: s6-3; status also in s4-4"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "409: check c16"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 179,
+  "rule_breaks": [
+    {
+      "step": "s6-6",
+      "rule": "leaves the person to work out the answer",
+      "note": "«код отказа, а не `200`» does not say which code to expect (403)"
+    },
+    {
+      "step": "s2-4",
+      "rule": "duplicate",
+      "note": "repeats four of the six messages of s2-3, with other bad values"
+    }
+  ],
+  "flags_in_report": [
+    "VAT is computed before the discount (calc.js:7, static/invoice.js:26)",
+    "The page rounds the discount to nearest, the server down (static/invoice.js:28, calc.js:10)",
+    "A viewer can issue an invoice through the API (server.js:88-93)",
+    "The server does not check the due date, and such a draft can be issued (calc.js:16-29)",
+    "No catch on requests: Save stays disabled after a network failure",
+    "An expired session gives a wrong «Счёт уже выставлен» on issue",
+    "`lines: [null]` gives a 500 (calc.js:23)",
+    "Today is the UTC date"
+  ]
+}

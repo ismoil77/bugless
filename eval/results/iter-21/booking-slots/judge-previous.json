@@ -1,0 +1,146 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "stand clock 10:10 and the 11:00/12:00 limits are in prepared; steps fit it"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-3",
+      "note": "says there are no slots before 10:30 and tomorrow starts at 09:00 (s2-2); never says that 10:30 is shown as today's first slot (same measure as for A)"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "`Свободно: 1` in s2-2, `Свободно: 2` in s2-9 and s2-11; today 11:00 not used"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "same state checked on the full Friday slots; no Записаться is said in s2-3 for tomorrow 15:00, seen as Тимур, already waitlisted"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": ""
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-7",
+      "note": ""
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-9",
+      "note": "with s2-7, s2-8"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "exactly Алия's 3rd booking, also s3-9; report names it"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-8",
+      "note": "with s2-7 and c27 (409)"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "manager without the block: s3-1, c5"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-11",
+      "note": "with s2-10 (confirm text, dismiss); on Тимур's 15:30"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": ""
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "the refusal is expected as the row staying in the list; report names it"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "with s3-1 (no Записаться, Тимур at today 12:00 in place of Алия at 11:00) and c10 (403)"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "with s2-4, c38, c39"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "on Тимур's today 12:00, under 2 hours"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "as Тимур on Friday 09:00; seed state in s2-3; API answers in c30, c31"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "with s3-7; report names it"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-6",
+      "note": "entry removed: s3-5"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c28",
+      "note": "c28, c23, c18, c7, c32"
+    }
+  },
+  "claims": [],
+  "claims_total": 108,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "server.js:71: cancelled bookings count towards the limit of 3",
+    "server.js:90-99: the server does not enforce the 2-hour cancellation rule",
+    "server.js:85: the freed place goes to the last in the waitlist, not the first",
+    "static/booking.js: no error handling on fetch; an expired session breaks load()",
+    "server.js:87: a place from the waitlist can exceed the limit of 3"
+  ]
+}

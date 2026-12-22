@@ -50,6 +50,7 @@ pkill -f eval/stand.js
 
 ```sh
 sh eval/plugin-copy.sh /home/user/put-19
+# bugless-lite: sh eval/plugin-copy.sh /home/user/put-19 ../bugless-lite, дальше всё так же
 sh eval/run.sh 19 /home/user/put-19 /home/user/work-19 0 invoice-editor
 export WORK=/home/user/work-19
 sh eval/live.sh 19 /home/user/put-19 invoice-editor          # автор, ревьюер, --check, preflight через claude -p

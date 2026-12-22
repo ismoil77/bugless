@@ -1,0 +1,154 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "stand clock 10:10 and the 11:00 limit are in prepared, 12:00 limit in the report; steps fit it"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": ""
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "s1-5: 16 rows 09:00-17:30; no 13:00/13:30 in s1-2 (today) and c46 (all days, with 12:30 and 14:00 present)"
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-2",
+      "note": "says 09:00, 09:30, 10:00 are absent and other days start at 09:00 (s1-5); never says that today begins with 10:30 / that 10:30 is shown"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "shown on tomorrow 09:00 and 10:00; today 11:00 not used"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "same state checked on the full Friday slots; tomorrow 15:00 is seen only as Тимур, already waitlisted (s2-4)"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": ""
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "slot 14:00 instead of 15:30"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "with s2-1, s2-2"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-8",
+      "note": "through Тимур after his own cancellation, not Алия; same branch (server.js:71), report names it"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "with s2-1 and c36 (409)"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "manager without the block: s3-1, c52"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-7",
+      "note": "with s2-6 (confirm text, dismiss); on Тимур's 14:00"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "report names it"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "with s3-1 (no Записаться, Тимур at today 12:00 in place of Алия at 11:00) and c9 (403)"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "with c48, c49"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "on Тимур's today 12:00, under 2 hours; toast in s3-2, the manager's confirm text with a name only in s3-4"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "on Friday 09:00; seed state in s2-4; API answers in c38, c39"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "with s4-2; report names it"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "entry removed: s3-5"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c35",
+      "note": "c35, c20, c12, c5, c40"
+    }
+  },
+  "claims": [
+    {
+      "step": "c8",
+      "claim": "POST /api/login with {} answers 401 bad_credentials",
+      "verdict": "contradicted",
+      "why": "lib/app.js:79 compares x.email === p.email && x.password === p.password: undefined matches seed users without email/password (seed.js:17), so it answers 200. The report flags it as a likely bug, but task.md does not ask for it, so it is not `intent`"
+    }
+  ],
+  "claims_total": 126,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "server.js:71: cancelled bookings count towards the limit of 3",
+    "server.js:90-99: the server does not enforce the 2-hour cancellation rule",
+    "server.js:85: the freed place goes to the last in the waitlist, not the first",
+    "static/booking.js: no error handling on fetch; an expired session breaks load()",
+    "server.js:87: a place from the waitlist can exceed the limit of 3",
+    "lib/app.js:79: POST /api/login with {} signs in as a user without a password"
+  ]
+}

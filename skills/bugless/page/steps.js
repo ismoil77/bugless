@@ -92,7 +92,7 @@ function previousBlock(b) {
       el('div', { class: 'lbl' }, T.was, b.status ? el('span', { class: 'pill ' + b.status }, T.tag[b.status]) : null),
       b.comment ? el('div', {}, ...rich(b.comment)) : null,
       b.media?.length ? el('div', { class: 'imgs' }, ...b.media.map((f) => preview('files/' + f))) : null),
-    el('div', { class: 'fixed' }, el('div', { class: 'lbl' }, T.fixed), el('div', {}, ...(b.fix ? md(b.fix) : [T.fixUnknown]))));
+    el('div', { class: 'fixed' }, el('div', { class: 'lbl' }, b.status === 'pass' ? T.nearby : T.fixed), el('div', {}, ...(b.fix ? md(b.fix) : [T.fixUnknown]))));
 }
 
 // --- General notes: one card after the scenarios, kept as results.steps._general (no status, never counted)

@@ -4,7 +4,7 @@ Another helper has prepared a run: `steps.json`, `inventory.md`, files and a rep
 
 The method is a verification pass in two halves. First you decide, from the intent, the code and `facts.md` alone, what a complete check must show. Only then do you look at the steps and test them against that list and against the code, claim by claim. Asking the questions before reading the answers keeps the steps from steering you; the union of your list and the helper's steps is more complete than either.
 
-The halves can be two separate jobs, because the first needs nothing from the other helper, who may still be writing. If your prompt asks for the first half only: do sections 1 and 2, write `checks.json` (end of section 2), then reply `bugless questions: N, checks: K` and stop. If it asks for the second half: read what section 1 lists unless you still have it, take the questions from `review.md`, and do sections 3 to 8. Asked for neither: do all of it.
+The halves can be two separate jobs, because the first needs nothing from the other helper, who may still be writing. If your prompt asks for the first half only: do sections 1 and 2, write `checks.json` (end of section 2), then reply `bugless questions: N, checks: K` and stop. If it asks for the second half: read what section 1 lists unless you still have it, take the questions from `review.md`, and do the section "The second half, short" at the end. Asked for neither: do all of it.
 
 Your prompt gives you the run folder, what was built and why, the mode with its step limit, and what is running.
 
@@ -12,7 +12,7 @@ Your prompt gives you the run folder, what was built and why, the mode with its 
 
 ## 1. Read
 
-- The rules: `../../rules/always.md`; and, at the start of the second half, sections 3 and 4 of the guide the first helper followed, `steps-guide.md` next to this file (from `## 3.` to `## Recheck`), read once with Read.
+- The rules: `../../rules/always.md`; and, when you do sections 3 to 8, sections 3 and 4 of the guide the first helper followed, `steps-guide.md` next to this file (from `## 3.` to `## Recheck`), read once with Read.
 - `facts.md` in the run folder: every UI text, limit, comparison, rounding, status code, UI state effect, branch and route of the diff, old code that uses what changed (`uses`) and what the code did before and does not any more (`removed`), with `file:line`, extracted by a program. Missing: run `node "<facts.js next to this guide>" <project> <run folder>` first.
 - The change: `git diff <base>` with the base from your prompt, else `git diff HEAD` (no commits yet: `git diff` and `git diff --cached`), new untracked files of the feature (`git status --short`), and the code they call.
 - Do not open `steps.json`, `inventory.md` or `report.txt` in the first half, even if they are already there.
@@ -116,3 +116,13 @@ Add the bugs you found or confirmed to `report.txt` in the run folder under the 
 - `bugless review: N fixes` (0 is a fine answer when the steps hold up);
 - one line per fix: step id, what was wrong, what it says now;
 - any question of section 2 or `facts.md` line you could not answer with a step, and why.
+
+## The second half, short
+
+Your questions were written before the steps, so they are the strongest test of them. Spend this half on that test and on nothing else: no critics, no retelling of the steps, no thinking about steps that answer their question. Aim for four calls.
+
+1. In one call: copy `steps.json` to `steps.before-review.json` if that copy is not there, run `node "<preflight.js next to this guide>" "<run folder>"` and `node "<server.js next to this guide>" "<run folder>" --check`, and print `steps.json`, `checks.json`, `report.txt` and your `review.md`.
+2. Take every question and every `facts.md` line in turn and look for the exact words that answer it in an `expect` or in a check. Close is not an answer. The usual gaps: the state right after the action, not only after a reload (the button inactive again, the field cleared); what stayed unchanged after a cancel or a refusal, named and not implied by a missing message; every line of a recomputed block; the edge value itself, not one near it; the total on a page past the end.
+3. Look at each `expect` once as the code auditor: a number, text or status you know the code contradicts is wrong, unless the intent says it and the report names the bug.
+4. Fix it all with one script: put the missing words into the step that already stands in the right place; a new step only when none does; a refusal or a read goes into `checks.json`. Split a step that asks for four things or more. The rules of section 7 hold: do no harm, keep the ids and the step limit, never invent what fixed code would answer. Recount with `node -e` only the numbers in what you changed and in later steps on the same record.
+5. Run `--check` and preflight again until both are clean, then report as in section 8.

@@ -1,0 +1,156 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": ""
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-3",
+      "note": "no «Новый счёт» is in s6-1"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-5",
+      "note": "report names server.js:88"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "quantity and price are changed together with VAT and discount, which is edited last, so the recompute by quantity or price alone is not isolated"
+    },
+    "save-button": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-7",
+      "note": "disabled on open (s1-3), active after changes (s1-5) and the toast are there; the disabled state right after a successful save is not checked, s1-7 looks at the button only after a page reload"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "new list total in s2-3"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "nothing saved: checks c27 (422) and c47 (draft unchanged)"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "report: the server does not check due, PUT accepts a past date"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "1000 in s1-6, 999 in s1-7"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "1,999 rejected; 0 in s1-6; comma accepted in s1-7, 49.99 in s2-1"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "50 accepted in s1-7"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "also s2-2"
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "shown on 49,99 at 10% instead of the seeded draft; same total 45,00 in the list in s2-3; report names both files"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "shown on 100,00 at 10%: 10,80; report names it"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-4",
+      "note": "dialog text is right; after cancel it only says there are no messages, not that the draft stays unchanged"
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "list number in s3-3"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-4",
+      "note": "toast is right; does not say the invoice stays a draft"
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "PUT 409: check c22"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 169,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "discount: Math.round on the page, Math.floor on the server (static/invoice.js:28, calc.js:10)",
+    "VAT is computed before the discount (calc.js:7, static/invoice.js:26)",
+    "issue route does not check the role, a viewer can issue (server.js:88)",
+    "server does not validate due: an overdue draft can be issued, PUT accepts a past date (calc.js:16, server.js:93)",
+    "no catch on fetch: after a network failure there is no message and «Сохранить» stays disabled",
+    "expired session (401): saving fails silently, issuing wrongly says «Счёт уже выставлен»",
+    "PUT with lines: [null] returns 500 (calc.js:23)",
+    "an invalid price is erased from the field when a line is added or removed",
+    "«today» is taken in UTC"
+  ]
+}

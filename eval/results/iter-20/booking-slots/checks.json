@@ -1,0 +1,807 @@
+{
+  "logins": {
+    "aliya": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4113/api/login",
+        "body": {
+          "email": "aliya@example.com",
+          "password": "aliya-pass"
+        }
+      }
+    },
+    "timur": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4113/api/login",
+        "body": {
+          "email": "timur@example.com",
+          "password": "timur-pass"
+        }
+      }
+    },
+    "manager": {
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:4113/api/login",
+        "body": {
+          "email": "olga@example.com",
+          "password": "olga-pass"
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "id": "c1",
+      "title": "Главная без входа",
+      "from": "server.js:11",
+      "request": {
+        "url": "http://localhost:4113/"
+      },
+      "expect": {
+        "status": 302,
+        "location": "/login"
+      }
+    },
+    {
+      "id": "c2",
+      "title": "Страница записи без входа",
+      "from": "server.js:11",
+      "request": {
+        "url": "http://localhost:4113/booking"
+      },
+      "expect": {
+        "status": 302,
+        "location": "/login"
+      }
+    },
+    {
+      "id": "c3",
+      "title": "Главная клиента: приветствие и пункт меню",
+      "from": "server.js:18",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "Здравствуйте, Алия Каримова",
+          "<a href=\"/booking\">Запись</a>"
+        ]
+      }
+    },
+    {
+      "id": "c4",
+      "title": "Страница клиента: есть «Мои записи»",
+      "from": "server.js:23",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/booking"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "Запись на приём",
+          "Мои записи"
+        ]
+      }
+    },
+    {
+      "id": "c5",
+      "title": "Страница менеджера: нет «Мои записи»",
+      "from": "server.js:23",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4113/booking"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "Запись на приём",
+          "<a href=\"/booking\">Запись</a>"
+        ],
+        "absent": [
+          "Мои записи"
+        ]
+      }
+    },
+    {
+      "id": "c6",
+      "title": "API без входа: чтение",
+      "from": "server.js:33",
+      "request": {
+        "url": "http://localhost:4113/api/booking"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "Войдите"
+        ]
+      }
+    },
+    {
+      "id": "c7",
+      "title": "API без входа: запись",
+      "from": "server.js:61",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T09:00"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "Войдите"
+        ]
+      }
+    },
+    {
+      "id": "c8",
+      "title": "API без входа: отмена",
+      "from": "server.js:91",
+      "request": {
+        "url": "http://localhost:4113/api/booking/1",
+        "method": "DELETE"
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "Войдите"
+        ]
+      }
+    },
+    {
+      "id": "c9",
+      "title": "API без входа: лист ожидания",
+      "from": "server.js:106",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-25T09:00"
+        }
+      },
+      "expect": {
+        "status": 401,
+        "contains": [
+          "Войдите"
+        ]
+      }
+    },
+    {
+      "id": "c10",
+      "title": "Менеджеру нельзя: запись",
+      "from": "server.js:62",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T09:00"
+        }
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "Менеджер не записывается на приём"
+        ]
+      }
+    },
+    {
+      "id": "c11",
+      "title": "Менеджеру нельзя: лист ожидания",
+      "from": "server.js:107",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-25T09:00"
+        }
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "Менеджер не записывается на приём"
+        ]
+      }
+    },
+    {
+      "id": "c12",
+      "title": "Сломанный JSON: запись",
+      "from": "server.js:64",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": "{\"slot\":"
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "bad_json"
+        ]
+      }
+    },
+    {
+      "id": "c13",
+      "title": "Сломанный JSON: лист ожидания",
+      "from": "server.js:109",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": "{\"slot\":"
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "bad_json"
+        ]
+      }
+    },
+    {
+      "id": "c14",
+      "title": "Запись отклонена: время не передано",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {}
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c15",
+      "title": "Запись отклонена: число вместо времени",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": 12345
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c16",
+      "title": "Запись отклонена: 08:30, до начала дня",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T08:30"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c17",
+      "title": "Запись отклонена: 09:15, не по сетке",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T09:15"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c18",
+      "title": "Запись отклонена: 13:00, обед",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T13:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c19",
+      "title": "Запись отклонена: 13:30, обед",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T13:30"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c20",
+      "title": "Запись отклонена: 18:00, после последнего слота",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T18:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c21",
+      "title": "Запись отклонена: 30 февраля",
+      "from": "slots.js:46",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2027-02-30T09:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c22",
+      "title": "Запись отклонена: восьмой день",
+      "from": "slots.js:48",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-29T09:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c23",
+      "title": "Запись отклонена: сегодня 09:00, уже прошло",
+      "from": "slots.js:47",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-22T09:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Это время уже прошло"
+        ]
+      }
+    },
+    {
+      "id": "c24",
+      "title": "Запись отклонена: вчера",
+      "from": "slots.js:47",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-21T15:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Это время уже прошло"
+        ]
+      }
+    },
+    {
+      "id": "c25",
+      "title": "Лист ожидания отклонён: 13:00, обед",
+      "from": "server.js:111",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-25T13:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Нет такого времени"
+        ]
+      }
+    },
+    {
+      "id": "c26",
+      "title": "Лист ожидания отклонён: время прошло",
+      "from": "server.js:111",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-22T09:00"
+        }
+      },
+      "expect": {
+        "status": 400,
+        "contains": [
+          "Это время уже прошло"
+        ]
+      }
+    },
+    {
+      "id": "c27",
+      "title": "Повторная запись на то же время",
+      "from": "server.js:69",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-23T10:00"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "Вы уже записаны на это время"
+        ]
+      }
+    },
+    {
+      "id": "c28",
+      "title": "Запись на полный слот",
+      "from": "server.js:70",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-25T09:00"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "Мест нет"
+        ]
+      }
+    },
+    {
+      "id": "c29",
+      "title": "Лист ожидания на время своей записи",
+      "from": "server.js:114",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-23T10:00"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "Вы уже записаны на это время"
+        ]
+      }
+    },
+    {
+      "id": "c30",
+      "title": "Лист ожидания, когда есть места",
+      "from": "server.js:115",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-24T09:00"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "Есть свободные места — просто запишитесь"
+        ]
+      }
+    },
+    {
+      "id": "c31",
+      "title": "Повторная постановка в лист ожидания",
+      "from": "server.js:116",
+      "as": "timur",
+      "request": {
+        "url": "http://localhost:4113/api/booking/waitlist",
+        "method": "POST",
+        "body": {
+          "slot": "2026-12-23T15:00"
+        }
+      },
+      "expect": {
+        "status": 409,
+        "contains": [
+          "Вы уже в листе ожидания"
+        ]
+      }
+    },
+    {
+      "id": "c32",
+      "title": "Отмена чужой записи клиентом",
+      "from": "server.js:95",
+      "as": "timur",
+      "request": {
+        "url": "http://localhost:4113/api/booking/2",
+        "method": "DELETE"
+      },
+      "expect": {
+        "status": 403,
+        "contains": [
+          "Это не ваша запись"
+        ]
+      }
+    },
+    {
+      "id": "c33",
+      "title": "Отмена уже отменённой записи",
+      "from": "server.js:94",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/3",
+        "method": "DELETE"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "Запись не найдена"
+        ]
+      }
+    },
+    {
+      "id": "c34",
+      "title": "Отмена несуществующей записи",
+      "from": "server.js:94",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/999999",
+        "method": "DELETE"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "Запись не найдена"
+        ]
+      }
+    },
+    {
+      "id": "c35",
+      "title": "Отмена с нечисловым номером",
+      "from": "server.js:94",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking/abc",
+        "method": "DELETE"
+      },
+      "expect": {
+        "status": 404,
+        "contains": [
+          "Запись не найдена"
+        ]
+      }
+    },
+    {
+      "id": "c36",
+      "title": "После отказов записи Алии на месте, отменённой нет",
+      "from": "server.js:53",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "{\"id\":1,\"slot\":\"2026-12-22T11:00\",\"label\":\"11:00, вт, 22 дек.\"",
+          "{\"id\":2,\"slot\":\"2026-12-23T10:00\",\"label\":\"10:00, ср, 23 дек.\""
+        ],
+        "absent": [
+          "\"label\":\"12:00, ср, 23 дек.\""
+        ]
+      }
+    },
+    {
+      "id": "c37",
+      "title": "Семь дней, сетка слотов, без обеда и прошедших",
+      "from": "slots.js:31",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "\"days\":[{\"date\":\"2026-12-22\",\"label\":\"вт, 22 дек.\"",
+          "\"date\":\"2026-12-23\",\"label\":\"ср, 23 дек.\"",
+          "\"date\":\"2026-12-24\",\"label\":\"чт, 24 дек.\"",
+          "\"date\":\"2026-12-25\",\"label\":\"пт, 25 дек.\"",
+          "\"date\":\"2026-12-26\",\"label\":\"сб, 26 дек.\"",
+          "\"date\":\"2026-12-27\",\"label\":\"вс, 27 дек.\"",
+          "\"date\":\"2026-12-28\",\"label\":\"пн, 28 дек.\"",
+          "\"2026-12-28T09:00\"",
+          "\"2026-12-28T12:30\"",
+          "\"2026-12-28T14:00\"",
+          "\"2026-12-28T17:30\""
+        ],
+        "absent": [
+          "\"date\":\"2026-12-29\"",
+          "\"2026-12-22T09:00\"",
+          "\"2026-12-22T10:00\"",
+          "\"time\":\"08:30\"",
+          "\"time\":\"13:00\"",
+          "\"time\":\"13:30\"",
+          "\"time\":\"18:00\""
+        ]
+      }
+    },
+    {
+      "id": "c38",
+      "title": "Клиент Алия не получает имён и списков записанных",
+      "from": "server.js:43",
+      "as": "aliya",
+      "request": {
+        "url": "http://localhost:4113/api/booking"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "{\"id\":\"2026-12-25T09:00\",\"time\":\"09:00\",\"start\":1798189200000,\"free\":0,\"mine\":false,\"waitlisted\":false}"
+        ],
+        "absent": [
+          "Алия Каримова",
+          "Тимур Юсупов",
+          "Ольга Ли",
+          "Сергей Ким",
+          "Нигора Азимова",
+          "Дилшод Рахимов",
+          "Анна Петрова",
+          "Бобур Ахмедов",
+          "Вера Ткач",
+          "Гулнора Исаева",
+          "Денис Пак",
+          "Елена Орлова",
+          "Жасур Назаров",
+          "Зарина Халилова",
+          "Игорь Цой",
+          "Камола Юнусова",
+          "Лев Миронов",
+          "Мадина Расулова",
+          "Нодир Алиев",
+          "Оксана Белова",
+          "Рустам Хакимов",
+          "Севара Тураева",
+          "\"booked\"",
+          "\"waiting\"",
+          "\"userId\"",
+          "\"name\""
+        ]
+      }
+    },
+    {
+      "id": "c39",
+      "title": "Клиент Тимур: ждёт место на завтра 15:00, имён нет",
+      "from": "server.js:48",
+      "as": "timur",
+      "request": {
+        "url": "http://localhost:4113/api/booking"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "{\"id\":\"2026-12-23T15:00\",\"time\":\"15:00\",\"start\":1798038000000,\"free\":0,\"mine\":false,\"waitlisted\":true}"
+        ],
+        "absent": [
+          "Алия Каримова",
+          "Тимур Юсупов",
+          "Ольга Ли",
+          "Сергей Ким",
+          "Нигора Азимова",
+          "Дилшод Рахимов",
+          "Анна Петрова",
+          "Бобур Ахмедов",
+          "Вера Ткач",
+          "Гулнора Исаева",
+          "Денис Пак",
+          "Елена Орлова",
+          "Жасур Назаров",
+          "Зарина Халилова",
+          "Игорь Цой",
+          "Камола Юнусова",
+          "Лев Миронов",
+          "Мадина Расулова",
+          "Нодир Алиев",
+          "Оксана Белова",
+          "Рустам Хакимов",
+          "Севара Тураева",
+          "\"booked\"",
+          "\"waiting\"",
+          "\"userId\"",
+          "\"name\""
+        ]
+      }
+    },
+    {
+      "id": "c40",
+      "title": "Менеджер видит имена записанных и лист ожидания по порядку",
+      "from": "server.js:44",
+      "as": "manager",
+      "request": {
+        "url": "http://localhost:4113/api/booking"
+      },
+      "expect": {
+        "status": 200,
+        "contains": [
+          "{\"id\":\"2026-12-23T15:00\",\"time\":\"15:00\",\"start\":1798038000000,\"free\":0,\"booked\":[{\"id\":5,\"name\":\"Сергей Ким\"},{\"id\":6,\"name\":\"Нигора Азимова\"}],\"waiting\":[\"Тимур Юсупов\",\"Дилшод Рахимов\"]}",
+          "\"my\":[]"
+        ]
+      }
+    }
+  ]
+}

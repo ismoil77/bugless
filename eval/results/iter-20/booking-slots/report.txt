@@ -1,0 +1,11 @@
+bugless: ok, 3 scenarios, 25 steps
+Prepared: steps.json and inventory.md; no records added, the steps use the data of `node seed.js`; all three logins work at http://localhost:4113. Templates: dates, permissions, list. All steps were run through the API on a temporary copy (since deleted), not in a browser.
+Timing: the steps name dates from 22 Dec 2026 and the stand's clock starts at 10:10. s1-4 and s1-6 fit only until 11:00 on that clock, s2-8 and s3-1/s3-2 until 12:00. Run `node seed.js` right before the person starts; on another day the dates in the steps must change.
+Restore: nothing. Cleanup: bookings and cancellations made by the steps (`node seed.js` resets them).
+Likely bugs (all three reproduced on the copy):
+- server.js:71 cancelled future bookings count towards the limit of 3: Aliya, with 2 active and 1 cancelled, is refused (s1-5). Same cause in s3-9: Timur, with no active bookings left, still cannot book; until it is fixed s3-9 also cannot show that the last place of a slot can be booked (server.js:70).
+- server.js:92-99 the server does not check the 2-hour rule, `CANCEL_BEFORE` (server.js:7) is unused: DELETE of a booking 50 minutes ahead returns 200 (s1-6).
+- server.js:85 the waitlist is sorted newest first, so the last in the queue gets the place, not the first (s3-4, s3-7).
+Not handled in code: no `catch` on requests, so after a network failure «Записаться» stays disabled with no message (static/booking.js:29, 63-68); an expired session breaks `load()` with no redirect to sign-in (static/booking.js:125); the selected day tab has no style, so it does not stand out (static/booking.js:38, static/style.css); «В лист ожидания» is not disabled while sending, a double click sends two requests (static/booking.js:54).
+Not settled: the manager may cancel "at any time", but a booking whose slot has started is not on the page (slots.js:37), only the API can cancel it; a place from the waitlist can give a client a 4th active booking (server.js:87); a client cannot leave the waitlist; a reload always returns to today's tab (static/booking.js:7; s2-6 reopens the tab).
+Not prepared, no step: `На сегодня свободного времени больше нет` (needs the stand's clock past 17:30) and cancelling exactly 2 hours before (needs it at exactly 10:30 for the 12:30 slot); s2-8 and s2-10 check 12:00 and 15:30 instead.

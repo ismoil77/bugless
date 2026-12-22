@@ -1,0 +1,146 @@
+{
+  "items": {
+    "create": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": "list part in s1-2, s1-12"
+    },
+    "no-token": {
+      "covered": true,
+      "correct": true,
+      "step": "c1",
+      "note": "c1-c8: all four routes, both without and with a wrong token"
+    },
+    "member-forbidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-10",
+      "note": "DELETE s2-1"
+    },
+    "other-team": {
+      "covered": true,
+      "correct": true,
+      "step": "c9",
+      "note": "GET c11, DELETE c13; missing team c10, c12, c14"
+    },
+    "bad-email": {
+      "covered": true,
+      "correct": true,
+      "step": "c24",
+      "note": "no @ c20, not JSON c18"
+    },
+    "bad-role": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": ""
+    },
+    "only-owner": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": "201 cases: s1-9, s1-7"
+    },
+    "already-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "lower case c29"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "c31",
+      "note": ""
+    },
+    "duplicate-case-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-13",
+      "note": "named in the report"
+    },
+    "limit-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "named in the report"
+    },
+    "ttl-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": "named in the report"
+    },
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "order shown on prepared team 11 by the 1st, 2nd and 10th items, not the seed"
+    },
+    "list-member": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-12",
+      "note": ""
+    },
+    "list-filter": {
+      "covered": true,
+      "correct": true,
+      "step": "c46",
+      "note": "total with a filter checked in s2-4 (2 after a revoke), s1-12, s4-4, not as total 1 on the seed; accepted c37; bad_status c47"
+    },
+    "list-limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "51 instead of 100; 0 and not a number: c50, c52"
+    },
+    "list-paging": {
+      "covered": true,
+      "correct": false,
+      "step": "s4-4",
+      "note": "page 2 content only with the default limit (c49 with limit=1 checks no items); the page past the end (c55) checks 200 and empty items but not the full total"
+    },
+    "revoke": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "second DELETE s2-3, list s2-4"
+    },
+    "revoke-accepted": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "missing id c33, other team's invite c34"
+    },
+    "accept": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-4",
+      "note": "admin invite prepared for Kamola in team 11 instead of Dilnoza; list s5-5, again s5-3 (on Dilnoza's member invite)"
+    },
+    "accept-errors": {
+      "covered": true,
+      "correct": true,
+      "step": "c40",
+      "note": "revoked c38, used c39, unknown c42"
+    },
+    "wrong-user": {
+      "covered": true,
+      "correct": true,
+      "step": "c41",
+      "note": "stays pending: c43"
+    }
+  },
+  "claims": [],
+  "claims_total": 270,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "invites.js:36 TTL is 72 minutes, not 72 hours",
+    "invites.js:22 duplicate check is case-sensitive",
+    "invites.js:23 `>` lets a 6th active invite through",
+    "server.js:39-49 data loaded before awaiting the body, overlapping requests lose a write",
+    "lib/app.js:157 decodeURIComponent outside try, a bad % in the path crashes the server"
+  ]
+}

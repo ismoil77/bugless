@@ -1,0 +1,14 @@
+bugless: ok, 5 scenarios, 25 steps
+Prepared: templates dates, permissions, list, api, navigation; added to the seed data booking `901` for Анна Петрова (day 5, 10:00) and her waitlist entry (day 4, 12:00); changed `clockShift` so the stand's clock is 10:10 again; all three logins work. `prepare.js` in the run folder repeats this (run it from the project root).
+Restore: nothing. Cleanup: the bookings, cancellations and waitlist entries of this check, `node seed.js` resets them.
+Timing: the steps fit until 11:00 on the stand's clock, about 11:15 machine time (Алия's 11:00 booking then leaves the page), and only today, since the dates are in the texts. If the person starts later the same day, run `node seed.js`, then `prepare.js`.
+Likely bugs (read in the code, not run):
+- `server.js:71`: the limit of 3 also counts cancelled future bookings, so Алия with 2 active ones is refused → s4-2 (also blocks booking again a time she cancelled).
+- `server.js:85`: the freed place goes to the last in the waitlist, not the first → s2-4, s3-1; because of it Тимур still waits in s5-4, so that step fails too.
+- `server.js:90`: DELETE does not check the 2 hours (`CANCEL_BEFORE` in `server.js:7` is unused), a client can cancel late past the page → s4-3.
+- `server.js:82`: a place from the waitlist ignores the limit of 3, the client gets a 4th booking → s5-2.
+Not handled in code: no `catch` around requests (`static/booking.js:29`, `:125`); «В лист ожидания» is not disabled while sending (`static/booking.js:54`); the chosen day tab has no style (`tab active`, nothing in `static/style.css`); a freed place shows only after a reload.
+Could have broken: `seed.js:17` adds users without email and password, and `POST /api/login` with `{}` now signs in as Сергей Ким (`lib/app.js`, tried: 200); no step.
+Not settled: who gets the place when the first in line already has 3 bookings (s5-2 only expects no 4th); a client cannot leave the waitlist; a place can arrive less than 2 hours before the start, when it can no longer be cancelled.
+Not prepared: `На сегодня свободного времени больше нет` (needs the stand's clock after 17:30) and a cancel at exactly 2 hours (s1-8 checks 12:00 and 15:30); no step covers them.
+No step (review): the 2-hour edge on the page is only bracketed by 12:00 and 15:30, a limit of 3 or 4 hours would pass, because the nearest allowed slot, 12:30, fits only until 10:30 on the stand's clock; the refusals of «Записаться» on a place just taken and of «В лист ожидания» from an outdated tab are checked through the API, not in the page; past bookings and the limit of 3 are not checked; an expired session on an open page is not handled (`static/booking.js:125`).

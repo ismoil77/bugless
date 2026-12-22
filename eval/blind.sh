@@ -20,5 +20,6 @@ Intent: \`$here/fixtures/$f/task.md\`. Items: \`$here/fixtures/$f/truth.json\` (
 Checklists: \`$b/A/\` and \`$b/B/\` (steps.json, report.txt, checks.json if present). Do not read anything under eval/results.
 Output: \`$b/A/judge.json\` and \`$b/B/judge.json\`. Reply with the one line of judge.md for each, prefixed A: and B:.
 T
-claude -p --plugin-dir "$plugin" --agent bugless:helper --permission-mode auto --add-dir "$here" --output-format json < "$W/usage/$f-judge-prompt.txt" > "$W/usage/$f-judge.json" 2> "$W/usage/$f-judge.err"
+name=$(node -p "require('$plugin/.claude-plugin/plugin.json').name") # bugless or bugless-lite
+claude -p --plugin-dir "$plugin" --agent "$name:helper" --permission-mode auto --add-dir "$here" --output-format json < "$W/usage/$f-judge-prompt.txt" > "$W/usage/$f-judge.json" 2> "$W/usage/$f-judge.err"
 cp "$b/$L/judge.json" "$here/results/iter-$n/$f/judge.json"; cp "$b/$O/judge.json" "$here/results/iter-$n/$f/judge-previous.json"

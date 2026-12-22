@@ -22,6 +22,6 @@ ${task}
 
 What is running: the app at \`http://localhost:${truth.port + Number(process.env.PORT_OFFSET || 0)}\`, started from \`${repo}\` with \`${truth.start}\` (do not start or stop it).${seeded ? ` Data is in \`${repo}/data.json\`; test logins are in \`seed.js\`. The helper has already prepared the data: do not reset it.` : ''}
 
-Read \`${plugin}/skills/bugless/review-guide.md\` first and follow it.
+Read \`${plugin}/skills/${require(plugin + '/.claude-plugin/plugin.json').name}/review-guide.md\` first and follow it.
 Mode: ${limits[truth.mode]}.
 Work only inside \`${repo}\` and the plugin folder. Reply with your review lines, nothing else.`);
