@@ -4,4 +4,4 @@
 set -e
 dest="$1"; src="$(cd "$(dirname "$0")/.." && pwd)"
 rm -rf "$dest"; mkdir -p "$dest"
-for d in skills rules templates examples project-template .claude-plugin; do cp -r "$src/$d" "$dest/"; done
+for d in skills rules templates examples project-template agents .claude-plugin; do cp -r "$src/$d" "$dest/"; done

@@ -1,0 +1,154 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "Steps are written for the stand clock (10:10); s4 moves that clock, not the real one"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-1",
+      "note": ""
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "Both ranges and the missing 13:00/13:30 are given; the total 16 is not spelled out"
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-2",
+      "note": "Says 09:00-10:00 are not shown, but not that the day begins with 10:30"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "`Свободно: 2` is in s1-3"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "Whole slot content given; absence of `Записаться` not spelled out"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-5",
+      "note": "Only the 09:00 slot of the full day is used; no step says every slot shows `Мест нет`"
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-5",
+      "note": "Books 24 Dec instead of today; same behaviour"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": ""
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": ""
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "Also c26"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "Manager without the block: s3-1"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-10",
+      "note": "Confirm text and dismissal: s1-9"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "Through a page left open past the limit, not a direct DELETE; the refusal is expected and the report names the bug"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": "Today 11:00: s3-3; 403: c10"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "API: c7, c8"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "Exact confirm format is in s3-2"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "API errors: c28, c30"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "Seen from the manager's page; Тимур's own list is not checked for 15:00"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-5",
+      "note": "Waitlist entry removed: s3-4"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c27",
+      "note": "c23, c19, c4, c31"
+    }
+  },
+  "claims": [],
+  "claims_total": 114,
+  "rule_breaks": [
+    {
+      "step": "s3-6",
+      "rule": "duplicate",
+      "note": "Repeats the waitlist mark check of s3-5 for another client, with about eight actions in two windows in one step"
+    }
+  ],
+  "flags_in_report": [
+    "server.js:71 the limit counts cancelled bookings",
+    "server.js:85 the waitlist gives the place to the last one",
+    "server.js:95 DELETE does not check the 2 hours, also allows cancelling a started booking",
+    "no catch on fetch; expired session breaks load()",
+    "no style for the active tab",
+    "a waitlist promotion can give a client a 4th active booking",
+    "the manager page hides started slots, so their bookings cannot be cancelled there"
+  ]
+}

@@ -12,7 +12,7 @@ Your prompt gives you the run folder, what was built and why, the mode with its 
 
 ## 1. Read
 
-- The rules: `../../rules/always.md`; and, before the second half, the guide the first helper followed, `steps-guide.md` next to this file.
+- The rules: `../../rules/always.md`; and, at the start of the second half, sections 3 and 4 of the guide the first helper followed, `steps-guide.md` next to this file (from `## 3.` to `## Recheck`), read once with Read.
 - `facts.md` in the run folder: every UI text, limit, comparison, rounding, status code, UI state effect, branch and route of the diff, old code that uses what changed (`uses`) and what the code did before and does not any more (`removed`), with `file:line`, extracted by a program. Missing: run `node "<facts.js next to this guide>" <project> <run folder>` first.
 - The change: `git diff <base>` with the base from your prompt, else `git diff HEAD` (no commits yet: `git diff` and `git diff --cached`), new untracked files of the feature (`git status --short`), and the code they call.
 - Do not open `steps.json`, `checks.json`, `inventory.md` or `report.txt` in the first half, even if they are already there.
@@ -37,6 +37,10 @@ Write a list for yourself of what a complete check of this change must show. Eac
   - Each form that is sent or saved: what happens to the form afterwards (fields cleared or kept, counter back to zero, the «Сохранить»/«Отправить» button inactive again, focus), as the code sets it. Put it in a step of its own if the step that sends is full.
   - Each example the intent gives (a name, initials, a period, a total): a step that reaches it from the prepared data, in the plain state the intent describes. An action tested only after other changes (a photo removed after a rename) expects a different value, and the intent's example stays unchecked.
   - Each import, upload or file read (CSV, BOM, encoding): the imported content itself read back where it is shown (a name with Cyrillic letters exactly as in the file), not only the count `Импортировано: N`. A count passes even when every name is garbled.
+  - Each refusal of an action on a stored record: the record read back unchanged.
+  - Each thing one role must not see: absent both from the page and from the raw answer of the API, every hidden value and not one example.
+  - Each parameter with a default or a limit: missing, zero or negative, not a number, above the limit, past the end, as far as the code treats them differently.
+  - Each block of recomputed numbers: every line of it, not only the total; each narrowed list: what is in it and, by name, what is not.
   - Each cancel (Esc, «Отмена», closing a dialog): done after a real change, with the old value expected back. A cancel tried on unchanged text passes whether it works or not.
 
 Write this list as `<run folder>/review.md`, one question per line. Leave the answers empty for now.
