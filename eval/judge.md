@@ -6,7 +6,7 @@ Inputs (paths are in your prompt):
 - the project repo: the feature is the uncommitted change (`git -C <repo> diff HEAD` plus untracked files from `git -C <repo> status --short`); read the code it touches;
 - `task.md`: what the feature was meant to do (the intent);
 - `truth.json`: the behaviours a good checklist must cover (`items`), written by the author of the fixture;
-- the helper's `steps.json` and its report.
+- the helper's `steps.json` and its report, and `checks.json` if it exists: requests a program sends and compares by itself. A check covers an item about a status code, an error body or an API read when its request reaches that branch and its `expect` says what the item says (`step`: the check id). It never covers what a person sees in the page. Its `status` and texts are claims too.
 
 ## 1. Items
 
