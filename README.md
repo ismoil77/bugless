@@ -89,6 +89,7 @@ examples/            готовые прогоны: email-sign-in (форма в
                      orders-api (API), ui-check (скрины)
 skills/bugless/      главный скил: SKILL.md, steps-guide.md, review-guide.md, page.html (+ page/: стили и скрипты страницы), modes.md, server.js, facts.js, preflight.js, shots.js, тесты
 skills/quick|ui|api|recheck|autotest|pick|setup/   отдельные скилы
+agents/helper.md     помощник, который пишет и проверяет шаги; начинает только с файловыми инструментами
 project-template/    заготовка папки .bugless для проекта
 ```
 

@@ -361,6 +361,18 @@ test('--check warns about facts.md texts no step mentions and quotes that are no
   assert.doesNotMatch(r.output(), /Корзина пуста|Нет доступа|MAX = 20|INV-2026|Комментарии|сум`|Отличная|Ромашка|s1-1|s1-3/);
 });
 
+test('--check knows the data the run\'s own script puts into the stand, and code quoted in the inventory', async () => {
+  const dir = makeRun({ title: 'T', scenarios: [{ id: 's1', title: 'A', steps: [{ id: 's1-1', do: 'x', expect: 'Клиент `Склад Чиланзар`, сообщение `Выдуманный текст`' }] }] });
+  fs.writeFileSync(path.resolve(dir, '..', '..', '..', 'page.js'), "h1.textContent = 'Отчёт';\n");
+  fs.writeFileSync(path.join(dir, 'prepare.js'), "db.add({ client: 'Склад Чиланзар' });\n");
+  fs.writeFileSync(path.join(dir, 'inventory.md'), '- `TTL * 60 * 1000`, `POST /api/teams`, `Нет мест` → s1-1\n');
+  const r = run(dir, '--check');
+  assert.equal(await exitedWithin(r), 0, r.output());
+  assert.match(r.output(), /quoted `Выдуманный текст`/);
+  assert.match(r.output(), /inventory\.md quotes `Нет мест`/);
+  assert.doesNotMatch(r.output(), /Чиланзар|TTL|teams/);
+});
+
 test('--check without facts.md and outside a project adds no facts warnings', async () => {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'td-')), RUN);
   fs.mkdirSync(dir);

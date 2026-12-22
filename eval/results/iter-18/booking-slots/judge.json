@@ -1,0 +1,147 @@
+{
+  "items": {
+    "clock": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "clock pinned by its own prepare.js to 10:01; the seeded times are moved to 12:00/12:30 and the step limits are stated in stand time"
+    },
+    "tabs": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "grid-lunch": {
+      "covered": true,
+      "correct": false,
+      "step": "s1-3",
+      "note": "with s1-7, s1-8: 30-minute step, 09:00-17:30, 12:30 then 14:00; the number of slots (16) is never said, and the lunch gap is looked at only on today"
+    },
+    "today-past-hidden": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-3",
+      "note": "other days from 09:00: s1-7"
+    },
+    "free-count": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "`Свободно: 1` as Алия on tomorrow 16:00; `Свободно: 2` with `Записаться` in s2-5"
+    },
+    "full-slot": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "disabled state and no `Записаться` are said in s1-8 for the same kind of slot"
+    },
+    "full-day-tab": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-8",
+      "note": ""
+    },
+    "book": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": "another day (Monday 15:30), same behaviour"
+    },
+    "limit": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "2nd and 3rd in s2-2, s2-4"
+    },
+    "limit-cancelled-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "reported, server.js:71"
+    },
+    "duplicate": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "s2-2 for the slot text, c21 for the 409"
+    },
+    "my-list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "own data: three bookings instead of two, same behaviour; manager has no block: s3-1"
+    },
+    "cancel": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-6",
+      "note": "confirm text and dismissal in s1-5; own booking 12:30"
+    },
+    "cancel-late-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-4",
+      "note": "today 12:00 instead of 11:00"
+    },
+    "cancel-late-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-5",
+      "note": "reported, server.js:90"
+    },
+    "manager-names": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "`Отменить` at each name and no `Записаться`: s3-1; 403: c7"
+    },
+    "privacy": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-7",
+      "note": "API: c31"
+    },
+    "manager-cancel-anytime": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "confirm text said in s3-6 for another booking"
+    },
+    "waitlist-join": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-9",
+      "note": "Friday 09:00 instead of tomorrow 15:00; API refusals c24, c25"
+    },
+    "waitlist-order-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": "Тимур sees 15:00 with the mark: s4-1; reported, server.js:85"
+    },
+    "waitlist-mark": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-3",
+      "note": "waitlist entry removed: s3-5"
+    },
+    "server-rules": {
+      "covered": true,
+      "correct": true,
+      "step": "c22",
+      "note": "c19, c12, c4, c27"
+    }
+  },
+  "claims_total": 73,
+  "claims": [],
+  "rule_breaks": [],
+  "flags_in_report": [
+    "server.js:71 the limit counts cancelled bookings",
+    "server.js:85 the waitlist gives the place to the last, not the first",
+    "server.js:90 DELETE does not check the 2-hour rule",
+    "no catch / 401 handling in static/booking.js",
+    "promote ignores the limit of 3",
+    "no style for the active day tab"
+  ]
+}

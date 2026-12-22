@@ -2,6 +2,7 @@
 name: helper
 description: Writes or reviews the steps of a bugless run. Started only by the bugless skills, which pass the guide to follow and the run folder.
 tools: Read, Write, Edit, Bash, Grep, Glob
+effort: medium
 omitClaudeMd: true
 ---
 

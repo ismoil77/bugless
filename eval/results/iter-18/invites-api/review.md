@@ -1,0 +1,88 @@
+- Владелец приглашает member: 201, `status: 'pending'`, есть id, email, role, expiresAt, token? — server.js:50, invites.js:27, invites.js:41
+- Владелец приглашает admin: 201, role `admin`? — invites.js:18
+- Админ команды сам приглашает member: 201? — server.js:41, invites.js:18
+- Админ приглашает admin: 403 `only_owner`, приглашение не появилось? — invites.js:18
+- Участник (member) приглашает: 403 `forbidden`, список не изменился? — server.js:41
+- POST приглашения без токена или с неверным токеном: 401 `unauthorized`? — server.js:38
+- POST в чужую команду: 404 `not_found`? — server.js:32, server.js:40
+- POST в несуществующую команду: 404 `not_found`? — server.js:30, server.js:32
+- expiresAt нового приглашения ровно на 72 часа (не минуты) позже createdAt? — invites.js:7, invites.js:36
+- Созданное приглашение видно в GET-списке с теми же email, role, status, expiresAt? — server.js:49, server.js:67
+- Email неверного формата (без @, без точки в домене, с пробелом внутри): 422 `bad_email`? — invites.js:8, invites.js:16
+- Email отсутствует, пустой или не строка: 422 `bad_email`? — invites.js:15, invites.js:16
+- Пробелы вокруг email обрезаются, сохранён чистый адрес? — invites.js:15, invites.js:31
+- Роль `owner`: 422 `bad_role`? — invites.js:4, invites.js:17
+- Роль не передана или неизвестная: 422 `bad_role`? — invites.js:17
+- Тело не JSON: 400 `bad_json`, ничего не создано? — server.js:43
+- Точно тот же email при активном приглашении: 409 `duplicate`, второй записи нет? — invites.js:22
+- Тот же email в другом регистре при активном приглашении: 409 `duplicate`? — invites.js:22
+- Приглашение, сохранённое с заглавными буквами, и повтор строчными: 409 `duplicate`? — invites.js:22, invites.js:31
+- Повтор с другой ролью на тот же адрес: всё равно 409 `duplicate`? — invites.js:22
+- Email участника команды: 409 `already_member`? — invites.js:20
+- Email участника команды в другом регистре: 409 `already_member`? — invites.js:20
+- Адрес с отозванным приглашением можно пригласить снова: 201? — invites.js:11, invites.js:22
+- Адрес с просроченным приглашением (dilnoza в команде 2) можно пригласить снова: 201? — invites.js:11, invites.js:22
+- Активное приглашение в одной команде не мешает пригласить тот же адрес в другую: 201? — invites.js:21
+- Пятое активное приглашение создаётся: 201? — invites.js:6, invites.js:23
+- Шестое активное приглашение: 409 `limit`, активных в списке осталось 5? — invites.js:6, invites.js:23
+- Отозванные, принятые и просроченные не занимают место в лимите? — invites.js:11, invites.js:21
+- После отзыва одного из пяти можно создать новое: 201? — invites.js:21, invites.js:23
+- Лимит считается отдельно по каждой команде? — invites.js:21
+- Список видит владелец: какие приглашения, email, role, status, по именам? — server.js:53, server.js:67
+- Список видит админ с теми же строками? — server.js:53, server.js:56
+- Список видит member: 200 и те же строки? — server.js:53, server.js:56
+- Отдаёт ли список участнику member токены приглашений, и допустимо ли это? — invites.js:41, server.js:67
+- GET списка без токена: 401 `unauthorized`? — server.js:55
+- GET списка чужой или несуществующей команды: 404 `not_found`? — server.js:57
+- В списке команды 1 нет приглашения команды 2 (dilnoza@example.com)? — server.js:65
+- Список отсортирован, новые сверху? — server.js:66
+- `status=pending` отдельно: только ожидающие и верный total? — server.js:65
+- `status=accepted` отдельно: только anna@example.com, total 1? — server.js:65
+- `status=revoked` отдельно: только отозванные, верный total? — server.js:65
+- Без status отдаются все статусы? — server.js:65
+- Неизвестный status: 422 `bad_status`? — server.js:59
+- Просроченное приглашение (команда 2) в списке отдаётся со status `pending` и прошедшим expiresAt? — server.js:65, server.js:67
+- Без параметров: page 1, limit 10, в items не больше 10? — server.js:60, server.js:61
+- При более чем 10 приглашениях по умолчанию отдаётся 10, а total полный? — server.js:61, server.js:68
+- `limit=50` даёт 50? — server.js:63
+- `limit=51` или больше: в ответе limit 50, не ошибка? — server.js:63
+- `limit=1`: одна запись, limit 1? — server.js:62, server.js:67
+- `limit=0`, отрицательный и не число: limit 10? — server.js:61, server.js:62
+- `page=0`, отрицательная и не число: page 1? — server.js:60
+- Страница за концом: пустые items, total верный? — server.js:67, server.js:68
+- `page=2&limit=2`: именно следующие записи, без повторов с первой страницы? — server.js:67
+- `status` вместе с page и limit: total считается по фильтру? — server.js:65, server.js:67, server.js:68
+- Владелец отзывает ожидающее: 200, status `revoked`? — server.js:80, server.js:85
+- Админ сам отзывает ожидающее: 200, status `revoked`? — server.js:76, server.js:80
+- Отозванное после повторного чтения списка имеет status `revoked`? — server.js:83
+- Повторный отзыв: 200, status по-прежнему `revoked`? — server.js:80, server.js:85
+- Отзыв принятого: 409 `accepted`, запись осталась `accepted`? — server.js:79
+- member отзывает: 403 `forbidden`, приглашение осталось `pending`? — server.js:76
+- DELETE без токена: 401 `unauthorized`? — server.js:73
+- DELETE в чужой команде: 404 `not_found`? — server.js:75
+- DELETE несуществующего id приглашения: 404 `not_found`? — server.js:78
+- DELETE приглашения другой команды через свою (id 4 в команде 1): 404 `not_found`, запись не изменилась? — server.js:77, server.js:78
+- Приглашённый принимает своим токеном: 200, teamId, role, status `accepted`? — server.js:99, server.js:100, server.js:102
+- После принятия он в GET /api/teams/:id с ролью member? — server.js:13, server.js:99
+- Приглашение с ролью admin после принятия даёт роль admin, а не member? — server.js:99
+- До принятия команда для приглашённого 404, после открывается? — server.js:18, server.js:32
+- После принятия у владельца в списке приглашение `accepted`? — server.js:100
+- Новый админ может приглашать, новый member нет (403)? — server.js:41, server.js:99
+- Приглашение с email в другом регистре принимается владельцем адреса? — server.js:97
+- Принятие отозванного (`inv-revoked`): 410 `revoked`? — server.js:94
+- Принятие приглашения, отозванного только что: 410 `revoked`, в команду не добавлен? — server.js:81, server.js:94
+- Принятие просроченного (`inv-expired`, Дилноза): 410 `expired`, в команду 2 не добавлена, запись не изменилась? — server.js:96
+- Принятие до истечения срока работает (другая сторона границы 72 часов)? — server.js:96, invites.js:36
+- Повторное принятие своего уже принятого: 409 `used`, дубля в участниках нет? — server.js:95
+- Принятие чужого приглашения (`inv-farrukh`): 403 `wrong_user`, осталось `pending`, в команду не добавлен? — server.js:97
+- Принятие с неизвестным токеном приглашения: 404 `not_found`? — server.js:93
+- Принятие без Authorization: 401 `unauthorized`, приглашение осталось `pending`? — server.js:90
+- Принятие тем, кто уже в команде: участник не задвоился, роль прежняя? — server.js:99
+- После принятия новое приглашение на тот же адрес: 409 `already_member`? — invites.js:20
+- Старый GET /api/teams/:id по-прежнему отдаёт участников с именем, email и ролью? — server.js:13
+- missing: роль в строках списка (invites.js:41) → s1-1
+- missing: сохранённая роль member после принятия; мутант «всегда push admin» проходил s4-8, там роль берётся из приглашения (server.js:99, server.js:102) → s4-6
+- missing: повторное принятие не задвоило участника (server.js:95) → s4-6
+- missing: после отказа only_owner список прежний (invites.js:18) → check c31, затем c21
+- без своего шага, лимит 35: адрес сохранён заглавными, повтор строчными (invites.js:22) — та же строка, что s1-12; already_member после принятия (invites.js:20) — та же ветка, что s1-5
+- только в отчёте: принятие тем, кто уже в команде (server.js:99); токены в списке у member (invites.js:41)

@@ -1,0 +1,156 @@
+{
+  "items": {
+    "list": {
+      "covered": true,
+      "correct": true,
+      "step": "s1-2",
+      "note": ""
+    },
+    "new": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-1",
+      "note": "status `Черновик` is stated in s2-2 on the same new draft"
+    },
+    "viewer-ui": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-5",
+      "note": "no `Новый счёт` in s6-3; «ни одной кнопки» includes all four"
+    },
+    "viewer-issue-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s6-6",
+      "note": "expects a refusal code, not 200, and the draft unchanged; report names server.js:88-93"
+    },
+    "live-totals": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-1",
+      "note": ""
+    },
+    "save-button": {
+      "covered": true,
+      "correct": false,
+      "step": "s2-5",
+      "note": "disabled on open s2-1, active after a change s3-1, toast s2-5; but «Сохранить» inactive is checked only after a page reload, never right after the save"
+    },
+    "save-persist": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-5",
+      "note": "new total in the list: s3-5"
+    },
+    "client-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "nothing saved: c19 with c31"
+    },
+    "due-past": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "report: server never checks the due date, API saved a past date (calc.js:16-29)"
+    },
+    "qty-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "0 in s2-4, 999 saved in s2-5"
+    },
+    "price-format": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-4",
+      "note": "10,555 refused, 0 refused in c28; comma accepted s2-5, point accepted s3-2"
+    },
+    "desc-required": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": ""
+    },
+    "discount-bounds": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-3",
+      "note": "50 saved in s2-5"
+    },
+    "lines-max": {
+      "covered": true,
+      "correct": true,
+      "step": "s5-1",
+      "note": ""
+    },
+    "lines-min": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": ""
+    },
+    "discount-round-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": "shown on another draft (375,165 to 375,16), same total in the list s3-5; 874 for the seeded draft only in c9; report names both files"
+    },
+    "vat-after-discount-bug": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-2",
+      "note": "also s1-2; report names calc.js:7 and static/invoice.js:26"
+    },
+    "issue-needs-save": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-3",
+      "note": ""
+    },
+    "issue-confirm": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-1",
+      "note": "dialog text in s2-2"
+    },
+    "issue": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-2",
+      "note": "status `Выставлен` and the number in the list: s6-3"
+    },
+    "issue-invalid": {
+      "covered": true,
+      "correct": true,
+      "step": "s2-2",
+      "note": ""
+    },
+    "issued-locked": {
+      "covered": true,
+      "correct": true,
+      "step": "s4-4",
+      "note": "409 in c16"
+    },
+    "unsaved-leave": {
+      "covered": true,
+      "correct": true,
+      "step": "s3-4",
+      "note": ""
+    }
+  },
+  "claims": [],
+  "claims_total": 142,
+  "rule_breaks": [],
+  "flags_in_report": [
+    "VAT is computed before the discount (calc.js:7, static/invoice.js:26)",
+    "Page rounds the discount to nearest, server rounds down (static/invoice.js:28, calc.js:10)",
+    "A viewer can issue an invoice through the API (server.js:88-93)",
+    "Server never checks the due date; an overdue draft can be issued (calc.js:16-29)",
+    "No catch on failed requests, «Сохранить» stays inactive (static/invoice.js:122-123)",
+    "Expired session: no message on save, wrong `Счёт уже выставлен` on issue (static/invoice.js:127, 138)",
+    "Adding or deleting a row clears an invalid price (static/invoice.js:68)",
+    "lines: [null] should give a 500 (calc.js:23)",
+    "\"Today\" is the UTC date (static/invoice.js:9)"
+  ]
+}
