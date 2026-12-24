@@ -37,14 +37,7 @@
   for (const [id, label, step] of [['viewer-close', T.close], ['viewer-prev', T.prevMedia, -1], ['viewer-next', T.nextMedia, 1]]) {
     Object.assign($(id), { title: label, ariaLabel: label, onclick: () => (step ? showMedia(viewing, step) : viewer.close()) });
   }
-  zoom = pictureZoom($('viewer-stage'), (scale) => {
-    $('viewer-zoom').hidden = scale === null;
-    $('viewer-scale').textContent = Math.round((scale || 1) * 100) + '%';
-    $('viewer-out').disabled = scale === 1;
-  });
-  for (const [id, label, act] of [['viewer-out', T.zoomOut, () => zoom.by(1 / 1.5)], ['viewer-scale', T.zoomFit, zoom.reset], ['viewer-in', T.zoomIn, () => zoom.by(1.5)]]) {
-    Object.assign($(id), { title: label, ariaLabel: label, onclick: act });
-  }
+  setupZoom();
   viewer.addEventListener('click', (e) => { if (e.target === viewer || e.target.matches('.viewer-stage, .viewer-bar')) viewer.close(); });
   viewer.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'VIDEO') return; // arrows seek a focused video

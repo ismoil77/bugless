@@ -38,7 +38,17 @@ const thumbIcon = (name) => { const i = icon(name); i.classList.add(name); retur
 // Full-screen viewer: pages through every attachment on the page in page order, this run's and last run's (recheck), wrapping at both ends.
 // An upload that finishes meanwhile repaints the thumbs, so the shown one is found again by its file.
 let viewing = null;
-let zoom = null; // set up in init.js
+let zoom = null;
+function setupZoom() {
+  zoom = pictureZoom($('viewer-stage'), (scale) => {
+    $('viewer-zoom').hidden = scale === null;
+    $('viewer-scale').textContent = Math.round((scale || 1) * 100) + '%';
+    $('viewer-out').disabled = scale === 1;
+  });
+  for (const [id, label, act] of [['viewer-out', T.zoomOut, () => zoom.by(1 / 1.5)], ['viewer-scale', T.zoomFit, zoom.reset], ['viewer-in', T.zoomIn, () => zoom.by(1.5)]]) {
+    Object.assign($(id), { title: label, ariaLabel: label, onclick: act });
+  }
+}
 const liveThumbs = () => [...document.querySelectorAll('.thumb-open')];
 // A picture Claude drew in an answer or in the chat. As an <img> it cannot run scripts or load anything.
 function drawing(svg) {
