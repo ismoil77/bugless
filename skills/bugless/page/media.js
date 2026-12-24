@@ -38,17 +38,26 @@ const thumbIcon = (name) => { const i = icon(name); i.classList.add(name); retur
 // Full-screen viewer: pages through every attachment on the page in page order, this run's and last run's (recheck), wrapping at both ends.
 // An upload that finishes meanwhile repaints the thumbs, so the shown one is found again by its file.
 let viewing = null;
+let zoom = null; // set up in init.js
 const liveThumbs = () => [...document.querySelectorAll('.thumb-open')];
+// A picture Claude drew in an answer or in the chat. As an <img> it cannot run scripts or load anything.
+function drawing(svg) {
+  const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  return el('button', { class: 'drawing-open', type: 'button', title: T.view, 'aria-label': T.view, 'data-src': src, onclick: (e) => openViewer(e.currentTarget) },
+    el('img', { class: 'answer-svg', alt: '', src }));
+}
 function openViewer(thumb) {
   showMedia(thumb);
   $('viewer').showModal();
 }
 function showMedia(from, by = 0) {
-  const gallery = liveThumbs();
+  const gallery = from.matches('.drawing-open') ? [from] : liveThumbs(); // a picture Claude drew opens alone
   if (by && gallery.length < 2) return; // nothing to page to; would restart a playing video
   const at = (Math.max(0, gallery.findIndex((t) => t.dataset.src === from.dataset.src)) + by + gallery.length) % gallery.length;
   const thumb = (viewing = gallery[at]), p = thumb.dataset.src, step = els[thumb.closest('.step')?.id.slice('step-'.length)];
-  $('viewer-stage').replaceChildren(isVideo(p) ? el('video', { src: p, controls: true, autoplay: true }) : el('img', { src: p, alt: p }));
+  const shown = isVideo(p) ? el('video', { src: p, controls: true, autoplay: true }) : el('img', { src: p, alt: p.startsWith('data:') ? '' : p, class: p.startsWith('data:image/svg') ? 'drawing' : null });
+  $('viewer-stage').replaceChildren(shown);
+  zoom.show(shown.tagName === 'IMG' ? shown : null);
   $('viewer-caption').textContent = [gallery.length > 1 ? `${at + 1} / ${gallery.length}` : null,
     step ? `${T.step} ${step.index}` : null, thumb.closest('.general') ? T.general : null, thumb.closest('.before') ? T.was : null].filter(Boolean).join(' · ');
   $('viewer-prev').hidden = $('viewer-next').hidden = gallery.length < 2;

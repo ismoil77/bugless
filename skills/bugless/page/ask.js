@@ -91,9 +91,9 @@ function md(text) {
   const out = [];
   const langs = [...String(text).matchAll(/```([\w-]*)/g)].map((m) => m[1].toLowerCase());
   String(text).split(/```[\w-]*\n?/).forEach((part, i) => {
-    // A ```svg block is a picture Claude drew. As an <img> it cannot run scripts or load anything.
+    // A ```svg block is a picture Claude drew.
     if (i % 2 === 1 && langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part))
-      return out.push(el('img', { class: 'answer-svg', alt: '', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(part) }));
+      return out.push(drawing(part));
     if (i % 2 === 1) return out.push(el('pre', { class: 'answer-code' }, part.replace(/\n$/, '')));
     part.split('**').forEach((bit, j) => {
       const nodes = rich(bit.replace(/^- /gm, '• '));

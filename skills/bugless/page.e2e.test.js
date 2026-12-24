@@ -528,3 +528,61 @@ test('a mark made just before the tab closes is saved; a full localStorage does 
   for (let i = 0; i < 40 && !(await saved())['s1-2']; i++) await new Promise((r) => setTimeout(r, 50));
   assert.equal((await saved())['s1-2']?.status, 'skip');
 });
+
+test('the viewer zooms photos and the pictures Claude drew', { skip }, async (t) => {
+  const { owner, errors } = await setup(t);
+  const page = await owner();
+  await page.locator('#step-s1-1 input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: await page.screenshot() });
+  await page.click('#step-s1-1 .thumb-open');
+  await page.waitForFunction(() => document.querySelector('#viewer-stage img')?.naturalWidth > 0);
+  await page.waitForFunction(() => document.getElementById('viewer').getAnimations().length === 0); // the dialog has grown to its size
+
+  const scale = () => page.$eval('#viewer-stage img', (n) => Math.round((100 * n.getBoundingClientRect().width) / n.offsetWidth) / 100);
+  const box = () => page.$eval('#viewer-stage img', (n) => { const b = n.getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width }; });
+  assert.equal(await scale(), 1, 'opens fitted');
+  // A click enlarges, a second one fits again; the viewer stays open.
+  await page.click('#viewer-stage img');
+  assert.ok((await scale()) >= 2.4);
+  await page.click('#viewer-stage img');
+  assert.equal(await scale(), 1);
+  // The wheel keeps the point under the pointer in place.
+  const fit = await box(), at = { x: fit.x + fit.w * 0.4, y: fit.y + 20 };
+  await page.mouse.move(at.x, at.y);
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -200);
+  await page.waitForFunction(() => parseInt(document.getElementById('viewer-scale').textContent) > 400);
+  const big = await box();
+  assert.ok(Math.abs((at.x - big.x) / big.w - 0.4) < 0.01, 'the same point is under the pointer');
+  // Dragging moves it and is not taken for a click.
+  await page.mouse.down();
+  await page.mouse.move(at.x + 60, at.y, { steps: 4 });
+  await page.mouse.up();
+  assert.ok(Math.abs((await box()).x - big.x - 60) < 6);
+  assert.ok((await scale()) > 4);
+  // Keys and buttons.
+  await page.keyboard.press('0');
+  assert.equal(await scale(), 1);
+  assert.ok(await page.isDisabled('#viewer-out'));
+  await page.keyboard.press('+');
+  assert.equal(await page.textContent('#viewer-scale'), '150%');
+  await page.click('#viewer-out');
+  assert.equal(await page.textContent('#viewer-scale'), '100%');
+  // Two fingers.
+  await page.evaluate(() => {
+    const img = document.querySelector('#viewer-stage img'), b = img.getBoundingClientRect(), y = b.y + b.height / 2, x = b.x + b.width / 2;
+    img.setPointerCapture = () => {};
+    const f = (type, pointerId, dx) => img.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId, clientX: x + dx, clientY: y }));
+    f('pointerdown', 11, -20); f('pointerdown', 12, 20); f('pointermove', 11, -40); f('pointermove', 12, 40); f('pointerup', 11, -40); f('pointerup', 12, 40);
+  });
+  assert.equal(await page.textContent('#viewer-scale'), '200%');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.$('#viewer[open]'), null);
+
+  await page.evaluate(() => document.querySelector('#step-s1-1').append(drawing('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><rect width="400" height="200" fill="red"/></svg>')));
+  await page.click('.drawing-open');
+  await page.waitForSelector('#viewer-stage img.drawing');
+  assert.ok(await page.isHidden('#viewer-next'), 'a drawing opens alone');
+  await page.click('#viewer-in');
+  assert.equal(await page.textContent('#viewer-scale'), '150%');
+  await page.click('#viewer-close');
+  assert.deepEqual(errors, []);
+});
