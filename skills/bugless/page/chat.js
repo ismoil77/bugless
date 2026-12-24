@@ -63,7 +63,7 @@ function chatText(text) {
 function claudeMsg(text) {
   const langs = [...String(text).matchAll(/```([\w-]*)/g)].map((m) => m[1].toLowerCase());
   return String(text).split(/```[\w-]*\n?/).flatMap((part, i) => i % 2 === 0 ? chatText(part)
-    : langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part) ? [el('img', { class: 'answer-svg', alt: '', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(part) })]
+    : langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part) ? [drawing(part)]
     : [el('pre', { class: 'answer-code' }, part.replace(/\n$/, ''))]);
 }
 function goRef(ref) {

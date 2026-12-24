@@ -530,7 +530,8 @@ button.sec-head:hover { color: var(--heading); }
 .claude-state.off .dot { background: var(--danger, #e5484d); }
 .follow { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; align-self: flex-start; margin-top: -.125rem; }
 .follow .hint { font-size: .75rem; color: var(--muted-foreground); margin-right: .125rem; }
-.answer-svg { display: block; max-width: 100%; height: auto; margin: .5rem 0; background: #fff; border-radius: 8px; border: 1px solid var(--border); }
+.drawing-open { display: block; max-width: 100%; margin: .5rem 0; padding: 0; border: 0; background: none; border-radius: 8px; cursor: zoom-in; }
+.answer-svg { display: block; max-width: 100%; height: auto; background: #fff; border-radius: 8px; border: 1px solid var(--border); }
 .bubble.failed { background: rgb(229 72 77 / .08); border-color: rgb(229 72 77 / .4); }
 .bubble .from { display: block; font-size: .6875rem; font-weight: 600; opacity: .7; margin-bottom: .125rem; }
 .share-sec { border: 1px solid var(--border); border-radius: 10px; padding: .75rem 1rem; margin-bottom: .75rem; }
@@ -594,16 +595,23 @@ button.sec-head:hover { color: var(--heading); }
 .viewer[open] { display: grid; grid-template: auto minmax(0, 1fr) / 4rem minmax(0, 1fr) 4rem; }
 .viewer::backdrop { background: none; }
 .viewer-bar { grid-area: 1 / 1 / 2 / 4; display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem; font-size: .875rem; color: rgb(255 255 255 / .75); }
-.viewer-bar .viewer-btn { margin-left: auto; }
-.viewer-stage { grid-area: 2 / 2; display: grid; place-items: center; padding-bottom: 1rem; min-height: 0; }
+.viewer-zoom { margin-left: auto; display: flex; gap: .25rem; }
+.viewer-zoom[hidden] { display: none; }
+.viewer-zoom[hidden] + .viewer-btn { margin-left: auto; }
+.viewer-zoom .viewer-scale { width: 3.75rem; border-radius: 999px; font: inherit; }
+.viewer-btn:disabled { opacity: .4; cursor: default; }
+/* The stage goes under the arrows, so an enlarged picture takes the whole width. */
+.viewer-stage { grid-area: 2 / 1 / 3 / 4; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 0 4rem 1rem; min-height: 0; overflow: hidden; }
 .viewer-stage img, .viewer-stage video { max-width: 100%; max-height: calc(100vh - 5rem); object-fit: contain; }
+.viewer-stage img { touch-action: none; user-select: none; }
+.viewer-stage img.drawing { min-width: min(100%, 48rem); background: #fff; border-radius: 8px; }
 .viewer-btn { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
   background: rgb(255 255 255 / .1); color: #fff; }
 .viewer-btn:hover { background: rgb(255 255 255 / .2); }
 .viewer-btn[hidden] { display: none; }
-.viewer-nav { grid-row: 2; align-self: center; justify-self: center; }
+.viewer-nav { position: relative; z-index: 1; grid-row: 2; grid-column: 1; align-self: center; justify-self: center; }
 .viewer-nav.next { grid-column: 3; }
-@media (max-width: 40rem) { .viewer[open] { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; } }
+@media (max-width: 40rem) { .viewer[open] { grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; } .viewer-stage { padding: 0 2.75rem 1rem; } }
 .step.drop, .notes.drop .steps { outline: 2px dashed var(--muted-foreground); outline-offset: -4px; }
 
 /* Sticky, not fixed: the bar keeps its own place at the end, so the page always scrolls to the bottom. */
@@ -954,6 +962,7 @@ html { overflow-x: clip; }
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
   <symbol id="i-bang" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M12 20h.01"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></symbol>
@@ -1051,7 +1060,7 @@ html { overflow-x: clip; }
 <dialog id="sharedlg"><div class="dlg" id="share-body"></div></dialog>
 <dialog id="marker" class="marker"><div class="tools" id="marker-tools"></div><canvas id="marker-canvas"></canvas></dialog>
 <dialog class="viewer" id="viewer">
-  <div class="viewer-bar"><span class="tabular" id="viewer-caption"></span><button class="viewer-btn" id="viewer-close" type="button"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="viewer-bar"><span class="tabular" id="viewer-caption"></span><div class="viewer-zoom" id="viewer-zoom" hidden><button class="viewer-btn" id="viewer-out" type="button"><svg class="i"><use href="#i-minus"/></svg></button><button class="viewer-btn viewer-scale tabular" id="viewer-scale" type="button">100%</button><button class="viewer-btn" id="viewer-in" type="button"><svg class="i"><use href="#i-plus"/></svg></button></div><button class="viewer-btn" id="viewer-close" type="button"><svg class="i"><use href="#i-x"/></svg></button></div>
   <button class="viewer-btn viewer-nav prev" id="viewer-prev" type="button"><svg class="i"><use href="#i-left"/></svg></button>
   <div class="viewer-stage" id="viewer-stage"></div>
   <button class="viewer-btn viewer-nav next" id="viewer-next" type="button"><svg class="i"><use href="#i-right"/></svg></button>
@@ -1078,7 +1087,7 @@ const STRINGS = {
     count: { pass: 'работает', issue: 'с замечаниями', fail: 'не работает', skip: 'пропущено', none: 'не проверено' },
     expect: 'Ожидается', open: 'Открыть', download: 'Скачать', prepared: 'Подготовлено', comment: 'Что вы увидели? Ctrl+Enter, чтобы перейти к следующему шагу',
     attach: 'Прикрепить файл', attachHint: 'Или перетащите сюда, или вставьте из буфера', remove: 'Убрать файл',
-    was: 'Было', fixed: 'Что исправлено', fixUnknown: 'Claude не записал, что исправлено', recheck: 'перепроверка',
+    was: 'Было', fixed: 'Что исправлено', nearby: 'Почему проверяем снова', fixUnknown: 'Claude не записал, что исправлено', recheck: 'перепроверка',
     general: 'Общие замечания', generalHint: 'Всё, что не относится к одному шагу: впечатление от фичи, идеи, то, что бросилось в глаза. Claude получит это вместе с итогом, а через «Спросить Claude» сразу.', generalPlaceholder: 'Например: в целом работает, но всё медленно; кнопки разного размера; не хватает подсказок', generalBtn: 'Замечание',
     focus: 'Один шаг', focusOff: 'Все шаги', prev: 'Назад', next: 'Дальше',
     apiRun: 'Выполнить', apiRunning: 'Выполняется…', apiNoAnswer: 'нет ответа',
@@ -1090,7 +1099,7 @@ const STRINGS = {
     askPrefill: { why: 'Почему здесь так происходит?', bug: 'Это баг или так задумано?', expect: 'Как здесь должно быть правильно?', visual: 'Нарисуй схемой, как это работает.', fix: 'Почини это, пожалуйста.', idea: 'Как сделать это удобнее?' },
     askPlaceholder: 'Вопрос про этот шаг. Claude сам видит шаг, ваш статус, комментарий и скриншоты', askPlaceholderGeneral: 'Вопрос про фичу целиком. Claude видит общие замечания, все шаги и статусы', askSend: 'Отправить', askCopy: 'Копировать промпт',
     askHint: 'Ctrl+Enter, чтобы отправить', askSent: 'Отправлено Claude', askWait: 'Claude смотрит…', askFailed: 'Не удалось отправить вопрос', promptCopied: 'Промпт скопирован',
-    view: 'Открыть на весь экран', step: 'Шаг', prevMedia: 'Предыдущий файл', nextMedia: 'Следующий файл',
+    view: 'Открыть на весь экран', step: 'Шаг', prevMedia: 'Предыдущий файл', nextMedia: 'Следующий файл', zoomIn: 'Крупнее (+)', zoomOut: 'Мельче (−)', zoomFit: 'Вписать целиком (0)',
     finish: 'Завершить', toDark: 'Тёмная тема', toLight: 'Светлая тема',
     offline: 'Сервер недоступен. Изменения сохраняются в браузере, файлы не загружаются. Запустите /bugless resume в сессии.',
     foreign: 'Эта вкладка от другого прогона, изменения здесь не сохраняются.',
@@ -1135,7 +1144,7 @@ const STRINGS = {
     count: { pass: 'working', issue: 'with issues', fail: 'broken', skip: 'skipped', none: 'not checked' },
     expect: 'Expected', open: 'Open', download: 'Download', prepared: 'Prepared', comment: 'What did you see? Ctrl+Enter moves to the next step',
     attach: 'Attach a file', attachHint: 'Or drop it here, or paste from the clipboard', remove: 'Remove file',
-    was: 'Before', fixed: 'What was fixed', fixUnknown: 'Claude did not record the fix', recheck: 'recheck',
+    was: 'Before', fixed: 'What was fixed', nearby: 'Why it is checked again', fixUnknown: 'Claude did not record the fix', recheck: 'recheck',
     general: 'General notes', generalHint: 'Anything not tied to one step: how the feature feels, ideas, what caught your eye. Claude gets it with the results, or right away with Ask Claude.', generalPlaceholder: 'For example: works overall but feels slow; buttons differ in size; hints are missing', generalBtn: 'Note',
     focus: 'One step', focusOff: 'All steps', prev: 'Back', next: 'Next',
     apiRun: 'Run', apiRunning: 'Running…', apiNoAnswer: 'no response',
@@ -1147,7 +1156,7 @@ const STRINGS = {
     askPrefill: { why: 'Why does this happen here?', bug: 'Is this a bug or intended?', expect: 'What is the right behaviour here?', visual: 'Draw how this works.', fix: 'Please fix this.', idea: 'How could this be easier to use?' },
     askPlaceholder: 'A question about this step. Claude sees the step, your status, comment and screenshots', askPlaceholderGeneral: 'A question about the whole feature. Claude sees the general notes, all steps and statuses', askSend: 'Send', askCopy: 'Copy prompt',
     askHint: 'Ctrl+Enter sends', askSent: 'Sent to Claude', askWait: 'Claude is looking…', askFailed: 'Could not send the question', promptCopied: 'Prompt copied',
-    view: 'Open full screen', step: 'Step', prevMedia: 'Previous file', nextMedia: 'Next file',
+    view: 'Open full screen', step: 'Step', prevMedia: 'Previous file', nextMedia: 'Next file', zoomIn: 'Zoom in (+)', zoomOut: 'Zoom out (−)', zoomFit: 'Fit (0)',
     finish: 'Finish', toDark: 'Dark theme', toLight: 'Light theme',
     offline: 'Server is unreachable. Changes are kept in the browser, files are not uploaded. Run /bugless resume in the session.',
     foreign: 'This tab belongs to another run, changes here are not saved.',
@@ -1837,7 +1846,7 @@ function previousBlock(b) {
       el('div', { class: 'lbl' }, T.was, b.status ? el('span', { class: 'pill ' + b.status }, T.tag[b.status]) : null),
       b.comment ? el('div', {}, ...rich(b.comment)) : null,
       b.media?.length ? el('div', { class: 'imgs' }, ...b.media.map((f) => preview('files/' + f))) : null),
-    el('div', { class: 'fixed' }, el('div', { class: 'lbl' }, T.fixed), el('div', {}, ...(b.fix ? md(b.fix) : [T.fixUnknown]))));
+    el('div', { class: 'fixed' }, el('div', { class: 'lbl' }, b.status === 'pass' ? T.nearby : T.fixed), el('div', {}, ...(b.fix ? md(b.fix) : [T.fixUnknown]))));
 }
 
 // --- General notes: one card after the scenarios, kept as results.steps._general (no status, never counted)
@@ -2118,9 +2127,9 @@ function md(text) {
   const out = [];
   const langs = [...String(text).matchAll(/```([\w-]*)/g)].map((m) => m[1].toLowerCase());
   String(text).split(/```[\w-]*\n?/).forEach((part, i) => {
-    // A ```svg block is a picture Claude drew. As an <img> it cannot run scripts or load anything.
+    // A ```svg block is a picture Claude drew.
     if (i % 2 === 1 && langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part))
-      return out.push(el('img', { class: 'answer-svg', alt: '', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(part) }));
+      return out.push(drawing(part));
     if (i % 2 === 1) return out.push(el('pre', { class: 'answer-code' }, part.replace(/\n$/, '')));
     part.split('**').forEach((bit, j) => {
       const nodes = rich(bit.replace(/^- /gm, '• '));
@@ -2183,6 +2192,102 @@ async function refreshAsks() {
 }
 </script>
 <script>
+// Zoom of the opened picture: wheel or pinch at the pointer, a click for close-up and back, drag to move, the buttons and + − 0.
+// `onChange(scale)` gets 1 when the whole picture fits, null when there is no picture (a video has its own controls).
+function pictureZoom(stage, onChange) {
+  let img = null, scale = 1, x = 0, y = 0, moved = false;
+  const fingers = new Map(); // pointerId -> { x, y }
+  const ready = () => !!img && img.offsetWidth > 0;
+  const maxScale = () => Math.max(6, (3 * img.naturalWidth) / img.offsetWidth);
+  function apply() {
+    if (!ready()) return;
+    // The picture's edge can come a little inside the frame, never leave it empty.
+    const room = (size, frame) => (size * scale > frame ? (size * scale - frame) / 2 + 24 : 0);
+    const rx = room(img.offsetWidth, stage.clientWidth), ry = room(img.offsetHeight, stage.clientHeight);
+    x = Math.max(-rx, Math.min(rx, x));
+    y = Math.max(-ry, Math.min(ry, y));
+    img.style.transform = scale === 1 ? '' : `translate(${x}px, ${y}px) scale(${scale})`;
+    img.style.cursor = scale === 1 ? 'zoom-in' : 'grab';
+    onChange(scale);
+  }
+  // The point of the picture under (px, py) stays there.
+  function zoomTo(next, px, py) {
+    if (!ready()) return;
+    const box = img.getBoundingClientRect(), frame = stage.getBoundingClientRect();
+    px ??= frame.left + frame.width / 2;
+    py ??= frame.top + frame.height / 2;
+    next = Math.max(1, Math.min(maxScale(), next));
+    if (next < 1.01) next = 1;
+    const k = next / scale;
+    x += (px - box.left - box.width / 2) * (1 - k);
+    y += (py - box.top - box.height / 2) * (1 - k);
+    scale = next;
+    if (scale === 1) x = y = 0;
+    apply();
+  }
+  const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  stage.addEventListener('wheel', (e) => {
+    if (!img) return;
+    e.preventDefault();
+    const dy = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+    zoomTo(scale * Math.exp(-Math.max(-200, Math.min(200, dy)) * (e.ctrlKey ? 0.01 : 0.002)), e.clientX, e.clientY);
+  }, { passive: false });
+  stage.addEventListener('pointerdown', (e) => {
+    if (!img || e.button || (e.target !== img && !fingers.size)) return;
+    if (!fingers.size) moved = false;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    img.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    const was = fingers.get(e.pointerId);
+    if (!was || !img) return;
+    const now = { x: e.clientX, y: e.clientY };
+    if (fingers.size === 1) {
+      if (!moved && Math.hypot(now.x - was.x, now.y - was.y) < 4) return; // a click with a shaky hand
+      moved = true;
+      fingers.set(e.pointerId, now);
+      if (scale === 1) return;
+      x += now.x - was.x;
+      y += now.y - was.y;
+      return apply();
+    }
+    moved = true;
+    const a = spread();
+    fingers.set(e.pointerId, now);
+    const b = spread();
+    x += b.x - a.x;
+    y += b.y - a.y;
+    zoomTo((scale * b.d) / a.d, b.x, b.y);
+  });
+  for (const type of ['pointerup', 'pointercancel']) stage.addEventListener(type, (e) => fingers.delete(e.pointerId));
+  stage.addEventListener('click', (e) => {
+    if (!img || e.target !== img || moved) return;
+    if (scale > 1) zoomTo(1);
+    else zoomTo(Math.max(2.5, img.naturalWidth / img.offsetWidth), e.clientX, e.clientY);
+  });
+  addEventListener('resize', apply);
+  return {
+    show(node) { // an <img> just put on the stage, or null
+      fingers.clear();
+      [img, scale, x, y, moved] = [node, 1, 0, 0, false];
+      if (img) (img.draggable = false), (img.style.cursor = 'zoom-in');
+      onChange(img ? 1 : null);
+    },
+    by: (k) => zoomTo(scale * k),
+    reset: () => zoomTo(1),
+    key(e) { // true when the key was a zoom one
+      if (!img || e.ctrlKey || e.metaKey || e.altKey) return false;
+      if (e.key === '+' || e.key === '=') zoomTo(scale * 1.5);
+      else if (e.key === '-' || e.key === '_') zoomTo(scale / 1.5);
+      else if (e.key === '0') zoomTo(1);
+      else return false;
+      e.preventDefault();
+      return true;
+    },
+  };
+}
+</script>
+<script>
 // One step on the screen: its status and attachments, the full-screen viewer, the header, theme, moving between steps.
 // Loaded by page.html as a classic script: it shares the global scope with the other page/*.js, in the order listed there.
 'use strict';
@@ -2223,17 +2328,36 @@ const thumbIcon = (name) => { const i = icon(name); i.classList.add(name); retur
 // Full-screen viewer: pages through every attachment on the page in page order, this run's and last run's (recheck), wrapping at both ends.
 // An upload that finishes meanwhile repaints the thumbs, so the shown one is found again by its file.
 let viewing = null;
+let zoom = null;
+function setupZoom() {
+  zoom = pictureZoom($('viewer-stage'), (scale) => {
+    $('viewer-zoom').hidden = scale === null;
+    $('viewer-scale').textContent = Math.round((scale || 1) * 100) + '%';
+    $('viewer-out').disabled = scale === 1;
+  });
+  for (const [id, label, act] of [['viewer-out', T.zoomOut, () => zoom.by(1 / 1.5)], ['viewer-scale', T.zoomFit, zoom.reset], ['viewer-in', T.zoomIn, () => zoom.by(1.5)]]) {
+    Object.assign($(id), { title: label, ariaLabel: label, onclick: act });
+  }
+}
 const liveThumbs = () => [...document.querySelectorAll('.thumb-open')];
+// A picture Claude drew in an answer or in the chat. As an <img> it cannot run scripts or load anything.
+function drawing(svg) {
+  const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  return el('button', { class: 'drawing-open', type: 'button', title: T.view, 'aria-label': T.view, 'data-src': src, onclick: (e) => openViewer(e.currentTarget) },
+    el('img', { class: 'answer-svg', alt: '', src }));
+}
 function openViewer(thumb) {
   showMedia(thumb);
   $('viewer').showModal();
 }
 function showMedia(from, by = 0) {
-  const gallery = liveThumbs();
+  const gallery = from.matches('.drawing-open') ? [from] : liveThumbs(); // a picture Claude drew opens alone
   if (by && gallery.length < 2) return; // nothing to page to; would restart a playing video
   const at = (Math.max(0, gallery.findIndex((t) => t.dataset.src === from.dataset.src)) + by + gallery.length) % gallery.length;
   const thumb = (viewing = gallery[at]), p = thumb.dataset.src, step = els[thumb.closest('.step')?.id.slice('step-'.length)];
-  $('viewer-stage').replaceChildren(isVideo(p) ? el('video', { src: p, controls: true, autoplay: true }) : el('img', { src: p, alt: p }));
+  const shown = isVideo(p) ? el('video', { src: p, controls: true, autoplay: true }) : el('img', { src: p, alt: p.startsWith('data:') ? '' : p, class: p.startsWith('data:image/svg') ? 'drawing' : null });
+  $('viewer-stage').replaceChildren(shown);
+  zoom.show(shown.tagName === 'IMG' ? shown : null);
   $('viewer-caption').textContent = [gallery.length > 1 ? `${at + 1} / ${gallery.length}` : null,
     step ? `${T.step} ${step.index}` : null, thumb.closest('.general') ? T.general : null, thumb.closest('.before') ? T.was : null].filter(Boolean).join(' · ');
   $('viewer-prev').hidden = $('viewer-next').hidden = gallery.length < 2;
@@ -3707,7 +3831,7 @@ function chatText(text) {
 function claudeMsg(text) {
   const langs = [...String(text).matchAll(/```([\w-]*)/g)].map((m) => m[1].toLowerCase());
   return String(text).split(/```[\w-]*\n?/).flatMap((part, i) => i % 2 === 0 ? chatText(part)
-    : langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part) ? [el('img', { class: 'answer-svg', alt: '', src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(part) })]
+    : langs[i - 1] === 'svg' && /^\s*<svg[\s>]/.test(part) ? [drawing(part)]
     : [el('pre', { class: 'answer-code' }, part.replace(/\n$/, ''))]);
 }
 function goRef(ref) {
@@ -3879,14 +4003,17 @@ function parseCommand(text) {
   for (const [id, label, step] of [['viewer-close', T.close], ['viewer-prev', T.prevMedia, -1], ['viewer-next', T.nextMedia, 1]]) {
     Object.assign($(id), { title: label, ariaLabel: label, onclick: () => (step ? showMedia(viewing, step) : viewer.close()) });
   }
+  setupZoom();
   viewer.addEventListener('click', (e) => { if (e.target === viewer || e.target.matches('.viewer-stage, .viewer-bar')) viewer.close(); });
   viewer.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'VIDEO') return; // arrows seek a focused video
+    if (zoom.key(e)) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); showMedia(viewing, e.key === 'ArrowLeft' ? -1 : 1); }
   });
   viewer.addEventListener('close', () => {
     $('viewer-stage').replaceChildren(); // stops a playing video
-    liveThumbs().find((t) => t.dataset.src === viewing.dataset.src)?.focus(); // the opener may have been repainted away
+    zoom.show(null);
+    [...liveThumbs(), ...document.querySelectorAll('.drawing-open')].find((t) => t.dataset.src === viewing.dataset.src)?.focus(); // the opener may have been repainted away
   });
   if (localNewer) flush(); // edits made while the server was down
   refreshAsks();

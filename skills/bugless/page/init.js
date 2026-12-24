@@ -37,14 +37,17 @@
   for (const [id, label, step] of [['viewer-close', T.close], ['viewer-prev', T.prevMedia, -1], ['viewer-next', T.nextMedia, 1]]) {
     Object.assign($(id), { title: label, ariaLabel: label, onclick: () => (step ? showMedia(viewing, step) : viewer.close()) });
   }
+  setupZoom();
   viewer.addEventListener('click', (e) => { if (e.target === viewer || e.target.matches('.viewer-stage, .viewer-bar')) viewer.close(); });
   viewer.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'VIDEO') return; // arrows seek a focused video
+    if (zoom.key(e)) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); showMedia(viewing, e.key === 'ArrowLeft' ? -1 : 1); }
   });
   viewer.addEventListener('close', () => {
     $('viewer-stage').replaceChildren(); // stops a playing video
-    liveThumbs().find((t) => t.dataset.src === viewing.dataset.src)?.focus(); // the opener may have been repainted away
+    zoom.show(null);
+    [...liveThumbs(), ...document.querySelectorAll('.drawing-open')].find((t) => t.dataset.src === viewing.dataset.src)?.focus(); // the opener may have been repainted away
   });
   if (localNewer) flush(); // edits made while the server was down
   refreshAsks();
